@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:garbigo_frontend/core/config/app_config.dart';
-import 'package:garbigo_frontend/core/network/api_client.dart';
+import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/auth/models/user_model.dart';
 
@@ -42,8 +41,7 @@ class UserNotifier extends StateNotifier<UserState> {
   Future<void> fetchCurrentUser() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       final response = await dio.get('/profile');
       final user = UserModel.fromJson(response.data);
@@ -64,8 +62,7 @@ class UserNotifier extends StateNotifier<UserState> {
   Future<void> getAllUsers({String search = ''}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       final response = await dio.get(
         '',
@@ -86,8 +83,7 @@ class UserNotifier extends StateNotifier<UserState> {
   // ==================== ADMIN: USER MANAGEMENT ====================
   Future<void> toggleUserStatus(String userId, String action) async {
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       final response = await dio.put('/$userId/$action');
 
@@ -102,8 +98,7 @@ class UserNotifier extends StateNotifier<UserState> {
 
   Future<void> deleteUser(String userId) async {
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       final response = await dio.delete('/$userId');
 
@@ -118,8 +113,7 @@ class UserNotifier extends StateNotifier<UserState> {
 
   Future<void> createUser(Map<String, dynamic> userData) async {
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       final response = await dio.post('', data: userData);
 
@@ -134,8 +128,7 @@ class UserNotifier extends StateNotifier<UserState> {
 
   Future<void> updateUser(String userId, Map<String, dynamic> userData) async {
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       final response = await dio.put('/$userId', data: userData);
 
@@ -203,8 +196,7 @@ class UserNotifier extends StateNotifier<UserState> {
   // ==================== PROFILE UPDATE ====================
   Future<void> updateProfile(Map<String, dynamic> data) async {
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.usersBase;
+      final dio = ref.read(usersDioProvider);
 
       await dio.put('/profile', data: data);
       await fetchCurrentUser();

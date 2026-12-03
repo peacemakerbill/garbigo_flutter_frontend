@@ -24,6 +24,19 @@ Dio _authorizedClient(Ref ref, String baseUrl) {
   return dio;
 }
 
+/// Auth-service root (profile views, collectors list, ...).
+final rootDioProvider = Provider<Dio>(
+  (ref) => _authorizedClient(ref, AppConfig.baseUrl),
+);
+
+final usersDioProvider = Provider<Dio>(
+  (ref) => _authorizedClient(ref, AppConfig.usersBase),
+);
+
+final socialDioProvider = Provider<Dio>(
+  (ref) => _authorizedClient(ref, AppConfig.socialBase),
+);
+
 final collectionDioProvider = Provider<Dio>(
   (ref) => _authorizedClient(ref, AppConfig.collectionBase),
 );

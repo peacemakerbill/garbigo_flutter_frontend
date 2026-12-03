@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:garbigo_frontend/core/config/app_config.dart';
-import 'package:garbigo_frontend/core/network/api_client.dart';
+import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 
 import 'package:garbigo_frontend/features/auth/models/user_model.dart';
@@ -35,8 +34,7 @@ class _ClientHomeContentState extends ConsumerState<ClientHomeContent> {
     if (token == null || token.isEmpty) return [];
 
     try {
-      final dio = ref.read(dioProvider);
-      dio.options.baseUrl = AppConfig.baseUrl;
+      final dio = ref.read(rootDioProvider);
 
       final response = await dio.get(
         '/users/collectors',

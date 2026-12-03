@@ -1,8 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:garbigo_frontend/core/config/app_config.dart';
-import 'package:garbigo_frontend/core/network/api_client.dart';
+import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 
 import '../models/social_action_request.dart';
@@ -86,9 +85,7 @@ class SocialNotifier extends StateNotifier<SocialState> {
   bool _actionInProgress = false;
 
   Dio get _dio {
-    final dio = ref.read(dioProvider);
-    dio.options.baseUrl = AppConfig.socialBase;
-    return dio;
+    return ref.read(socialDioProvider);
   }
 
   // ====================== INIT / RESET ======================

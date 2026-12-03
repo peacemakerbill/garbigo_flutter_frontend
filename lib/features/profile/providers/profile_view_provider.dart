@@ -1,8 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:garbigo_frontend/core/config/app_config.dart';
-import 'package:garbigo_frontend/core/network/api_client.dart';
+import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/features/social/models/user_summary_dto.dart';
 
 class ProfileViewState {
@@ -43,9 +42,7 @@ class ProfileViewNotifier extends StateNotifier<ProfileViewState> {
   final Ref ref;
 
   Dio get _dio {
-    final dio = ref.read(dioProvider);
-    dio.options.baseUrl = AppConfig.baseUrl;
-    return dio;
+    return ref.read(rootDioProvider);
   }
 
   Future<void> recordProfileView(String viewedUserId) async {

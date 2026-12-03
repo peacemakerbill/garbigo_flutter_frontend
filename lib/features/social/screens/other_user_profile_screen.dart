@@ -5,6 +5,7 @@ import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_ti
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/social/providers/social_provider.dart';
 import 'package:garbigo_frontend/features/profile/providers/profile_view_provider.dart';
@@ -47,7 +48,7 @@ class _OtherUserProfileScreenState
 
   Future<void> _loadProfileViewsStats() async {
     try {
-      final dio = ref.read(dioProvider);
+      final dio = ref.read(rootDioProvider);
       final response = await dio.get('/profile-views/stats/${widget.userId}');
 
       setState(() {

@@ -19,6 +19,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 const List<String> kThemedRoutePrefixes = <String>[
   '/signin',
   '/wallet',
+  '/dashboard',
+  '/admin',
 ];
 
 bool isThemedRoute(String path) {
