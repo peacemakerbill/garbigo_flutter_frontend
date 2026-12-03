@@ -174,7 +174,7 @@ class PatternPainter extends CustomPainter {
 
   void _hexagons(Canvas canvas, Size size, double t) {
     const radius = 44.0;
-    final colWidth = radius * 1.5;
+    const colWidth = radius * 1.5;
     final rowHeight = math.sqrt(3) * radius;
     final shift = t * radius * 3;
     final cols = (size.width / colWidth).ceil() + 4;
@@ -367,7 +367,7 @@ class PatternPainter extends CustomPainter {
         }
       }
     }
-    final window = 0.14;
+    const window = 0.14;
     if (t < window) {
       final p = t / window;
       final start = Offset(size.width * (0.15 + 0.5 * p), size.height * (0.05 + 0.25 * p));

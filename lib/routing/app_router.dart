@@ -13,6 +13,9 @@ import 'package:garbigo_frontend/features/auth/screens/resend_verification_scree
 import 'package:garbigo_frontend/features/profile/screens/profile_screen.dart';
 import 'package:garbigo_frontend/features/social/screens/other_user_profile_screen.dart';
 
+// Wallet
+import 'package:garbigo_frontend/features/wallet/screens/wallet_screen.dart';
+
 // Admin
 import 'package:garbigo_frontend/features/dashboards/admin_dashboard_screen.dart';
 
@@ -96,6 +99,12 @@ class AppRouter {
           builder: (context, state) => OtherUserProfileScreen(
             userId: state.pathParameters['id']!,
           ),
+        ),
+
+        // Wallet
+        GoRoute(
+          path: '/wallet',
+          builder: (context, state) => const WalletScreen(),
         ),
 
         // Dashboards

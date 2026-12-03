@@ -78,6 +78,11 @@ class _CollectorDashboardScreenState
           ),
         ),
         IconButton(
+          tooltip: 'Wallet',
+          icon: const Icon(Icons.account_balance_wallet_outlined, color: Colors.black87),
+          onPressed: () => context.push('/wallet'),
+        ),
+        IconButton(
           icon: const Icon(Icons.logout, color: Colors.black87),
           onPressed: () => Helpers.showLogoutDialog(
             context,

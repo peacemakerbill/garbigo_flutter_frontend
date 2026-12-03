@@ -1,0 +1,309 @@
+import 'dart:async';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:garbigo_frontend/core/config/app_config.dart';
+import 'package:garbigo_frontend/core/network/service_clients.dart';
+import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
+
+class WalletState {
+  const WalletState({
+    this.loading = true,
+    this.busy = false,
+    this.historyLoading = false,
+    this.missingWallet = false,
+    this.wallet,
+    this.error,
+    this.deposits = const [],
+    this.transfers = const [],
+    this.transactions = const [],
+  });
+
+  final bool loading;
+  final bool busy;
+  final bool historyLoading;
+  final bool missingWallet;
+  final WalletInfo? wallet;
+  final String? error;
+  final List<DepositRecord> deposits;
+  final List<TransferRecord> transfers;
+  final List<TransactionItem> transactions;
+
+  WalletState copyWith({
+    bool? loading,
+    bool? busy,
+    bool? historyLoading,
+    bool? missingWallet,
+    WalletInfo? wallet,
+    String? error,
+    bool clearError = false,
+    List<DepositRecord>? deposits,
+    List<TransferRecord>? transfers,
+    List<TransactionItem>? transactions,
+  }) {
+    return WalletState(
+      loading: loading ?? this.loading,
+      busy: busy ?? this.busy,
+      historyLoading: historyLoading ?? this.historyLoading,
+      missingWallet: missingWallet ?? this.missingWallet,
+      wallet: wallet ?? this.wallet,
+      error: clearError ? null : (error ?? this.error),
+      deposits: deposits ?? this.deposits,
+      transfers: transfers ?? this.transfers,
+      transactions: transactions ?? this.transactions,
+    );
+  }
+}
+
+class WalletNotifier extends StateNotifier<WalletState> {
+  WalletNotifier(this._dio) : super(const WalletState()) {
+    load();
+  }
+
+  final Dio _dio;
+
+  dynamic _payload(Response<dynamic> response) {
+    final body = response.data;
+    if (body is Map && body.containsKey('data')) return body['data'];
+    return body;
+  }
+
+  List<Map<String, dynamic>> _list(Response<dynamic> response) {
+    final data = _payload(response);
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  bool _isMissingWallet(Object error) {
+    if (error is DioException) {
+      if (error.response?.statusCode == 404) return true;
+    }
+    return false;
+  }
+
+  Future<void> load() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final response = await _dio.get('/wallet');
+      final data = _payload(response);
+      if (data is Map) {
+        state = state.copyWith(
+          loading: false,
+          missingWallet: false,
+          wallet: WalletInfo.fromJson(Map<String, dynamic>.from(data)),
+        );
+        unawaited(loadHistory());
+      } else {
+        state = state.copyWith(loading: false, missingWallet: true);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      if (_isMissingWallet(error)) {
+        state = state.copyWith(loading: false, missingWallet: true);
+      } else {
+        state = state.copyWith(
+          loading: false,
+          error: describeServiceError(error),
+        );
+      }
+    }
+  }
+
+  Future<void> refreshBalance() async {
+    try {
+      final response = await _dio.get('/wallet');
+      final data = _payload(response);
+      if (data is Map && mounted) {
+        state = state.copyWith(
+          wallet: WalletInfo.fromJson(Map<String, dynamic>.from(data)),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> loadHistory() async {
+    if (!mounted) return;
+    state = state.copyWith(historyLoading: true);
+    try {
+      final results = await Future.wait<Response<dynamic>>([
+        _dio.get('/deposits/history'),
+        _dio.get('/wallet/transfer/history'),
+        _dio.get('/transactions/history'),
+      ]);
+      if (!mounted) return;
+      state = state.copyWith(
+        historyLoading: false,
+        deposits: _list(results[0]).map(DepositRecord.fromJson).toList(),
+        transfers: _list(results[1]).map(TransferRecord.fromJson).toList(),
+        transactions: _list(results[2]).map(TransactionItem.fromJson).toList(),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      state = state.copyWith(
+        historyLoading: false,
+        error: describeServiceError(error),
+      );
+    }
+  }
+
+  Future<String?> createWallet() async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _dio.post('/wallet/create');
+      if (!mounted) return null;
+      state = state.copyWith(busy: false);
+      await load();
+      return null;
+    } catch (error) {
+      final message = describeServiceError(error);
+      if (mounted) state = state.copyWith(busy: false, error: message);
+      return message;
+    }
+  }
+
+  Future<PaymentResult> deposit(DepositDraft draft) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final response = await _dio.post('/wallet/deposit', data: draft.toJson());
+      final data = _payload(response);
+      final result = data is Map
+          ? PaymentResult.fromJson(Map<String, dynamic>.from(data))
+          : const PaymentResult(
+              success: false,
+              reference: null,
+              message: 'The wallet service sent an unexpected reply.',
+            );
+      if (mounted) state = state.copyWith(busy: false);
+      unawaited(loadHistory());
+      return result;
+    } catch (error) {
+      if (mounted) state = state.copyWith(busy: false);
+      return PaymentResult(
+        success: false,
+        reference: null,
+        message: describeServiceError(error),
+      );
+    }
+  }
+
+  Future<PaymentResult> _confirm(String path, Map<String, String> body) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final response = await _dio.post(path, data: body);
+      final data = _payload(response);
+      final result = data is Map
+          ? PaymentResult.fromJson(Map<String, dynamic>.from(data))
+          : const PaymentResult(
+              success: false,
+              reference: null,
+              message: 'The wallet service sent an unexpected reply.',
+            );
+      if (mounted) state = state.copyWith(busy: false);
+      await refreshBalance();
+      unawaited(loadHistory());
+      return result;
+    } catch (error) {
+      if (mounted) state = state.copyWith(busy: false);
+      return PaymentResult(
+        success: false,
+        reference: null,
+        message: describeServiceError(error),
+      );
+    }
+  }
+
+  Future<PaymentResult> confirmPaypal(String orderId) =>
+      _confirm('/wallet/deposit/paypal/confirm', {'orderId': orderId});
+
+  Future<PaymentResult> confirmStripe(String paymentIntentId) => _confirm(
+        '/wallet/deposit/stripe/confirm',
+        {'paymentIntentId': paymentIntentId},
+      );
+
+  Future<PaymentResult> confirmFlutterwave(String txRef) =>
+      _confirm('/wallet/deposit/flutterwave/confirm', {'txRef': txRef});
+
+  Future<PaymentResult> transfer({
+    required String recipientEmail,
+    required double amount,
+    String? description,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final response = await _dio.post('/wallet/transfer', data: {
+        'recipientAccountNumber': recipientEmail,
+        'amount': amount,
+        if (description != null && description.isNotEmpty)
+          'description': description,
+      });
+      final data = _payload(response);
+      final result = data is Map
+          ? PaymentResult.fromJson(Map<String, dynamic>.from(data))
+          : const PaymentResult(
+              success: true,
+              reference: null,
+              message: 'Transfer complete',
+            );
+      if (mounted) state = state.copyWith(busy: false);
+      await refreshBalance();
+      unawaited(loadHistory());
+      return result;
+    } catch (error) {
+      if (mounted) state = state.copyWith(busy: false);
+      return PaymentResult(
+        success: false,
+        reference: null,
+        message: describeServiceError(error),
+      );
+    }
+  }
+
+  Future<DepositRecord?> watchDeposit(
+    String? reference, {
+    Duration timeout = const Duration(seconds: 150),
+    Duration interval = const Duration(seconds: 4),
+  }) async {
+    if (reference == null || reference.isEmpty) return null;
+    final deadline = DateTime.now().add(timeout);
+    while (mounted && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(interval);
+      if (!mounted) return null;
+      try {
+        final response = await _dio.get('/deposits/history');
+        final records = _list(response).map(DepositRecord.fromJson).toList();
+        for (final record in records) {
+          final matches =
+              record.providerReference == reference || record.reference == reference;
+          if (matches && !record.isPending) {
+            state = state.copyWith(deposits: records);
+            await refreshBalance();
+            return record;
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<DepositRecord?> latestPending(DepositProvider provider) async {
+    await loadHistory();
+    for (final record in state.deposits) {
+      if (record.provider.toUpperCase() == provider.apiName && record.isPending) {
+        return record;
+      }
+    }
+    return null;
+  }
+
+  String stripeCheckoutUrl(String clientSecret) {
+    final encoded = Uri.encodeQueryComponent(clientSecret);
+    return '${AppConfig.walletUrl}/pay/stripe.html#cs=$encoded';
+  }
+}
+
+final walletProvider =
+    StateNotifierProvider.autoDispose<WalletNotifier, WalletState>((ref) {
+  return WalletNotifier(ref.watch(walletDioProvider));
+});
