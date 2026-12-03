@@ -1,4 +1,8 @@
-# Garbigo Frontend 🌍♻️
+<p align="center">
+  <img src="docs/images/garbigo-banner.svg" alt="Garbigo" width="100%"/>
+</p>
+
+# Garbigo Frontend
 
 Garbigo is a smart, scalable garbage management platform designed to transform how waste is collected, tracked, and managed globally—just like ride-hailing platforms revolutionized transportation.
 
@@ -13,6 +17,51 @@ Garbigo connects households, businesses, waste collectors, and recycling service
 ### 🌱 Vision
 
 To build a **global, intelligent waste management system** that makes cities cleaner, greener, and more efficient.
+
+---
+
+## Themes
+
+Ten original themes ship with the app. Each one has its own colors and its own animated, patterned background. Open the palette button on the sign-in screen to switch. The choice is remembered on the device.
+
+<p align="center">
+  <img src="docs/images/garbigo-themes.svg" alt="Ten Garbigo themes" width="100%"/>
+</p>
+
+| Theme | Mood | Background |
+| --- | --- | --- |
+| Mintwave | light | rolling waves |
+| Citrus Grove | light | pulsing hexagons |
+| Nimbus | light | drifting contours |
+| Peony Rush | light | rising bubbles |
+| Dune Glow | light | layered dunes under a slow sun |
+| Nightbloom | dark | twinkling constellation |
+| Deep Current | dark | flowing streams |
+| Voltage | dark | live circuit traces |
+| Cinder Glow | dark | rising sparks |
+| Aurora Veil | dark | polar ribbons |
+
+Animation stops automatically when the device asks for reduced motion.
+
+---
+
+## Connecting to the backend
+
+The app talks to four services. Defaults point at localhost and can be changed at build time.
+
+| Service | Default | Define |
+| --- | --- | --- |
+| Auth and social | http://localhost:8080 | AUTH_URL |
+| Collection | http://localhost:8081 | COLLECTION_URL |
+| Wallet and payments | http://localhost:8084 | WALLET_URL |
+| M-Pesa name lookup | http://localhost:8090 | C2B_URL |
+
+```bash
+flutter pub get
+./run_web.sh --dart-define=AUTH_URL=http://localhost:8080 --dart-define=WALLET_URL=http://localhost:8084
+```
+
+Every backend service must allow the web origin (http://localhost:3000 in development) through its CORS settings.
 
 ---
 

@@ -78,4 +78,4 @@ echo -e "${CYAN}📍 Port: 3000${RESET}"
 echo -e "${CYAN}🌍 URL: http://localhost:3000${RESET}\n"
 
 # Run the app
-flutter run -d "$BROWSER" --web-port=3000
+flutter run -d "$BROWSER" --web-port=3000 "$@"
