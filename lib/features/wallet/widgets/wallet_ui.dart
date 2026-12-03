@@ -55,9 +55,9 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: tint(color, 0.15),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: tint(color, 0.5)),
+        color: tint(color, 0.14),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: tint(color, 0.45)),
       ),
       child: Text(
         label,
@@ -87,8 +87,10 @@ class PanelTitle extends StatelessWidget {
           title,
           style: TextStyle(
             color: p.textStrong,
+            fontFamily: p.displayFont,
             fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
           ),
         ),
         if (subtitle != null) ...[
@@ -119,9 +121,9 @@ class InfoBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: tint(color, 0.10),
-        borderRadius: BorderRadius.circular(p.radius * 0.7),
-        border: Border.all(color: tint(color, 0.4)),
+        color: tint(color, p.isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular((p.radius * 0.6).clamp(2.0, 12.0).toDouble()),
+        border: Border(left: BorderSide(color: color, width: 3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

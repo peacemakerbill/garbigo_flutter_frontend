@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/garbigo_mark.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
 import 'package:garbigo_frontend/features/auth/models/user_model.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
@@ -30,6 +29,15 @@ class ShellDestination {
   final String? caption;
   final Widget Function(BuildContext context, ShellController shell) builder;
 }
+
+TextStyle _display(GarbigoPalette p, double size, {Color? color}) => TextStyle(
+      fontFamily: p.displayFont,
+      fontWeight: FontWeight.w700,
+      fontSize: size,
+      color: color ?? p.textStrong,
+      letterSpacing: -0.3,
+      height: 1.15,
+    );
 
 class DashboardShell extends ConsumerStatefulWidget {
   const DashboardShell({
@@ -74,6 +82,15 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
     final wide = MediaQuery.of(context).size.width >= 900;
     final destination = widget.destinations[_index];
 
+    final rail = _Rail(
+      roleLabel: widget.roleLabel,
+      destinations: widget.destinations,
+      index: _index,
+      onSelect: _select,
+      user: user,
+      onLogout: _logout,
+    );
+
     final content = Column(
       children: [
         _TopBar(
@@ -87,7 +104,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         ),
         Expanded(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
+            duration: const Duration(milliseconds: 240),
             switchInCurve: Curves.easeOutCubic,
             child: KeyedSubtree(
               key: ValueKey<int>(_index),
@@ -109,38 +126,22 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       drawer: wide
           ? null
           : Drawer(
-              backgroundColor: p.backdropMid,
-              child: SafeArea(
-                child: _Rail(
-                  roleLabel: widget.roleLabel,
-                  destinations: widget.destinations,
-                  index: _index,
-                  onSelect: _select,
-                  user: user,
-                  onLogout: _logout,
-                ),
-              ),
+              backgroundColor: p.surface,
+              surfaceTintColor: Colors.transparent,
+              shape: const RoundedRectangleBorder(),
+              child: SafeArea(child: rail),
             ),
       body: SafeArea(
         child: wide
             ? Row(
                 children: [
-                  SizedBox(
-                    width: 264,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 0, 14),
-                      child: GlassCard(
-                        padding: EdgeInsets.zero,
-                        child: _Rail(
-                          roleLabel: widget.roleLabel,
-                          destinations: widget.destinations,
-                          index: _index,
-                          onSelect: _select,
-                          user: user,
-                          onLogout: _logout,
-                        ),
-                      ),
+                  Container(
+                    width: 256,
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      border: Border(right: BorderSide(color: p.outline)),
                     ),
+                    child: rail,
                   ),
                   Expanded(child: content),
                 ],
@@ -173,15 +174,22 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(bottom: BorderSide(color: p.outline)),
+      ),
       child: Row(
         children: [
           if (!wide)
-            IconButton(
-              tooltip: 'Menu',
-              onPressed: onMenu,
-              icon: Icon(Icons.menu, color: p.textStrong),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: IconButton(
+                tooltip: 'Menu',
+                onPressed: onMenu,
+                icon: Icon(Icons.menu, color: p.textStrong),
+              ),
             ),
           Expanded(
             child: Column(
@@ -191,18 +199,17 @@ class _TopBar extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: p.textStrong,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: _display(p, 22),
                 ),
                 if (caption != null)
-                  Text(
-                    caption!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: p.textMuted, fontSize: 12.5),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: p.textMuted, fontSize: 12.5),
+                    ),
                   ),
               ],
             ),
@@ -213,17 +220,20 @@ class _TopBar extends StatelessWidget {
               onPressed: () => context.push('/wallet'),
               icon: Icon(Icons.account_balance_wallet_outlined, color: p.textStrong),
             ),
+          const SizedBox(width: 4),
           const ThemePickerButton(),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: 'Profile',
             onPressed: () => context.go('/profile'),
             icon: _Avatar(user: user, radius: 15),
           ),
-          IconButton(
-            tooltip: 'Sign out',
-            onPressed: onLogout,
-            icon: Icon(Icons.logout, color: p.textStrong),
-          ),
+          if (wide)
+            IconButton(
+              tooltip: 'Sign out',
+              onPressed: onLogout,
+              icon: Icon(Icons.logout, color: p.textStrong),
+            ),
         ],
       ),
     );
@@ -247,15 +257,15 @@ class _Avatar extends StatelessWidget {
             : '?';
     return CircleAvatar(
       radius: radius,
-      backgroundColor: tint(p.primary, 0.2),
+      backgroundColor: p.primary,
       foregroundImage: url.isNotEmpty ? NetworkImage(url) : null,
       onForegroundImageError: url.isNotEmpty ? (_, __) {} : null,
       child: Text(
         initial,
         style: TextStyle(
-          color: p.primary,
-          fontWeight: FontWeight.w800,
-          fontSize: radius * 0.9,
+          color: p.onPrimary,
+          fontWeight: FontWeight.w700,
+          fontSize: radius * 0.95,
         ),
       ),
     );
@@ -285,29 +295,31 @@ class _Rail extends StatelessWidget {
     final name = [user?.firstName ?? '', user?.lastName ?? '']
         .where((part) => part.isNotEmpty)
         .join(' ');
+    final corner = (p.radius * 0.6).clamp(2.0, 12.0).toDouble();
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
           child: Row(
             children: [
-              const GarbigoMark(size: 44),
+              const GarbigoMark(size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text('Garbigo', style: _display(p, 21)),
+                    const SizedBox(height: 2),
                     Text(
-                      'Garbigo',
+                      roleLabel.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: p.textStrong,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
+                        color: p.textMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
                       ),
-                    ),
-                    Text(
-                      roleLabel,
-                      style: TextStyle(color: p.textMuted, fontSize: 12.5),
                     ),
                   ],
                 ),
@@ -315,53 +327,54 @@ class _Rail extends StatelessWidget {
             ],
           ),
         ),
+        Divider(color: p.outline),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             itemCount: destinations.length,
             itemBuilder: (context, i) {
               final selected = i == index;
               final destination = destinations[i];
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                padding: const EdgeInsets.symmetric(vertical: 1.5),
                 child: Material(
-                  color: selected ? tint(p.primary, 0.16) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(p.radius),
+                  color: selected ? p.primarySoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(corner),
+                  clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(p.radius),
                     onTap: () => onSelect(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(
+                            color: selected ? p.primary : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
                       ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       child: Row(
                         children: [
                           Icon(
                             destination.icon,
-                            size: 21,
+                            size: 20,
                             color: selected ? p.primary : p.textMuted,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               destination.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: selected ? p.textStrong : p.textMuted,
                                 fontWeight:
-                                    selected ? FontWeight.w800 : FontWeight.w600,
+                                    selected ? FontWeight.w700 : FontWeight.w500,
+                                fontSize: 14.5,
                               ),
                             ),
                           ),
-                          if (selected)
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: p.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -371,7 +384,7 @@ class _Rail extends StatelessWidget {
             },
           ),
         ),
-        Divider(color: tint(p.outline, 0.7), height: 1),
+        Divider(color: p.outline),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -389,6 +402,7 @@ class _Rail extends StatelessWidget {
                       style: TextStyle(
                         color: p.textStrong,
                         fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
                       ),
                     ),
                     Text(
@@ -403,7 +417,7 @@ class _Rail extends StatelessWidget {
               IconButton(
                 tooltip: 'Sign out',
                 onPressed: onLogout,
-                icon: Icon(Icons.logout, color: p.textMuted),
+                icon: Icon(Icons.logout, color: p.textMuted, size: 20),
               ),
             ],
           ),

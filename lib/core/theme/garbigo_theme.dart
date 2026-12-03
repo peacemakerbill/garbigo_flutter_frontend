@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
+/// Builds the Material theme for a palette: bundled fonts, flat buttons with a hairline, quiet fields, no elevation
+/// tint and no shadows.
 class GarbigoTheme {
   static final Map<String, ThemeData> _cache = {};
 
@@ -13,102 +15,185 @@ class GarbigoTheme {
     return built;
   }
 
+  static double _corner(GarbigoPalette p) =>
+      (p.radius * 0.7).clamp(2.0, 14.0).toDouble();
+
   static ThemeData _create(GarbigoPalette p) {
+    final onSecondary = p.isDark ? const Color(0xFF0B0B0B) : Colors.white;
     final scheme = ColorScheme(
       brightness: p.brightness,
       primary: p.primary,
       onPrimary: p.onPrimary,
       secondary: p.secondary,
-      onSecondary: p.isDark ? const Color(0xFF101010) : Colors.white,
+      onSecondary: onSecondary,
       tertiary: p.tertiary,
-      onTertiary: p.isDark ? const Color(0xFF101010) : Colors.white,
+      onTertiary: onSecondary,
       error: p.danger,
       onError: Colors.white,
       surface: p.surface,
       onSurface: p.textStrong,
+      onSurfaceVariant: p.textMuted,
       outline: p.outline,
+      outlineVariant: p.outline,
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: p.background,
+      surfaceContainerLow: p.surface,
+      surfaceContainer: p.surface,
+      surfaceContainerHigh: p.surface,
+      surfaceContainerHighest: p.surfaceAlt,
+      primaryContainer: p.primarySoft,
+      onPrimaryContainer: p.textStrong,
     );
 
-    final base = ThemeData(brightness: p.brightness, useMaterial3: true);
-    final textTheme = base.textTheme.apply(
+    final base = ThemeData(
+      brightness: p.brightness,
+      useMaterial3: true,
+      fontFamily: p.bodyFont,
+    );
+    var text = base.textTheme.apply(
       bodyColor: p.textStrong,
       displayColor: p.textStrong,
+      fontFamily: p.bodyFont,
     );
+    TextStyle? display(TextStyle? s, FontWeight w, double spacing) => s?.copyWith(
+          fontFamily: p.displayFont,
+          fontWeight: w,
+          letterSpacing: spacing,
+        );
+    text = text.copyWith(
+      displayLarge: display(text.displayLarge, FontWeight.w700, -1.0),
+      displayMedium: display(text.displayMedium, FontWeight.w700, -0.8),
+      displaySmall: display(text.displaySmall, FontWeight.w700, -0.6),
+      headlineLarge: display(text.headlineLarge, FontWeight.w700, -0.5),
+      headlineMedium: display(text.headlineMedium, FontWeight.w700, -0.4),
+      headlineSmall: display(text.headlineSmall, FontWeight.w700, -0.3),
+      titleLarge: display(text.titleLarge, FontWeight.w700, -0.2),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+    );
+
+    final corner = _corner(p);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(p.radius * 0.75),
+      borderRadius: BorderRadius.circular(corner),
     );
 
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(p.radius * 0.75),
+          borderRadius: BorderRadius.circular(corner),
           borderSide: BorderSide(color: color, width: width),
         );
+
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 22, vertical: 15);
+    final buttonText = TextStyle(
+      fontFamily: p.bodyFont,
+      fontWeight: FontWeight.w600,
+      fontSize: 15,
+      letterSpacing: 0.1,
+    );
 
     return base.copyWith(
       colorScheme: scheme,
       primaryColor: p.primary,
       scaffoldBackgroundColor: Colors.transparent,
       canvasColor: p.surface,
+      cardColor: p.surface,
       dividerColor: p.outline,
-      textTheme: textTheme,
+      splashFactory: InkRipple.splashFactory,
+      textTheme: text,
+      primaryTextTheme: text,
       iconTheme: IconThemeData(color: p.textStrong),
+      dividerTheme: DividerThemeData(color: p.outline, thickness: 1, space: 1),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: p.textStrong,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: p.displayFont,
+          fontWeight: FontWeight.w700,
+          fontSize: 20,
+          color: p.textStrong,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: p.primary,
           foregroundColor: p.onPrimary,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          padding: buttonPadding,
           shape: shape,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          textStyle: buttonText,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: p.primary,
           foregroundColor: p.onPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+          elevation: 0,
+          padding: buttonPadding,
           shape: shape,
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: p.primary,
-          side: BorderSide(color: tint(p.primary, 0.55)),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+          foregroundColor: p.textStrong,
+          side: BorderSide(color: p.outline),
+          padding: buttonPadding,
           shape: shape,
+          textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: p.primary,
           shape: shape,
+          textStyle: buttonText.copyWith(fontSize: 14),
         ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: p.textStrong),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tint(p.isDark ? p.surfaceAlt : p.surface, 0.78),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        fillColor: p.surfaceAlt,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         labelStyle: TextStyle(color: p.textMuted),
-        hintStyle: TextStyle(color: tint(p.textMuted, 0.8)),
+        floatingLabelStyle: TextStyle(color: p.primary, fontWeight: FontWeight.w600),
+        hintStyle: TextStyle(color: tint(p.textMuted, 0.75)),
         prefixIconColor: p.textMuted,
         suffixIconColor: p.textMuted,
         border: border(p.outline, 1),
         enabledBorder: border(p.outline, 1),
-        focusedBorder: border(p.primary, 1.8),
+        focusedBorder: border(p.primary, 1.6),
         errorBorder: border(p.danger, 1.2),
-        focusedErrorBorder: border(p.danger, 1.8),
+        focusedErrorBorder: border(p.danger, 1.6),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.surfaceAlt,
+        selectedColor: p.primarySoft,
+        side: BorderSide(color: p.outline),
+        shape: shape,
+        labelStyle: TextStyle(color: p.textStrong, fontWeight: FontWeight.w600),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: p.textMuted,
+        textColor: p.textStrong,
+        shape: shape,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primary),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: p.hero,
+          borderRadius: BorderRadius.circular(corner),
+        ),
+        textStyle: TextStyle(color: p.onHero, fontSize: 12.5),
+      ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: p.surfaceAlt,
-        contentTextStyle: TextStyle(color: p.textStrong),
+        backgroundColor: p.hero,
+        contentTextStyle: TextStyle(color: p.onHero),
         behavior: SnackBarBehavior.floating,
         shape: shape,
       ),

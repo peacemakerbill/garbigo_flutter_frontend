@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
 import 'package:garbigo_frontend/routing/router_notifier.dart';
 
 // Auth Screens
@@ -92,12 +95,12 @@ class AppRouter {
         // Profile Routes
         GoRoute(
           path: '/profile',
-          builder: (context, state) => const ProfileScreen(),
+          builder: (context, state) => const _LightPage(child: ProfileScreen()),
         ),
         GoRoute(
           path: '/profile/:id',
-          builder: (context, state) => OtherUserProfileScreen(
-            userId: state.pathParameters['id']!,
+          builder: (context, state) => _LightPage(
+            child: OtherUserProfileScreen(userId: state.pathParameters['id']!),
           ),
         ),
 
@@ -133,6 +136,22 @@ class AppRouter {
           builder: (context, state) => const SupportDashboardScreen(),
         ),
       ],
+    );
+  }
+}
+
+/// Screens that still use fixed light colours are shown on a light version of the current theme.
+class _LightPage extends StatelessWidget {
+  const _LightPage({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = context.palette.legacyLight();
+    return Theme(
+      data: GarbigoTheme.build(light),
+      child: ColoredBox(color: light.background, child: child),
     );
   }
 }

@@ -1,0 +1,6 @@
+{
+  "AUTH_URL": "http://localhost:8080",
+  "COLLECTION_URL": "http://localhost:8081",
+  "WALLET_URL": "http://localhost:8084",
+  "C2B_URL": "http://localhost:8090"
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// The ten textures. Each theme owns one, drawn by PatternPainter as fine line work on a flat page colour.
 enum PatternKind {
   waves,
   hexagons,
@@ -19,6 +20,8 @@ Color tint(Color color, double opacity) {
   return color.withAlpha(alpha);
 }
 
+/// One complete look: flat page colour, panel colours, ink, accents, a solid hero colour, a texture, corner size and
+/// the two bundled font families. There are no gradients anywhere in the system.
 @immutable
 class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
   const GarbigoPalette({
@@ -26,55 +29,71 @@ class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
     required this.name,
     required this.tagline,
     required this.brightness,
-    required this.primary,
-    required this.onPrimary,
-    required this.secondary,
-    required this.tertiary,
-    required this.backdropTop,
-    required this.backdropMid,
-    required this.backdropBottom,
+    required this.background,
     required this.surface,
     required this.surfaceAlt,
     required this.outline,
     required this.textStrong,
     required this.textMuted,
+    required this.primary,
+    required this.onPrimary,
+    required this.secondary,
+    required this.tertiary,
+    required this.hero,
+    required this.onHero,
     required this.success,
     required this.warning,
     required this.danger,
     required this.pattern,
     required this.radius,
+    required this.displayFont,
+    required this.bodyFont,
   });
 
   final String id;
   final String name;
   final String tagline;
   final Brightness brightness;
+
+  /// The flat page colour behind everything.
+  final Color background;
+
+  /// Cards and panels.
+  final Color surface;
+
+  /// Fields, chips, table stripes.
+  final Color surfaceAlt;
+
+  /// Hairlines and borders.
+  final Color outline;
+  final Color textStrong;
+  final Color textMuted;
   final Color primary;
   final Color onPrimary;
   final Color secondary;
   final Color tertiary;
-  final Color backdropTop;
-  final Color backdropMid;
-  final Color backdropBottom;
-  final Color surface;
-  final Color surfaceAlt;
-  final Color outline;
-  final Color textStrong;
-  final Color textMuted;
+
+  /// A deep solid colour for hero panels and the brand side of the sign in screen.
+  final Color hero;
+  final Color onHero;
   final Color success;
   final Color warning;
   final Color danger;
   final PatternKind pattern;
   final double radius;
 
+  /// Family names declared in pubspec.yaml.
+  final String displayFont;
+  final String bodyFont;
+
   bool get isDark => brightness == Brightness.dark;
 
-  LinearGradient get brandGradient => LinearGradient(
-        colors: [primary, secondary],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      );
+  BorderRadius get corner => BorderRadius.circular(radius);
 
+  /// Soft wash of the main accent, for selected rows and badges.
+  Color get primarySoft => tint(primary, isDark ? 0.18 : 0.12);
+
+  /// The same palette on a light page. Screens that still use fixed light colours are shown with this.
   GarbigoPalette legacyLight() {
     if (!isDark) return this;
     return GarbigoPalette(
@@ -82,23 +101,25 @@ class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
       name: name,
       tagline: tagline,
       brightness: Brightness.light,
+      background: const Color(0xFFEFF2F0),
+      surface: Colors.white,
+      surfaceAlt: const Color(0xFFE6EBE8),
+      outline: const Color(0xFFCBD3CF),
+      textStrong: const Color(0xFF16191D),
+      textMuted: const Color(0xFF5B6470),
       primary: primary,
       onPrimary: onPrimary,
       secondary: secondary,
       tertiary: tertiary,
-      backdropTop: Color.lerp(Colors.white, primary, 0.10)!,
-      backdropMid: Color.lerp(Colors.white, secondary, 0.14)!,
-      backdropBottom: Color.lerp(Colors.white, tertiary, 0.08)!,
-      surface: Colors.white,
-      surfaceAlt: const Color(0xFFF3F5F8),
-      outline: const Color(0xFFD7DCE3),
-      textStrong: const Color(0xFF16191D),
-      textMuted: const Color(0xFF5B6470),
+      hero: hero,
+      onHero: onHero,
       success: const Color(0xFF1E9E5A),
       warning: const Color(0xFFD98A00),
       danger: const Color(0xFFD23B3B),
       pattern: pattern,
       radius: radius,
+      displayFont: displayFont,
+      bodyFont: bodyFont,
     );
   }
 
@@ -116,23 +137,25 @@ class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
       name: name,
       tagline: tagline,
       brightness: brightness,
-      primary: primary ?? this.primary,
-      onPrimary: onPrimary,
-      secondary: secondary ?? this.secondary,
-      tertiary: tertiary ?? this.tertiary,
-      backdropTop: backdropTop,
-      backdropMid: backdropMid,
-      backdropBottom: backdropBottom,
+      background: background,
       surface: surface ?? this.surface,
       surfaceAlt: surfaceAlt,
       outline: outline,
       textStrong: textStrong ?? this.textStrong,
       textMuted: textMuted,
+      primary: primary ?? this.primary,
+      onPrimary: onPrimary,
+      secondary: secondary ?? this.secondary,
+      tertiary: tertiary ?? this.tertiary,
+      hero: hero,
+      onHero: onHero,
       success: success,
       warning: warning,
       danger: danger,
       pattern: pattern,
       radius: radius ?? this.radius,
+      displayFont: displayFont,
+      bodyFont: bodyFont,
     );
   }
 
@@ -146,23 +169,25 @@ class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
       name: base.name,
       tagline: base.tagline,
       brightness: base.brightness,
-      primary: mix(primary, other.primary),
-      onPrimary: mix(onPrimary, other.onPrimary),
-      secondary: mix(secondary, other.secondary),
-      tertiary: mix(tertiary, other.tertiary),
-      backdropTop: mix(backdropTop, other.backdropTop),
-      backdropMid: mix(backdropMid, other.backdropMid),
-      backdropBottom: mix(backdropBottom, other.backdropBottom),
+      background: mix(background, other.background),
       surface: mix(surface, other.surface),
       surfaceAlt: mix(surfaceAlt, other.surfaceAlt),
       outline: mix(outline, other.outline),
       textStrong: mix(textStrong, other.textStrong),
       textMuted: mix(textMuted, other.textMuted),
+      primary: mix(primary, other.primary),
+      onPrimary: mix(onPrimary, other.onPrimary),
+      secondary: mix(secondary, other.secondary),
+      tertiary: mix(tertiary, other.tertiary),
+      hero: mix(hero, other.hero),
+      onHero: mix(onHero, other.onHero),
       success: mix(success, other.success),
       warning: mix(warning, other.warning),
       danger: mix(danger, other.danger),
       pattern: base.pattern,
       radius: radius + (other.radius - radius) * t,
+      displayFont: base.displayFont,
+      bodyFont: base.bodyFont,
     );
   }
 }
@@ -180,259 +205,271 @@ class GarbigoPalettes {
   static const GarbigoPalette mintwave = GarbigoPalette(
     id: 'mintwave',
     name: 'Mintwave',
-    tagline: 'Fresh mint air over rolling waves',
+    tagline: 'Tidewater lines over cool mint paper',
     brightness: Brightness.light,
-    primary: Color(0xFF0FA47F),
+    background: Color(0xFFEAF1EC),
+    surface: Color(0xFFFBFDFC),
+    surfaceAlt: Color(0xFFE1EBE5),
+    outline: Color(0xFFC6D6CC),
+    textStrong: Color(0xFF0F2A22),
+    textMuted: Color(0xFF566D62),
+    primary: Color(0xFF0C7A5B),
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFF2BC4D9),
-    tertiary: Color(0xFFF2B84B),
-    backdropTop: Color(0xFFE6FBF3),
-    backdropMid: Color(0xFFD2F3EA),
-    backdropBottom: Color(0xFFF3FDFA),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFEEF9F5),
-    outline: Color(0xFFC3E6DB),
-    textStrong: Color(0xFF0B3B33),
-    textMuted: Color(0xFF4F7A71),
-    success: Color(0xFF12A15E),
-    warning: Color(0xFFE09A12),
-    danger: Color(0xFFD64545),
+    secondary: Color(0xFF1B8FA6),
+    tertiary: Color(0xFFD9962B),
+    hero: Color(0xFF0A3B30),
+    onHero: Color(0xFFE9F6EF),
+    success: Color(0xFF1C9A5E),
+    warning: Color(0xFFC98410),
+    danger: Color(0xFFC8402F),
     pattern: PatternKind.waves,
-    radius: 16,
+    radius: 12,
+    displayFont: 'PlusJakartaSans',
+    bodyFont: 'Inter',
   );
 
   static const GarbigoPalette citrusgrove = GarbigoPalette(
     id: 'citrusgrove',
     name: 'Citrus Grove',
-    tagline: 'Sun ripened hexagons in orange and lime',
+    tagline: 'Honeycomb cells on warm grove paper',
     brightness: Brightness.light,
-    primary: Color(0xFFE8750C),
+    background: Color(0xFFF6EFE0),
+    surface: Color(0xFFFFFCF5),
+    surfaceAlt: Color(0xFFEFE6D2),
+    outline: Color(0xFFDDD0B3),
+    textStrong: Color(0xFF2A2111),
+    textMuted: Color(0xFF7A6B4D),
+    primary: Color(0xFFCC5A08),
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFF7CB518),
-    tertiary: Color(0xFFF9C80E),
-    backdropTop: Color(0xFFFFF4DA),
-    backdropMid: Color(0xFFFFE8BD),
-    backdropBottom: Color(0xFFFFFAEE),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFFFF3E0),
-    outline: Color(0xFFF2D6A8),
-    textStrong: Color(0xFF3D2200),
-    textMuted: Color(0xFF86683F),
-    success: Color(0xFF4E9F1B),
-    warning: Color(0xFFE69100),
-    danger: Color(0xFFD1392B),
+    secondary: Color(0xFF6E9A1E),
+    tertiary: Color(0xFFE6B422),
+    hero: Color(0xFF33410F),
+    onHero: Color(0xFFF6F0D6),
+    success: Color(0xFF4E8F1B),
+    warning: Color(0xFFC98410),
+    danger: Color(0xFFBF3A2B),
     pattern: PatternKind.hexagons,
-    radius: 12,
+    radius: 8,
+    displayFont: 'Fraunces',
+    bodyFont: 'DMSans',
   );
 
   static const GarbigoPalette nimbus = GarbigoPalette(
     id: 'nimbus',
     name: 'Nimbus',
-    tagline: 'Cool cloud blues with drifting contours',
+    tagline: 'Survey contours drifting over cloud blue',
     brightness: Brightness.light,
-    primary: Color(0xFF3B6FE0),
+    background: Color(0xFFE9EEF5),
+    surface: Color(0xFFFBFCFE),
+    surfaceAlt: Color(0xFFDEE6F1),
+    outline: Color(0xFFC5D0E0),
+    textStrong: Color(0xFF14213A),
+    textMuted: Color(0xFF5A6B88),
+    primary: Color(0xFF1F57C0),
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFF7AA2F7),
-    tertiary: Color(0xFF22B8CF),
-    backdropTop: Color(0xFFE8EFFF),
-    backdropMid: Color(0xFFD9E4FB),
-    backdropBottom: Color(0xFFF6F8FF),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFEEF2FC),
-    outline: Color(0xFFC9D6F0),
-    textStrong: Color(0xFF16264D),
-    textMuted: Color(0xFF5A6C94),
-    success: Color(0xFF1F9D6B),
-    warning: Color(0xFFDB8E0B),
-    danger: Color(0xFFD8454F),
+    secondary: Color(0xFF0E8FA3),
+    tertiary: Color(0xFFE0902F),
+    hero: Color(0xFF12234A),
+    onHero: Color(0xFFE6EEFC),
+    success: Color(0xFF1E9A62),
+    warning: Color(0xFFC98410),
+    danger: Color(0xFFC9402F),
     pattern: PatternKind.contours,
-    radius: 20,
+    radius: 6,
+    displayFont: 'SpaceGrotesk',
+    bodyFont: 'Inter',
   );
 
   static const GarbigoPalette peonyrush = GarbigoPalette(
     id: 'peonyrush',
     name: 'Peony Rush',
-    tagline: 'Rose and violet bubbles on the rise',
+    tagline: 'Rising bubbles on blush paper',
     brightness: Brightness.light,
-    primary: Color(0xFFD6336C),
+    background: Color(0xFFF7ECEE),
+    surface: Color(0xFFFFFBFB),
+    surfaceAlt: Color(0xFFF2E1E5),
+    outline: Color(0xFFE4C9D0),
+    textStrong: Color(0xFF3A1420),
+    textMuted: Color(0xFF8A5A67),
+    primary: Color(0xFFBE3358),
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFFFF8FA3),
-    tertiary: Color(0xFF845EF7),
-    backdropTop: Color(0xFFFFECF2),
-    backdropMid: Color(0xFFFFDCE7),
-    backdropBottom: Color(0xFFFFF6F9),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFFFF0F5),
-    outline: Color(0xFFF5C9D8),
-    textStrong: Color(0xFF4A1128),
-    textMuted: Color(0xFF8E5870),
-    success: Color(0xFF2E9E6B),
-    warning: Color(0xFFE08A0C),
-    danger: Color(0xFFC62828),
+    secondary: Color(0xFFE0704F),
+    tertiary: Color(0xFF3F9486),
+    hero: Color(0xFF5B1530),
+    onHero: Color(0xFFFBE9EE),
+    success: Color(0xFF2E9A63),
+    warning: Color(0xFFC98410),
+    danger: Color(0xFFC23B3B),
     pattern: PatternKind.bubbles,
-    radius: 24,
+    radius: 20,
+    displayFont: 'DMSans',
+    bodyFont: 'Inter',
   );
 
   static const GarbigoPalette duneglow = GarbigoPalette(
     id: 'duneglow',
     name: 'Dune Glow',
-    tagline: 'Terracotta ridges under a warm slow sun',
+    tagline: 'Wind-carved ridges at golden hour',
     brightness: Brightness.light,
-    primary: Color(0xFFB4532A),
+    background: Color(0xFFF1E7DA),
+    surface: Color(0xFFFCF8F1),
+    surfaceAlt: Color(0xFFE9DCCA),
+    outline: Color(0xFFD6C4AB),
+    textStrong: Color(0xFF2F2216),
+    textMuted: Color(0xFF7F6A52),
+    primary: Color(0xFFB04A24),
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFFD9A441),
-    tertiary: Color(0xFF5E8C61),
-    backdropTop: Color(0xFFF8EDDC),
-    backdropMid: Color(0xFFEFDDC2),
-    backdropBottom: Color(0xFFFCF6EC),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF8EFE2),
-    outline: Color(0xFFE5D2B6),
-    textStrong: Color(0xFF3A2414),
-    textMuted: Color(0xFF7D6650),
-    success: Color(0xFF4F8A52),
-    warning: Color(0xFFD9922A),
-    danger: Color(0xFFB83A2E),
+    secondary: Color(0xFF8C7A3A),
+    tertiary: Color(0xFF3F7F7A),
+    hero: Color(0xFF4A2A18),
+    onHero: Color(0xFFF6E8D9),
+    success: Color(0xFF4C8A36),
+    warning: Color(0xFFC48A14),
+    danger: Color(0xFFBA3B2C),
     pattern: PatternKind.dunes,
-    radius: 10,
+    radius: 4,
+    displayFont: 'Fraunces',
+    bodyFont: 'DMSans',
   );
 
   static const GarbigoPalette nightbloom = GarbigoPalette(
     id: 'nightbloom',
-    name: 'Nightbloom',
-    tagline: 'Violet skies with a twinkling constellation',
+    name: 'Night Bloom',
+    tagline: 'Constellations over deep navy',
     brightness: Brightness.dark,
-    primary: Color(0xFFB57BFF),
-    onPrimary: Color(0xFF1A0B33),
-    secondary: Color(0xFFFF5DB1),
-    tertiary: Color(0xFF5EEAD4),
-    backdropTop: Color(0xFF160C28),
-    backdropMid: Color(0xFF22123F),
-    backdropBottom: Color(0xFF0C0618),
-    surface: Color(0xFF1E1236),
-    surfaceAlt: Color(0xFF2A1A49),
-    outline: Color(0xFF45306F),
-    textStrong: Color(0xFFF3E9FF),
-    textMuted: Color(0xFFB6A4D6),
-    success: Color(0xFF4ADE9B),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFFF6B7D),
+    background: Color(0xFF0F1424),
+    surface: Color(0xFF161D31),
+    surfaceAlt: Color(0xFF1D2641),
+    outline: Color(0xFF2A3555),
+    textStrong: Color(0xFFE8EDF8),
+    textMuted: Color(0xFF93A0BD),
+    primary: Color(0xFFF0B84A),
+    onPrimary: Color(0xFF1B1405),
+    secondary: Color(0xFF6FC3D9),
+    tertiary: Color(0xFFE2735A),
+    hero: Color(0xFF0A0F1D),
+    onHero: Color(0xFFF3F6FC),
+    success: Color(0xFF4CCB8A),
+    warning: Color(0xFFF0B84A),
+    danger: Color(0xFFF0715E),
     pattern: PatternKind.stars,
-    radius: 18,
+    radius: 14,
+    displayFont: 'SpaceGrotesk',
+    bodyFont: 'Inter',
   );
 
   static const GarbigoPalette deepcurrent = GarbigoPalette(
     id: 'deepcurrent',
     name: 'Deep Current',
-    tagline: 'Ocean floor streams in cyan and navy',
+    tagline: 'Flow lines in a cold ocean trench',
     brightness: Brightness.dark,
-    primary: Color(0xFF22D3EE),
-    onPrimary: Color(0xFF032530),
-    secondary: Color(0xFF38BDF8),
-    tertiary: Color(0xFF34D399),
-    backdropTop: Color(0xFF05182A),
-    backdropMid: Color(0xFF08304A),
-    backdropBottom: Color(0xFF020B14),
-    surface: Color(0xFF0A2438),
-    surfaceAlt: Color(0xFF0F3450),
-    outline: Color(0xFF1B5173),
-    textStrong: Color(0xFFE0F7FF),
-    textMuted: Color(0xFF8FBBD0),
-    success: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFFB7185),
+    background: Color(0xFF08181D),
+    surface: Color(0xFF0E2229),
+    surfaceAlt: Color(0xFF142D36),
+    outline: Color(0xFF1F3F4A),
+    textStrong: Color(0xFFE3F2F1),
+    textMuted: Color(0xFF86AAB0),
+    primary: Color(0xFF2FD0B5),
+    onPrimary: Color(0xFF03231E),
+    secondary: Color(0xFF5AB8E6),
+    tertiary: Color(0xFFF0C35A),
+    hero: Color(0xFF051014),
+    onHero: Color(0xFFE3F2F1),
+    success: Color(0xFF43D68C),
+    warning: Color(0xFFF0C35A),
+    danger: Color(0xFFF06E63),
     pattern: PatternKind.currents,
-    radius: 14,
+    radius: 10,
+    displayFont: 'SpaceGrotesk',
+    bodyFont: 'Inter',
   );
 
   static const GarbigoPalette voltage = GarbigoPalette(
     id: 'voltage',
     name: 'Voltage',
-    tagline: 'Electric yellow pulses along live circuits',
+    tagline: 'Live traces on a black circuit board',
     brightness: Brightness.dark,
-    primary: Color(0xFFFFE600),
-    onPrimary: Color(0xFF171400),
-    secondary: Color(0xFFFF7A00),
-    tertiary: Color(0xFF00E5A8),
-    backdropTop: Color(0xFF121212),
-    backdropMid: Color(0xFF1B1B12),
-    backdropBottom: Color(0xFF070707),
-    surface: Color(0xFF1A1A14),
-    surfaceAlt: Color(0xFF26261B),
-    outline: Color(0xFF4A4A2A),
-    textStrong: Color(0xFFFFFCDD),
-    textMuted: Color(0xFFBDB98A),
-    success: Color(0xFF00E5A8),
-    warning: Color(0xFFFFB300),
-    danger: Color(0xFFFF5252),
+    background: Color(0xFF0B0D0A),
+    surface: Color(0xFF12160F),
+    surfaceAlt: Color(0xFF1A2014),
+    outline: Color(0xFF2A3320),
+    textStrong: Color(0xFFEAF2DC),
+    textMuted: Color(0xFF98A683),
+    primary: Color(0xFFC6F135),
+    onPrimary: Color(0xFF142000),
+    secondary: Color(0xFF35D6C4),
+    tertiary: Color(0xFFFF6B3D),
+    hero: Color(0xFF060803),
+    onHero: Color(0xFFEAF2DC),
+    success: Color(0xFF7BE06A),
+    warning: Color(0xFFF2C14E),
+    danger: Color(0xFFFF6B5A),
     pattern: PatternKind.circuit,
-    radius: 6,
+    radius: 2,
+    displayFont: 'JetBrainsMono',
+    bodyFont: 'Inter',
   );
 
   static const GarbigoPalette cinderglow = GarbigoPalette(
     id: 'cinderglow',
     name: 'Cinder Glow',
-    tagline: 'Warm sparks rising from a charcoal night',
+    tagline: 'Rising embers over a dark hearth',
     brightness: Brightness.dark,
-    primary: Color(0xFFFF6B4A),
-    onPrimary: Color(0xFF2A0C05),
-    secondary: Color(0xFFFFB347),
-    tertiary: Color(0xFFE8505B),
-    backdropTop: Color(0xFF1D110E),
-    backdropMid: Color(0xFF2E1912),
-    backdropBottom: Color(0xFF0F0807),
-    surface: Color(0xFF2A1812),
-    surfaceAlt: Color(0xFF3A2219),
-    outline: Color(0xFF5F392A),
-    textStrong: Color(0xFFFFEDE6),
-    textMuted: Color(0xFFC9A596),
-    success: Color(0xFF6ADB8C),
-    warning: Color(0xFFFFC857),
-    danger: Color(0xFFFF6B6B),
+    background: Color(0xFF17100D),
+    surface: Color(0xFF211713),
+    surfaceAlt: Color(0xFF2D1F19),
+    outline: Color(0xFF43302A),
+    textStrong: Color(0xFFF6E9E0),
+    textMuted: Color(0xFFB79B8C),
+    primary: Color(0xFFFF7A3D),
+    onPrimary: Color(0xFF2A0E00),
+    secondary: Color(0xFFF2B134),
+    tertiary: Color(0xFFD9486B),
+    hero: Color(0xFF0E0907),
+    onHero: Color(0xFFF6E9E0),
+    success: Color(0xFF6BCB77),
+    warning: Color(0xFFF2B134),
+    danger: Color(0xFFF0574F),
     pattern: PatternKind.embers,
-    radius: 12,
+    radius: 8,
+    displayFont: 'Fraunces',
+    bodyFont: 'DMSans',
   );
 
-  static const GarbigoPalette aurora = GarbigoPalette(
-    id: 'aurora',
+  static const GarbigoPalette auroraveil = GarbigoPalette(
+    id: 'auroraveil',
     name: 'Aurora Veil',
-    tagline: 'Green and violet ribbons across a polar sky',
+    tagline: 'Curtains of light in a polar sky',
     brightness: Brightness.dark,
-    primary: Color(0xFF4ADE80),
-    onPrimary: Color(0xFF04210F),
-    secondary: Color(0xFF60A5FA),
-    tertiary: Color(0xFFC084FC),
-    backdropTop: Color(0xFF06121A),
-    backdropMid: Color(0xFF0B2A33),
-    backdropBottom: Color(0xFF0A0E22),
-    surface: Color(0xFF0C222B),
-    surfaceAlt: Color(0xFF133540),
-    outline: Color(0xFF23566A),
-    textStrong: Color(0xFFE8FFF3),
-    textMuted: Color(0xFF93BFB0),
-    success: Color(0xFF4ADE80),
-    warning: Color(0xFFFACC15),
-    danger: Color(0xFFF87171),
+    background: Color(0xFF0B1519),
+    surface: Color(0xFF112027),
+    surfaceAlt: Color(0xFF172B33),
+    outline: Color(0xFF244049),
+    textStrong: Color(0xFFE6F4F0),
+    textMuted: Color(0xFF88ABA9),
+    primary: Color(0xFF52E0A5),
+    onPrimary: Color(0xFF042316),
+    secondary: Color(0xFF6FA8FF),
+    tertiary: Color(0xFFC58CF2),
+    hero: Color(0xFF060E11),
+    onHero: Color(0xFFE6F4F0),
+    success: Color(0xFF52E0A5),
+    warning: Color(0xFFF0C35A),
+    danger: Color(0xFFF27370),
     pattern: PatternKind.aurora,
-    radius: 22,
+    radius: 16,
+    displayFont: 'PlusJakartaSans',
+    bodyFont: 'Inter',
   );
 
-  static const List<GarbigoPalette> all = [
-    mintwave,
-    citrusgrove,
-    nimbus,
-    peonyrush,
-    duneglow,
-    nightbloom,
-    deepcurrent,
-    voltage,
-    cinderglow,
-    aurora,
+  static const List<GarbigoPalette> all = <GarbigoPalette>[
+    mintwave, citrusgrove, nimbus, peonyrush, duneglow, nightbloom, deepcurrent, voltage, cinderglow, auroraveil,
   ];
 
   static const GarbigoPalette fallback = mintwave;
 
   static GarbigoPalette byId(String? id) {
+    if (id == 'aurora') return auroraveil;
     for (final palette in all) {
       if (palette.id == id) return palette;
     }
@@ -440,7 +477,7 @@ class GarbigoPalettes {
   }
 
   static GarbigoPalette next(GarbigoPalette current) {
-    final index = all.indexWhere((p) => p.id == current.id);
+    final index = all.indexWhere((palette) => palette.id == current.id);
     return all[(index + 1) % all.length];
   }
 }

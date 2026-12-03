@@ -1,0 +1,53 @@
+# Flatpak recipe for the Garbigo Linux app.
+# The app is built first with "flutter build linux", then packed here. The GNOME runtime supplies GTK, libsecret (saved
+# sign in) and the file windows, so the person who installs the Flatpak does not install any of them. Run
+# build_flatpak.sh instead of calling flatpak-builder by hand.
+app-id: com.garbigo.garbigo_frontend
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: garbigo
+
+# The bundle comes from "flutter build linux --release", so there is nothing to strip or split into debug files.
+# Skipping it also means building needs no elfutils package.
+build-options:
+  strip: false
+  no-debuginfo: true
+
+finish-args:
+  # Window and graphics
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Every call to the auth, collection, wallet and name lookup services
+  - --share=network
+  # Saving downloads and receipts. Other folders and photos are chosen through the system file window, which
+  # grants access to just what was picked.
+  - --filesystem=xdg-download
+  # Remembering the sign in, and notifications
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+
+modules:
+  - name: garbigo
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/garbigo
+      - cp -a bundle/. /app/garbigo/
+      - install -Dm755 garbigo.sh /app/bin/garbigo
+      - install -Dm644 com.garbigo.garbigo_frontend.desktop /app/share/applications/com.garbigo.garbigo_frontend.desktop
+      - install -Dm644 com.garbigo.garbigo_frontend.metainfo.xml /app/share/metainfo/com.garbigo.garbigo_frontend.metainfo.xml
+      - install -Dm644 com.garbigo.garbigo_frontend.png /app/share/icons/hicolor/512x512/apps/com.garbigo.garbigo_frontend.png
+    sources:
+      - type: dir
+        path: ../../build/linux/x64/release/bundle
+        dest: bundle
+      - type: file
+        path: garbigo.sh
+      - type: file
+        path: com.garbigo.garbigo_frontend.desktop
+      - type: file
+        path: com.garbigo.garbigo_frontend.metainfo.xml
+      - type: file
+        path: com.garbigo.garbigo_frontend.png

@@ -669,7 +669,7 @@ class _CryptoInstructions extends StatelessWidget {
         children: [
           Text(
             'Send the exact amount to this address',
-            style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w800),
+            style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           if (amount != null && coin != null)

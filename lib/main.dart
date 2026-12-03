@@ -16,20 +16,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   return AppRouter.createRouter(notifier);
 }, dependencies: [routerNotifierProvider]);
 
-const List<String> kThemedRoutePrefixes = <String>[
-  '/signin',
-  '/wallet',
-  '/dashboard',
-  '/admin',
-];
-
-bool isThemedRoute(String path) {
-  for (final prefix in kThemedRoutePrefixes) {
-    if (path == prefix || path.startsWith('$prefix/')) return true;
-  }
-  return false;
-}
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
@@ -49,55 +35,81 @@ class MyApp extends ConsumerWidget {
     final router = ref.read(routerProvider);
     final authState = ref.watch(authProvider);
     final palette = ref.watch(themeControllerProvider);
+    final theme = GarbigoTheme.build(palette);
 
     if (authState.isRestoring) {
       return MaterialApp(
         title: 'Garbigo',
         debugShowCheckedModeBanner: false,
-        theme: GarbigoTheme.build(palette),
+        theme: theme,
         home: AnimatedBackdrop(
           palette: palette,
-          child: const Scaffold(
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GarbigoMark(size: 120),
-                  SizedBox(height: 20),
-                  Text(
-                    'Restoring session',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          child: const Scaffold(body: _RestoringSession()),
         ),
       );
     }
 
     return MaterialApp.router(
       title: 'Garbigo',
-      theme: GarbigoTheme.build(palette),
+      theme: theme,
       themeMode: ThemeMode.light,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
-        final content = child ?? const SizedBox.shrink();
-        return ListenableBuilder(
-          listenable: router.routerDelegate,
-          builder: (context, _) {
-            final path = router.routerDelegate.currentConfiguration.uri.path;
-            final GarbigoPalette effective =
-                isThemedRoute(path) ? palette : palette.legacyLight();
-            return AnimatedBackdrop(
-              palette: palette,
-              child: Theme(
-                data: GarbigoTheme.build(effective),
-                child: content,
+        return AnimatedBackdrop(
+          palette: palette,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+}
+
+/// Shown while the saved sign in is checked. It scrolls and shrinks, so it can never overflow whatever the window.
+class _RestoringSession extends StatelessWidget {
+  const _RestoringSession();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return LayoutBuilder(
+      builder: (context, box) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const GarbigoMark(size: 88),
+                  const SizedBox(height: 22),
+                  Text(
+                    'Garbigo',
+                    style: TextStyle(
+                      fontFamily: p.displayFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      color: p.textStrong,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: 120,
+                    child: LinearProgressIndicator(
+                      minHeight: 3,
+                      color: p.primary,
+                      backgroundColor: p.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Restoring your session',
+                    style: TextStyle(color: p.textMuted, fontSize: 14),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );

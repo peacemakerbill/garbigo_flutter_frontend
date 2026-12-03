@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/forms.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
@@ -37,7 +37,7 @@ Widget _quickAction(
   required VoidCallback onTap,
 }) {
   final p = context.palette;
-  return GlassCard(
+  return Panel(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     onTap: onTap,
     child: Row(
@@ -47,7 +47,7 @@ Widget _quickAction(
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w800),
+            style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700),
           ),
         ),
         Icon(Icons.chevron_right, color: p.textMuted),
@@ -63,7 +63,7 @@ Widget _recentList(BuildContext context, List<Json> rows, {String title = 'Lates
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SectionLabel(title),
-      GlassCard(
+      Panel(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
         child: Column(
           children: [

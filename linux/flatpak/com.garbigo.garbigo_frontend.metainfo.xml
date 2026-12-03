@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.garbigo.garbigo_frontend</id>
+  <name>Garbigo</name>
+  <summary>Smart waste collection, tracking and payments</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Garbigo is a smart waste management app. Request a garbage pickup or a septic exhauster, follow the collection, and pay from your wallet.</p>
+  </description>
+  <launchable type="desktop-id">com.garbigo.garbigo_frontend.desktop</launchable>
+  <provides>
+    <binary>garbigo</binary>
+  </provides>
+  <url type="homepage">https://github.com/peacemakerbill/garbigo_flutter_frontend</url>
+  <releases>
+    <release version="1.0.0" date="2026-12-04"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

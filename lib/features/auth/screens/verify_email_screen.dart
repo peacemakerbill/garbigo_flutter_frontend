@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
+import 'package:garbigo_frontend/features/auth/screens/auth_shell.dart';
 
 class VerifyEmailScreen extends ConsumerStatefulWidget {
   final String token;
@@ -24,303 +26,108 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   }
 
   Future<void> _verifyEmail() async {
-    if (_hasAttemptedVerification || widget.token.isEmpty) return;
+    if (_hasAttemptedVerification || widget.token.isEmpty || !mounted) return;
     setState(() => _hasAttemptedVerification = true);
-
-    final authNotifier = ref.read(authProvider.notifier);
-    await authNotifier.verifyEmail(widget.token);
+    await ref.read(authProvider.notifier).verifyEmail(widget.token);
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
-    final isLargeScreen = MediaQuery.of(context).size.width > 700;
 
-    // Auto redirect after successful verification
-    if (authState.verified && !authState.isLoading && authState.error == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.go('/signin');
-      });
-    }
+    // Go to sign in a moment after the address is confirmed.
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      final done = next.verified && !next.isLoading && next.error == null;
+      final wasDone = (previous?.verified ?? false) &&
+          !(previous?.isLoading ?? false) &&
+          previous?.error == null;
+      if (done && !wasDone) {
+        Future<void>.delayed(const Duration(milliseconds: 1400), () {
+          if (mounted) context.go('/signin');
+        });
+      }
+    });
 
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFe8f0f7), Color(0xFFf5f7fa)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-            child: isLargeScreen
-                ? _buildWideLayout(context, authState)
-                : _buildMobileLayout(context, authState),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWideLayout(BuildContext context, AuthState authState) {
     final isError = authState.error != null;
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 800, maxHeight: 500),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 20, offset: Offset(0, 6)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: isError ? const Color(0xFFc0392b) : Theme.of(context).primaryColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  bottomLeft: Radius.circular(16),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(40),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      isError ? Icons.error_outline : Icons.mark_email_read,
-                      color: Colors.white,
-                      size: 80,
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      isError ? "Verification Failed" : "Email Verification",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      isError
-                          ? "Something went wrong while verifying your email."
-                          : "We are verifying your email address. This only takes a moment.",
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 16,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 40),
-              child: _buildContent(context, authState),
-            ),
-          ),
-        ],
-      ),
+    return AuthShell(
+      heading: isError ? 'That link did not work.' : 'Checking your email address.',
+      blurb: isError
+          ? 'The link may have expired or been used already. You can ask for a new one.'
+          : 'This only takes a moment. You will be sent to sign in as soon as it is done.',
+      title: isError ? 'Verification failed' : 'Email verification',
+      subtitle: isError
+          ? 'Something went wrong while confirming the address.'
+          : 'Hold on while we confirm it.',
+      child: _content(context, authState),
     );
   }
 
-  Widget _buildMobileLayout(BuildContext context, AuthState authState) {
-    final isError = authState.error != null;
-
-    return SingleChildScrollView(
-      child: Container(
-        margin: const EdgeInsets.all(24),
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(color: Colors.black12, blurRadius: 20, offset: Offset(0, 6)),
-          ],
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: isError
-                    ? Colors.red.shade50
-                    : Theme.of(context).primaryColor.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isError ? Icons.error_outline : Icons.mark_email_read,
-                color: isError ? Colors.red.shade400 : Theme.of(context).primaryColor,
-                size: 44,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              isError ? "Verification Failed" : "Email Verification",
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1a1a2e),
-              ),
-            ),
-            const SizedBox(height: 32),
-            _buildContent(context, authState),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContent(BuildContext context, AuthState authState) {
-    if (authState.isLoading) {
+  Widget _content(BuildContext context, AuthState authState) {
+    final p = context.palette;
+    if (widget.token.isEmpty && !authState.verified) {
       return Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CircularProgressIndicator(
-            color: Theme.of(context).primaryColor,
+          const AuthNotice(
+            message: 'This link has no verification code in it. Open it again from the email, or ask for a new one.',
           ),
-          const SizedBox(height: 24),
-          const Text(
-            "Verifying your email...",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: Colors.black54),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () => context.go('/resend-verification'),
+            child: const Text('Send me a new link'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => context.go('/signin'),
+            child: const Text('Back to sign in'),
           ),
         ],
       );
     }
-
+    if (authState.isLoading || (!_hasAttemptedVerification && authState.error == null && !authState.verified)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: CircularProgressIndicator(strokeWidth: 3, color: p.primary),
+          ),
+        ),
+      );
+    }
     if (authState.error != null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: Colors.red.shade50,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.red.shade200),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, color: Colors.red.shade400, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    authState.error!,
-                    style: TextStyle(
-                      color: Colors.red.shade700,
-                      fontSize: 14,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          AuthNotice(message: authState.error!),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () => context.go('/resend-verification'),
+            child: const Text('Send me a new link'),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            "The verification link may have expired or already been used. "
-                "Please request a new one from the sign in page.",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.black54,
-              fontSize: 13,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 28),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => context.go('/signin'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Back to Sign In',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => context.go('/resend-verification'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Resend Verification Email',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-            ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => context.go('/signin'),
+            child: const Text('Back to sign in'),
           ),
         ],
       );
     }
-
-    // Success state
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.check_circle_rounded, color: Colors.green, size: 64),
-        const SizedBox(height: 16),
-        const Text(
-          'Email Verified Successfully!',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.green,
-          ),
+        const AuthNotice(
+          message: 'Your email is verified and the account is active.',
+          good: true,
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Your account is now active. Redirecting you to sign in...',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black54, fontSize: 14, height: 1.5),
-        ),
-        const SizedBox(height: 28),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => context.go('/signin'),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text(
-              'Go to Sign In',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
+        const SizedBox(height: 20),
+        ElevatedButton(
+          onPressed: () => context.go('/signin'),
+          child: const Text('Go to sign in'),
         ),
       ],
     );

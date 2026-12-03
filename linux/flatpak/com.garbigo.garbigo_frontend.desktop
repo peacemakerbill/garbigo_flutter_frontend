@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Garbigo
+Comment=Smart waste collection, tracking and payments
+Exec=garbigo
+Icon=com.garbigo.garbigo_frontend
+Terminal=false
+Type=Application
+Categories=Utility;Network;
+StartupWMClass=com.garbigo.garbigo_frontend

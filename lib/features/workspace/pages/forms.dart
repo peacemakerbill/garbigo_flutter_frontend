@@ -4,7 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
@@ -341,7 +341,7 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
           subtitle: 'Tell us what and where. You can pick the collector and agree a price afterwards.',
         ),
         const SizedBox(height: 14),
-        GlassCard(
+        Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

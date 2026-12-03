@@ -1,78 +1,58 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
-class GlassCard extends StatelessWidget {
-  const GlassCard({
+/// A flat card: solid surface colour, a one pixel hairline, no blur and no glow.
+class Panel extends StatelessWidget {
+  const Panel({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(24),
+    this.padding = const EdgeInsets.all(22),
     this.radius,
-    this.blur = 16,
-    this.opacity = 0.74,
+    this.color,
+    this.borderColor,
     this.onTap,
-    this.gradient,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double? radius;
-  final double blur;
-  final double opacity;
+  final Color? color;
+  final Color? borderColor;
   final VoidCallback? onTap;
-  final Gradient? gradient;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final r = radius ?? p.radius * 1.4;
-    final shape = BorderRadius.circular(r);
-    final content = Container(
-      padding: padding,
+    final shape = BorderRadius.circular(radius ?? p.radius);
+    final decorated = DecoratedBox(
       decoration: BoxDecoration(
+        color: color ?? p.surface,
         borderRadius: shape,
-        color: gradient == null ? tint(p.surface, opacity) : null,
-        gradient: gradient,
-        border: Border.all(color: tint(p.outline, 0.75), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: tint(p.isDark ? Colors.black : p.primary, p.isDark ? 0.40 : 0.16),
-            blurRadius: 32,
-            offset: const Offset(0, 14),
-          ),
-        ],
+        border: Border.all(color: borderColor ?? p.outline, width: 1),
       ),
-      child: child,
+      child: Padding(padding: padding, child: child),
     );
-
-    final blurred = ClipRRect(
-      borderRadius: shape,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: content,
-      ),
-    );
-
-    if (onTap == null) return blurred;
+    if (onTap == null) return decorated;
     return Material(
       color: Colors.transparent,
       borderRadius: shape,
       child: InkWell(
         borderRadius: shape,
         onTap: onTap,
-        child: blurred,
+        child: decorated,
       ),
     );
   }
 }
 
+/// Fades and lifts its child into place once.
 class Reveal extends StatelessWidget {
   const Reveal({
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 650),
-    this.offset = 22,
+    this.duration = const Duration(milliseconds: 520),
+    this.offset = 16,
   });
 
   final Widget child;

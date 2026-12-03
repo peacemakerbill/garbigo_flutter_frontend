@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart'
     show formatMoney, formatWhen;
 
@@ -96,11 +96,11 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = toneForStatus(context, status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: tint(color, 0.15),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: tint(color, 0.5)),
+        color: tint(color, 0.14),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: tint(color, 0.45)),
       ),
       child: Text(
         label ?? prettyEnum(status),
@@ -134,49 +134,62 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final color = tone ?? p.primary;
-    return GlassCard(
-      padding: const EdgeInsets.all(16),
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: tint(color, 0.16),
-              borderRadius: BorderRadius.circular(p.radius),
-            ),
-            child: Icon(icon, color: color),
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.textMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: p.textStrong,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontFamily: p.displayFont,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                    height: 1.1,
                   ),
                 ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: p.textMuted, fontSize: 12.5),
-                ),
                 if (caption != null)
-                  Text(
-                    caption!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: p.textMuted, fontSize: 11.5),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: p.textMuted, fontSize: 12),
+                    ),
                   ),
               ],
             ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: tint(color, 0.14),
+              borderRadius: BorderRadius.circular((p.radius * 0.5).clamp(2.0, 10.0).toDouble()),
+            ),
+            child: Icon(icon, color: color, size: 19),
           ),
         ],
       ),
@@ -244,8 +257,9 @@ class EmptyPane extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: p.textStrong,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontFamily: p.displayFont,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (message != null) ...[
@@ -330,8 +344,10 @@ class SectionLabel extends StatelessWidget {
               text,
               style: TextStyle(
                 color: p.textStrong,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontFamily: p.displayFont,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
               ),
             ),
           ),
@@ -379,14 +395,14 @@ class BarRow extends StatelessWidget {
           ),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(3),
               child: TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: ratio),
                 duration: const Duration(milliseconds: 700),
                 curve: Curves.easeOutCubic,
                 builder: (context, animated, _) => LinearProgressIndicator(
                   value: animated,
-                  minHeight: 12,
+                  minHeight: 10,
                   backgroundColor: tint(tone, 0.14),
                   valueColor: AlwaysStoppedAnimation<Color>(tone),
                 ),

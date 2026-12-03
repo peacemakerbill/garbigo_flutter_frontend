@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
@@ -17,10 +17,9 @@ class WalletBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final on = p.onPrimary;
-    return GlassCard(
+    final on = p.onHero;
+    return HeroPanel(
       padding: const EdgeInsets.all(26),
-      gradient: p.brandGradient,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -40,8 +39,8 @@ class WalletBalanceCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: tint(Colors.black, 0.28),
-                    borderRadius: BorderRadius.circular(20),
+                    color: p.danger,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: const Text(
                     'Frozen',
@@ -73,9 +72,10 @@ class WalletBalanceCard extends StatelessWidget {
                   formatMoney(value, wallet.currency),
                   style: TextStyle(
                     color: on,
+                    fontFamily: p.displayFont,
                     fontSize: 44,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1,
                   ),
                 ),
               );
@@ -124,12 +124,13 @@ class _LinkedChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = context.palette.onPrimary;
+    final on = context.palette.onHero;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: tint(on, 0.16),
-        borderRadius: BorderRadius.circular(20),
+        color: tint(on, 0.14),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: tint(on, 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

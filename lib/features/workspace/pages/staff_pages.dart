@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
@@ -200,7 +200,7 @@ class StatsOverviewPage extends StatelessWidget {
             ],
             if (perDay.isNotEmpty) ...[
               const SectionLabel('Requests per day (last 14 days)'),
-              GlassCard(child: _DayChart(rows: perDay)),
+              Panel(child: _DayChart(rows: perDay)),
             ],
             if (revenue != null) ...[
               const SectionLabel('Revenue from requests'),
@@ -208,7 +208,7 @@ class StatsOverviewPage extends StatelessWidget {
             ],
             if (collectors.isNotEmpty) ...[
               const SectionLabel('Top collectors'),
-              GlassCard(
+              Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: Column(
                   children: [
@@ -235,7 +235,7 @@ class StatsOverviewPage extends StatelessWidget {
                               : '${asDouble(row['averageRating']).toStringAsFixed(1)} stars',
                           style: TextStyle(
                             color: p.textStrong,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -255,7 +255,7 @@ class StatsOverviewPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(title),
-        GlassCard(
+        Panel(
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
@@ -278,13 +278,13 @@ class StatsOverviewPage extends StatelessWidget {
     final rows = revenue['byCurrency'];
     final list = rows is List ? rows.whereType<Map>().map((e) => Json.from(e)).toList() : <Json>[];
     if (list.isEmpty) {
-      return const GlassCard(child: Text('No paid requests in this period yet.'));
+      return const Panel(child: Text('No paid requests in this period yet.'));
     }
     return AdaptiveGrid(
       minTileWidth: 300,
       children: [
         for (final row in list)
-          GlassCard(
+          Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -298,7 +298,7 @@ class StatsOverviewPage extends StatelessWidget {
                   style: TextStyle(
                     color: p.textStrong,
                     fontSize: 24,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
@@ -363,12 +363,8 @@ class _DayChart extends StatelessWidget {
                       builder: (context, ratio, _) => Container(
                         height: 4 + ratio * 100,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [p.primary, p.secondary],
-                          ),
-                          borderRadius: BorderRadius.circular(6),
+                          color: p.primary,
+                          borderRadius: BorderRadius.circular(3),
                         ),
                       ),
                     ),

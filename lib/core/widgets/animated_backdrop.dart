@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/widgets/clock.dart';
 import 'package:garbigo_frontend/core/widgets/pattern_painter.dart';
 
+/// The page: one flat colour with the theme's texture drawn over it as fine line work. Changing theme cross fades.
 class AnimatedBackdrop extends StatelessWidget {
   const AnimatedBackdrop({
     super.key,
@@ -18,9 +20,13 @@ class AnimatedBackdrop extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 750),
+          duration: const Duration(milliseconds: 600),
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
+          layoutBuilder: (current, previous) => Stack(
+            fit: StackFit.expand,
+            children: <Widget>[...previous, if (current != null) current],
+          ),
           child: _BackdropLayer(
             key: ValueKey<String>(palette.id),
             palette: palette,
@@ -32,61 +38,37 @@ class AnimatedBackdrop extends StatelessWidget {
   }
 }
 
-class _BackdropLayer extends StatefulWidget {
+class _BackdropLayer extends StatelessWidget {
   const _BackdropLayer({super.key, required this.palette});
 
   final GarbigoPalette palette;
 
   @override
-  State<_BackdropLayer> createState() => _BackdropLayerState();
-}
-
-class _BackdropLayerState extends State<_BackdropLayer>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  bool _reduceMotion = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.palette.pattern.cycle,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    _reduceMotion = reduce;
-    if (reduce) {
-      _controller.stop();
-      _controller.value = 0.35;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size.infinite,
-          isComplex: true,
-          willChange: !_reduceMotion,
-          painter: PatternPainter(
-            palette: widget.palette,
-            animation: _controller,
-          ),
-        ),
+      child: AnimatedClock(
+        builder: (context, time) {
+          return RepaintBoundary(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final size = box.biggest.isFinite
+                    ? box.biggest
+                    : MediaQuery.of(context).size;
+                return CustomPaint(
+                  size: Size.infinite,
+                  isComplex: true,
+                  willChange: true,
+                  painter: PatternPainter(
+                    kind: palette.pattern,
+                    colors: PatternColors.forPage(palette, size),
+                    time: time,
+                    fillColor: palette.background,
+                  ),
+                );
+              },
+            ),
+          );
+        },
       ),
     );
   }

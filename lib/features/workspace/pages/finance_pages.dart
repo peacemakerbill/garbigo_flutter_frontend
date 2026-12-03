@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
@@ -177,7 +177,7 @@ class FinanceSummaryPage extends StatelessWidget {
             ],
             if (topList.isNotEmpty) ...[
               const SectionLabel('Largest wallets'),
-              GlassCard(
+              Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: Column(
                   children: [
@@ -196,7 +196,7 @@ class FinanceSummaryPage extends StatelessWidget {
                           money(row['balance']),
                           style: TextStyle(
                             color: p.textStrong,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -210,7 +210,7 @@ class FinanceSummaryPage extends StatelessWidget {
                 minTileWidth: 260,
                 children: [
                   for (final row in gateways)
-                    GlassCard(
+                    Panel(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -221,7 +221,7 @@ class FinanceSummaryPage extends StatelessWidget {
                                   (row['provider'] ?? '').toString(),
                                   style: TextStyle(
                                     color: p.textStrong,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -258,7 +258,7 @@ class FinanceSummaryPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(title),
-        GlassCard(
+        Panel(
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
@@ -593,7 +593,7 @@ class GatewayBalancesPage extends StatelessWidget {
           minTileWidth: 280,
           children: [
             for (final row in rows)
-              GlassCard(
+              Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -605,7 +605,7 @@ class GatewayBalancesPage extends StatelessWidget {
                             style: TextStyle(
                               color: p.textStrong,
                               fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),

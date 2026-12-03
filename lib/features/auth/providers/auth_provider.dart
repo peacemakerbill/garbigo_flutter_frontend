@@ -362,6 +362,36 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Signs in with the code GitHub returned after the person approved the app.
+  Future<void> githubLoginWithCode(String code) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final dio = Dio(BaseOptions(baseUrl: AppConfig.authBase));
+      final response = await dio.post('/social/github', data: {'token': code});
+
+      final auth = AuthResponseModel.fromJson(response.data);
+      await _saveToken(auth.token, auth.role);
+
+      state = state.copyWith(
+        token: auth.token,
+        role: auth.role,
+        verified: auth.verified,
+        isLoading: false,
+      );
+      ref.read(userProvider.notifier).fetchCurrentUser();
+    } catch (e) {
+      var message = 'GitHub login failed';
+      if (e is DioException) {
+        final data = e.response?.data;
+        if (data is Map && data['message'] != null) {
+          message = data['message'].toString();
+        }
+      }
+      state = state.copyWith(isLoading: false, error: message);
+      Helpers.showToast(message, isError: true);
+    }
+  }
+
   // ==================== LOGOUT ====================
   Future<void> logout() async {
     await _clearToken();

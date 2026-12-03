@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -475,7 +475,7 @@ class _RecordCard extends StatelessWidget {
       if (value.trim().isNotEmpty) details.add(MapEntry(field.label, value));
     }
 
-    return GlassCard(
+    return Panel(
       padding: const EdgeInsets.all(16),
       onTap: spec.onOpen == null ? null : () => spec.onOpen!(context, row),
       child: Column(
@@ -503,7 +503,7 @@ class _RecordCard extends StatelessWidget {
                       style: TextStyle(
                         color: p.textStrong,
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (subtitle.isNotEmpty)

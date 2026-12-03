@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
-import 'package:garbigo_frontend/core/widgets/glass_card.dart';
+import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/deposit_panel.dart';
@@ -59,7 +59,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         style: TextStyle(
                           color: p.textStrong,
                           fontSize: 26,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -89,7 +89,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   Widget _buildError(BuildContext context, String? error) {
     final p = context.palette;
     return Reveal(
-      child: GlassCard(
+      child: Panel(
         child: Column(
           children: [
             Icon(Icons.cloud_off_outlined, size: 44, color: p.danger),
@@ -113,7 +113,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   Widget _buildCreate(BuildContext context, bool busy) {
     final p = context.palette;
     return Reveal(
-      child: GlassCard(
+      child: Panel(
         padding: const EdgeInsets.all(32),
         child: Column(
           children: [
@@ -124,7 +124,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               style: TextStyle(
                 color: p.textStrong,
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
@@ -182,7 +182,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       const SizedBox(height: 18),
       Reveal(
         delay: const Duration(milliseconds: 200),
-        child: GlassCard(
+        child: Panel(
           padding: const EdgeInsets.all(22),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),

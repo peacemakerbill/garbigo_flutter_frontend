@@ -22,26 +22,30 @@ To build a **global, intelligent waste management system** that makes cities cle
 
 ## Themes
 
-Ten original themes ship with the app. Each one has its own colors and its own animated, patterned background. Open the palette button on the sign-in screen to switch. The choice is remembered on the device.
+Ten original themes ship with the app. Each one is more than a recolor: it has its own palette, its own typeface pairing, its own corner radius and its own animated pattern drawn in code. Open the palette button on the sign-in screen to switch. The choice is remembered on the device. Surfaces are flat with hairline borders, and the hero panels on the sign-in screen and the wallet carry a small illustrated scene of bins, a collection truck and a route.
 
 <p align="center">
-  <img src="docs/images/garbigo-themes.svg" alt="Ten Garbigo themes" width="100%"/>
+  <img src="docs/images/garbigo-themes.png" alt="Ten Garbigo themes" width="100%"/>
 </p>
 
-| Theme | Mood | Background |
-| --- | --- | --- |
-| Mintwave | light | rolling waves |
-| Citrus Grove | light | pulsing hexagons |
-| Nimbus | light | drifting contours |
-| Peony Rush | light | rising bubbles |
-| Dune Glow | light | layered dunes under a slow sun |
-| Nightbloom | dark | twinkling constellation |
-| Deep Current | dark | flowing streams |
-| Voltage | dark | live circuit traces |
-| Cinder Glow | dark | rising sparks |
-| Aurora Veil | dark | polar ribbons |
+| Theme | Mood | Type | Background |
+| --- | --- | --- | --- |
+| Mintwave | light | Plus Jakarta Sans | rolling waves |
+| Citrus Grove | light | Fraunces | pulsing hexagons |
+| Nimbus | light | Space Grotesk | drifting contours |
+| Peony Rush | light | DM Sans | rising bubbles |
+| Dune Glow | light | Fraunces | layered dunes under a slow sun |
+| Night Bloom | dark | Space Grotesk | twinkling constellation |
+| Deep Current | dark | Space Grotesk | flowing streams |
+| Voltage | dark | JetBrains Mono | live circuit traces |
+| Cinder Glow | dark | Fraunces | rising sparks |
+| Aurora Veil | dark | Plus Jakarta Sans | polar ribbons |
 
-Animation stops automatically when the device asks for reduced motion.
+Animation stops automatically when the device asks for reduced motion. Fonts are bundled in `assets/fonts` (all under the SIL Open Font License), so the app looks the same offline.
+
+**Sign in with GitHub** needs an OAuth app. Run with `--dart-define=GITHUB_CLIENT_ID=<id>` (and `--dart-define=GITHUB_REDIRECT_URI=<url>` if you set one). The app opens GitHub, then asks you to paste the code from the address you land on. Google and Facebook sign in use the SDK tokens as before.
+
+**Regenerating images.** `python3 tool/app_icons.py` redraws every app icon. `python3 tool/readme_banner.py` redraws the animated banner above (needs `pip install pillow fonttools`).
 
 ---
 
@@ -58,8 +62,13 @@ The app talks to four services. Defaults point at localhost and can be changed a
 
 ```bash
 flutter pub get
-./run_web.sh --dart-define=AUTH_URL=http://localhost:8080 --dart-define=WALLET_URL=http://localhost:8084
+./run.sh                                   # menus: platform, settings file, mode
+./run.sh --platform web --env development  # web on port 3000, no questions
 ```
+
+On Windows use `run.bat` (double click) or `.\run.ps1`. The settings files live in `config/env`, one per environment, and
+[config/env/README.md](config/env/README.md) lists every key. The old command still works too:
+`./run_web.sh --dart-define=WALLET_URL=http://localhost:8084`.
 
 Every backend service must allow the web origin (http://localhost:3000 in development) through its CORS settings.
 
@@ -119,8 +128,20 @@ flutter pub get
 ### Run the App
 
 ```bash
-flutter run
+./run.sh                 # Linux, macOS, WSL, Git Bash
+.\run.ps1                # Windows (or double click run.bat)
 ```
+
+Plain `flutter run` also works and uses the localhost defaults.
+
+### App icon
+
+The icon (a waste bin with a leaf) is drawn by `python3 tool/app_icons.py`, which rewrites the web, Android, iOS, macOS,
+Windows and Flatpak icons in one go. It needs `pip install pillow`.
+
+### Linux package
+
+`bash linux/flatpak/build_flatpak.sh` builds a Flatpak you can hand to other people, see [linux/flatpak/README.md](linux/flatpak/README.md).
 
 ---
 

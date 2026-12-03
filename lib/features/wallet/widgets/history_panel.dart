@@ -235,7 +235,7 @@ class _HistoryTile extends StatelessWidget {
             children: [
               Text(
                 '${row.positive ? '+' : '-'} ${row.amount}',
-                style: TextStyle(color: tone, fontWeight: FontWeight.w800),
+                style: TextStyle(color: tone, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               StatusChip(status: row.status),

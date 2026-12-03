@@ -2,553 +2,728 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
-extension PatternKindTiming on PatternKind {
-  Duration get cycle {
-    switch (this) {
-      case PatternKind.embers:
-        return const Duration(seconds: 16);
-      case PatternKind.bubbles:
-        return const Duration(seconds: 22);
-      case PatternKind.currents:
-        return const Duration(seconds: 20);
-      default:
-        return const Duration(seconds: 28);
-    }
+/// Colours and density handed to every texture.
+class PatternColors {
+  const PatternColors({
+    required this.ink,
+    required this.accent,
+    required this.accent2,
+    required this.accent3,
+    this.s = 1,
+  });
+
+  final Color ink;
+  final Color accent;
+  final Color accent2;
+  final Color accent3;
+
+  /// Density scale. Larger screens get slightly larger cells so the texture keeps its character.
+  final double s;
+
+  /// The same colours at a different density, used for small previews.
+  PatternColors scaled(double factor) => PatternColors(
+        ink: ink,
+        accent: accent,
+        accent2: accent2,
+        accent3: accent3,
+        s: s * factor,
+      );
+
+  static PatternColors forPage(GarbigoPalette p, Size size) {
+    return PatternColors(
+      ink: p.textStrong,
+      accent: p.primary,
+      accent2: p.secondary,
+      accent3: p.tertiary,
+      s: densityFor(size),
+    );
+  }
+
+  /// For drawing on the solid hero colour.
+  static PatternColors forHero(GarbigoPalette p, Size size) {
+    return PatternColors(
+      ink: p.onHero,
+      accent: p.secondary,
+      accent2: p.primary,
+      accent3: p.tertiary,
+      s: densityFor(size),
+    );
+  }
+
+  static double densityFor(Size size) {
+    final longest = math.max(size.width, size.height);
+    return (longest / 1100).clamp(0.7, 1.4).toDouble();
   }
 }
 
+double _fract(double x) => x - x.floorToDouble();
+double _hash(num n) => _fract(math.sin(n * 127.1 + 311.7) * 43758.5453);
+double _hash2(double x, double y) =>
+    _fract(math.sin(x * 127.1 + y * 311.7) * 43758.5453);
+double _smooth(double t) => t * t * (3 - 2 * t);
+
+double _vnoise(double x, double y) {
+  final ix = x.floorToDouble();
+  final iy = y.floorToDouble();
+  final fx = _smooth(x - ix);
+  final fy = _smooth(y - iy);
+  final a = _hash2(ix, iy);
+  final b = _hash2(ix + 1, iy);
+  final c = _hash2(ix, iy + 1);
+  final d = _hash2(ix + 1, iy + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+
+double _fbm(double x, double y) {
+  return _vnoise(x, y) * 0.55 +
+      _vnoise(x * 2.03 + 5.2, y * 2.03 + 1.3) * 0.30 +
+      _vnoise(x * 4.1 + 9.1, y * 4.1 + 3.7) * 0.15;
+}
+
+/// A small helper around one reusable Paint.
+class Pen {
+  final Paint _paint = Paint()..isAntiAlias = true;
+
+  void stroke(Canvas c, Path path, Color color, double width,
+      {StrokeCap cap = StrokeCap.round}) {
+    _paint
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = width
+      ..strokeCap = cap
+      ..strokeJoin = StrokeJoin.round;
+    c.drawPath(path, _paint);
+  }
+
+  void fill(Canvas c, Path path, Color color) {
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = color;
+    c.drawPath(path, _paint);
+  }
+
+  void line(Canvas c, double x1, double y1, double x2, double y2, Color color,
+      double width) {
+    _paint
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    c.drawLine(Offset(x1, y1), Offset(x2, y2), _paint);
+  }
+
+  void dot(Canvas c, double x, double y, double r, Color color) {
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = color;
+    c.drawCircle(Offset(x, y), r, _paint);
+  }
+
+  void ring(Canvas c, double x, double y, double r, Color color, double width) {
+    _paint
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = width;
+    c.drawCircle(Offset(x, y), r, _paint);
+  }
+
+  void arc(Canvas c, double x, double y, double r, double start, double sweep,
+      Color color, double width) {
+    _paint
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    c.drawArc(Rect.fromCircle(center: Offset(x, y), radius: r), start, sweep,
+        false, _paint);
+  }
+
+  void rrect(Canvas c, double x, double y, double w, double h, double r,
+      Color color) {
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = color;
+    c.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r)),
+        _paint);
+  }
+
+  void rect(Canvas c, double x, double y, double w, double h, Color color) {
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = color;
+    c.drawRect(Rect.fromLTWH(x, y, w, h), _paint);
+  }
+}
+
+/// Paints the animated texture of a palette. [time] is a running clock in seconds that never wraps, so no pattern
+/// ever jumps.
 class PatternPainter extends CustomPainter {
   PatternPainter({
-    required this.palette,
-    required this.animation,
-  }) : super(repaint: animation);
+    required this.kind,
+    required this.colors,
+    required this.time,
+    this.fillColor,
+  }) : super(repaint: time);
 
-  final GarbigoPalette palette;
-  final Animation<double> animation;
+  final PatternKind kind;
+  final PatternColors colors;
+  final ValueListenable<double> time;
 
-  static const double _tau = math.pi * 2;
+  /// Optional flat colour laid down first.
+  final Color? fillColor;
+
+  final Pen _pen = Pen();
+  _CircuitCache? _circuit;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final t = animation.value;
-    _paintBase(canvas, size, t);
-    switch (palette.pattern) {
+    if (fillColor != null) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = fillColor!);
+    }
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final t = time.value;
+    final w = size.width;
+    final h = size.height;
+    switch (kind) {
       case PatternKind.waves:
-        _waves(canvas, size, t);
+        _waves(canvas, w, h, t);
         break;
       case PatternKind.hexagons:
-        _hexagons(canvas, size, t);
+        _hexagons(canvas, w, h, t);
         break;
       case PatternKind.contours:
-        _contours(canvas, size, t);
+        _contours(canvas, w, h, t);
         break;
       case PatternKind.bubbles:
-        _bubbles(canvas, size, t);
+        _bubbles(canvas, w, h, t);
         break;
       case PatternKind.dunes:
-        _dunes(canvas, size, t);
+        _dunes(canvas, w, h, t);
         break;
       case PatternKind.stars:
-        _stars(canvas, size, t);
+        _stars(canvas, w, h, t);
         break;
       case PatternKind.currents:
-        _currents(canvas, size, t);
+        _currents(canvas, w, h, t);
         break;
       case PatternKind.circuit:
-        _circuit(canvas, size, t);
+        _circuitBoard(canvas, w, h, t);
         break;
       case PatternKind.embers:
-        _embers(canvas, size, t);
+        _embers(canvas, w, h, t);
         break;
       case PatternKind.aurora:
-        _aurora(canvas, size, t);
+        _aurora(canvas, w, h, t);
         break;
     }
+    canvas.restore();
   }
 
-  void _paintBase(Canvas canvas, Size size, double t) {
-    final rect = Offset.zero & size;
-    final base = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          palette.backdropTop,
-          palette.backdropMid,
-          palette.backdropBottom,
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(rect);
-    canvas.drawRect(rect, base);
-
-    final reach = size.longestSide * 0.55;
-    final orbitA = Offset(
-      size.width * (0.28 + 0.12 * math.cos(_tau * t)),
-      size.height * (0.30 + 0.10 * math.sin(_tau * t)),
-    );
-    final orbitB = Offset(
-      size.width * (0.74 + 0.10 * math.sin(_tau * t + 1.7)),
-      size.height * (0.72 + 0.09 * math.cos(_tau * t + 0.6)),
-    );
-    final glowStrength = palette.isDark ? 0.26 : 0.30;
-    _glow(canvas, orbitA, reach, palette.primary, glowStrength);
-    _glow(canvas, orbitB, reach * 0.9, palette.secondary, glowStrength * 0.9);
+  @override
+  bool shouldRepaint(covariant PatternPainter old) {
+    return old.kind != kind ||
+        old.colors.ink != colors.ink ||
+        old.colors.accent != colors.accent ||
+        old.colors.s != colors.s ||
+        old.fillColor != fillColor;
   }
 
-  void _glow(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    Color color,
-    double opacity,
-  ) {
-    final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [tint(color, opacity), tint(color, 0)],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawCircle(center, radius, paint);
-  }
-
-  Path _wavePath(
-    Size size, {
-    required double baseY,
-    required double amplitude,
-    required double cycles,
-    required double phase,
-    double secondAmplitude = 0,
-    double secondCycles = 2,
-    bool close = true,
-  }) {
-    final path = Path();
-    const step = 10.0;
-    path.moveTo(0, baseY);
-    for (double x = 0; x <= size.width + step; x += step) {
-      final u = x / size.width;
-      final y = baseY +
-          amplitude * math.sin(_tau * (u * cycles) + phase) +
-          secondAmplitude * math.sin(_tau * (u * secondCycles) - phase * 2);
-      path.lineTo(x, y);
+  // ---------------------------------------------------------------- waves
+  void _waves(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final gap = 13 * k.s;
+    final n = (h / gap).ceil() + 4;
+    for (var i = 0; i < n; i++) {
+      final base = i * gap - gap * 2;
+      final depth = i / n;
+      final amp = (7 + 22 * depth) * k.s;
+      final path = Path();
+      var first = true;
+      for (double x = -12; x <= w + 12; x += 10) {
+        final y = base +
+            amp *
+                (math.sin(x * 0.0062 / k.s + t * 0.32 + i * 0.34) +
+                    0.55 * math.sin(x * 0.0141 / k.s - t * 0.21 + i * 0.17 + 1.3));
+        if (first) {
+          path.moveTo(x, y);
+          first = false;
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      final heavy = i % 6 == 0;
+      _pen.stroke(
+        c,
+        path,
+        heavy
+            ? tint(k.accent, 0.20 + 0.22 * depth)
+            : tint(k.ink, 0.05 + 0.15 * depth),
+        heavy ? 1.5 : 1,
+      );
     }
-    if (close) {
-      path.lineTo(size.width + step, size.height);
-      path.lineTo(0, size.height);
-      path.close();
+  }
+
+  // ------------------------------------------------------------ hexagons
+  Path _hex(double cx, double cy, double r) {
+    final path = Path();
+    for (var a = 0; a < 6; a++) {
+      final an = math.pi / 3 * a;
+      final x = cx + r * math.cos(an);
+      final y = cy + r * math.sin(an);
+      if (a == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    path.close();
+    return path;
+  }
+
+  void _hexagons(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final r = 34 * k.s;
+    final cw = r * 2;
+    final ch = math.sqrt(3) * r;
+    final ox = w * (0.5 + 0.32 * math.sin(t * 0.13));
+    final oy = h * (0.5 + 0.30 * math.sin(t * 0.17 + 1));
+    final cols = (w / (cw * 0.75)).ceil() + 2;
+    final rows = (h / ch).ceil() + 2;
+    for (var i = -1; i < cols; i++) {
+      for (var j = -1; j < rows; j++) {
+        final cx = i * cw * 0.75;
+        final cy = j * ch + (i.isOdd ? ch / 2 : 0);
+        final d = math.sqrt((cx - ox) * (cx - ox) + (cy - oy) * (cy - oy));
+        final v = 0.5 + 0.5 * math.sin(d * 0.011 / k.s - t * 0.9);
+        final outer = _hex(cx, cy, r * 0.94);
+        if (v > 0.82) {
+          _pen.fill(c, outer, tint(k.accent, 0.10 * (v - 0.82) / 0.18));
+        }
+        _pen.stroke(c, outer, tint(k.ink, 0.06 + 0.13 * v * v), 1);
+        if (v > 0.62) {
+          _pen.stroke(c, _hex(cx, cy, r * 0.56),
+              tint(k.accent, 0.45 * (v - 0.62) / 0.38), 1.2);
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ contours
+  void _contours(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final cell = 20 * k.s;
+    final nx = (w / cell).ceil() + 2;
+    final ny = (h / cell).ceil() + 2;
+    final f = List<double>.filled(nx * ny, 0);
+    for (var j = 0; j < ny; j++) {
+      for (var i = 0; i < nx; i++) {
+        f[j * nx + i] = _fbm(i * cell * 0.0032 / k.s + t * 0.018,
+            j * cell * 0.0032 / k.s - t * 0.012 + 3.1);
+      }
+    }
+    for (var level = 0; level < 11; level++) {
+      final lv = 0.28 + level * 0.04;
+      final path = Path();
+      for (var j = 0; j < ny - 1; j++) {
+        for (var i = 0; i < nx - 1; i++) {
+          final a = f[j * nx + i];
+          final b = f[j * nx + i + 1];
+          final cc = f[(j + 1) * nx + i + 1];
+          final d = f[(j + 1) * nx + i];
+          final m = (a > lv ? 8 : 0) |
+              (b > lv ? 4 : 0) |
+              (cc > lv ? 2 : 0) |
+              (d > lv ? 1 : 0);
+          if (m == 0 || m == 15) continue;
+          final x = i * cell;
+          final y = j * cell;
+          final top = Offset(x + cell * ((lv - a) / (b - a)), y);
+          final right = Offset(x + cell, y + cell * ((lv - b) / (cc - b)));
+          final bot = Offset(x + cell * ((lv - d) / (cc - d)), y + cell);
+          final left = Offset(x, y + cell * ((lv - a) / (d - a)));
+          void seg(Offset p, Offset q) {
+            path.moveTo(p.dx, p.dy);
+            path.lineTo(q.dx, q.dy);
+          }
+
+          switch (m) {
+            case 1:
+            case 14:
+              seg(left, bot);
+              break;
+            case 2:
+            case 13:
+              seg(bot, right);
+              break;
+            case 3:
+            case 12:
+              seg(left, right);
+              break;
+            case 4:
+            case 11:
+              seg(top, right);
+              break;
+            case 5:
+              seg(left, top);
+              seg(bot, right);
+              break;
+            case 6:
+            case 9:
+              seg(top, bot);
+              break;
+            case 7:
+            case 8:
+              seg(left, top);
+              break;
+            case 10:
+              seg(top, right);
+              seg(left, bot);
+              break;
+          }
+        }
+      }
+      final major = level % 3 == 0;
+      _pen.stroke(c, path, major ? tint(k.accent, 0.34) : tint(k.ink, 0.12),
+          major ? 1.4 : 1);
+    }
+  }
+
+  // ------------------------------------------------------------- bubbles
+  void _bubbles(Canvas c, double w, double h, double t) {
+    final k = colors;
+    for (var i = 0; i < 30; i++) {
+      final r = (7 + _hash(i + 1) * 40) * k.s;
+      final sp = (12 + _hash(i + 40) * 26) * k.s;
+      final span = h + r * 2 + 40;
+      final y = h + r - ((t * sp + _hash(i + 80) * span) % span);
+      final x = _hash(i + 120) * w +
+          math.sin(t * 0.55 + i) * (10 + _hash(i + 7) * 14);
+      final near = r > 30;
+      _pen.dot(c, x, y, r, tint(k.accent, 0.035));
+      _pen.ring(c, x, y, r, near ? tint(k.accent, 0.30) : tint(k.ink, 0.16),
+          near ? 1.5 : 1);
+      _pen.arc(c, x, y, r * 0.72, math.pi * 1.12, math.pi * 0.33,
+          tint(k.accent2, 0.42), 1.4);
+      if (r > 18) {
+        _pen.dot(c, x + r * 0.35, y + r * 0.35, 1.6, tint(k.accent2, 0.45));
+      }
+    }
+  }
+
+  // --------------------------------------------------------------- dunes
+  void _dunes(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final sx = w * 0.78;
+    final sy = h * 0.24;
+    for (var i = 0; i < 6; i++) {
+      _pen.ring(c, sx, sy, (26 + i * 16 + 3 * math.sin(t * 0.5 + i)) * k.s,
+          tint(k.accent2, 0.34 - i * 0.045), i == 0 ? 2 : 1);
+    }
+    for (var layer = 0; layer < 6; layer++) {
+      final base = h * (0.42 + layer * 0.105);
+      final a = (18 + layer * 8) * k.s;
+      final ph = layer * 1.7;
+      double yAt(double x) =>
+          base +
+          a *
+              (math.sin(x * 0.0045 / k.s + ph + t * 0.05 * (1 + layer * 0.2)) +
+                  0.5 * math.sin(x * 0.011 / k.s + ph * 2 - t * 0.04) +
+                  0.2 * math.sin(x * 0.027 / k.s + t * 0.1));
+      final ridge = Path();
+      var first = true;
+      for (double x = -5; x <= w + 5; x += 8) {
+        final y = yAt(x);
+        if (first) {
+          ridge.moveTo(x, y);
+          first = false;
+        } else {
+          ridge.lineTo(x, y);
+        }
+      }
+      final body = Path.from(ridge)
+        ..lineTo(w + 5, h + 5)
+        ..lineTo(-5, h + 5)
+        ..close();
+      _pen.fill(c, body, tint(k.accent, 0.045 + 0.012 * layer));
+      _pen.stroke(c, ridge, tint(k.ink, 0.18 + 0.03 * layer), 1.2);
+      for (var r = 1; r <= 3; r++) {
+        final rip = Path();
+        var f2 = true;
+        for (double x = -5; x <= w + 5; x += 8) {
+          final y = yAt(x) + r * 9 * k.s + 2 * math.sin(x * 0.05 + t * 0.4 + r);
+          if (f2) {
+            rip.moveTo(x, y);
+            f2 = false;
+          } else {
+            rip.lineTo(x, y);
+          }
+        }
+        _pen.stroke(c, rip, tint(k.ink, 0.06), 1);
+      }
+    }
+  }
+
+  // --------------------------------------------------------------- stars
+  void _stars(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final n = math.min(150, (w * h / 3600).floor());
+    final link = 105 * k.s;
+    final xs = List<double>.filled(n, 0);
+    final ys = List<double>.filled(n, 0);
+    final hs = List<double>.filled(n, 0);
+    for (var i = 0; i < n; i++) {
+      final vx = (_hash(i + 3) - 0.5) * 9;
+      final vy = (_hash(i + 9) - 0.5) * 6;
+      xs[i] = (_hash(i + 21) * w + vx * t) % w;
+      ys[i] = (_hash(i + 55) * h + vy * t) % h;
+      hs[i] = _hash(i + 71);
+    }
+    for (var i = 0; i < n; i++) {
+      for (var j = i + 1; j < n; j++) {
+        final dx = xs[i] - xs[j];
+        final dy = ys[i] - ys[j];
+        final d = math.sqrt(dx * dx + dy * dy);
+        if (d < link) {
+          _pen.line(c, xs[i], ys[i], xs[j], ys[j],
+              tint(k.ink, 0.42 * (1 - d / link)), 1);
+        }
+      }
+    }
+    for (var i = 0; i < n; i++) {
+      final hh = hs[i];
+      final tw = 0.5 + 0.5 * math.sin(t * (0.6 + hh * 1.4) + hh * 20);
+      final r = (0.9 + hh * 1.6) * k.s;
+      _pen.dot(c, xs[i], ys[i], r,
+          tint(hh > 0.82 ? k.accent : k.ink, 0.35 + 0.55 * tw));
+      if (hh > 0.9) {
+        final s = (7 + 5 * tw) * k.s;
+        _pen.line(c, xs[i] - s, ys[i], xs[i] + s, ys[i], tint(k.accent, 0.5), 1);
+        _pen.line(c, xs[i], ys[i] - s, xs[i], ys[i] + s, tint(k.accent, 0.5), 1);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ currents
+  void _currents(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final g = 24 * k.s;
+    for (double y = g / 2; y < h + g; y += g) {
+      for (double x = g / 2; x < w + g; x += g) {
+        final n = _fbm(x * 0.0024 / k.s + t * 0.02, y * 0.0024 / k.s - t * 0.015);
+        final an = n * math.pi * 4.2;
+        final band = ((x * 0.8 + y * 0.45 - t * 70 * k.s) % 900);
+        final hot = band < 110 ? 1 - band / 110 : 0.0;
+        final len = (10 + 8 * n + hot * 6) * k.s;
+        final dx = math.cos(an) * len * 0.5;
+        final dy = math.sin(an) * len * 0.5;
+        if (hot > 0.05) {
+          _pen.line(c, x - dx, y - dy, x + dx, y + dy,
+              tint(k.accent, 0.20 + 0.55 * hot), 1.6);
+        } else {
+          _pen.line(c, x - dx, y - dy, x + dx, y + dy,
+              tint(k.ink, 0.10 + 0.14 * n), 1.2);
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------- circuit
+  void _circuitBoard(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final key = '${w.round()}x${h.round()}x${k.s.toStringAsFixed(2)}';
+    var cache = _circuit;
+    if (cache == null || cache.key != key) {
+      cache = _CircuitCache.build(key, w, h, k.s);
+      _circuit = cache;
+    }
+    for (final tr in cache.traces) {
+      if (tr.total < 1) continue;
+      _pen.stroke(c, tr.path, tint(k.ink, 0.14), 1.3);
+      _pen.ring(c, tr.pts.first.dx, tr.pts.first.dy, 3.2 * k.s,
+          tint(k.ink, 0.30), 1.2);
+      _pen.ring(c, tr.pts.last.dx, tr.pts.last.dy, 3.2 * k.s,
+          tint(k.ink, 0.30), 1.2);
+      final d = (t * tr.speed + tr.offset) % (tr.total + 90 * k.s);
+      if (d < tr.total) {
+        final p = tr.pointAt(d);
+        final q = tr.pointAt(math.max(0.0, d - 22 * k.s));
+        _pen.line(c, q.dx, q.dy, p.dx, p.dy, tint(k.accent, 0.55), 2);
+        _pen.dot(c, p.dx, p.dy, 2.6 * k.s, tint(k.accent, 0.95));
+      }
+    }
+  }
+
+  // -------------------------------------------------------------- embers
+  void _embers(Canvas c, double w, double h, double t) {
+    final k = colors;
+    final g = 30 * k.s;
+    for (double y = g / 2; y < h + g; y += g) {
+      for (double x = g / 2; x < w + g; x += g) {
+        final wave = 0.5 + 0.5 * math.sin(t * 0.7 - y * 0.012 + x * 0.004);
+        final a = 0.05 + 0.20 * wave * (0.35 + 0.65 * (y / h));
+        _pen.dot(c, x, y, 1.1 * k.s, tint(k.ink, a));
+      }
+    }
+    for (var i = 0; i < 70; i++) {
+      final life = 8 + _hash(i + 1) * 9;
+      final ph = ((t + _hash(i + 30) * life) % life) / life;
+      final bx = _hash(i + 60) * w;
+      final sway = (14 + _hash(i) * 24) * k.s;
+      final rise = h * (0.5 + _hash(i + 90) * 0.6);
+      double posX(double p) => bx + math.sin(p * 9 + i * 2.1) * sway * p;
+      double posY(double p) => h * 1.04 - p * rise;
+      final sz = (0.9 + _hash(i + 120) * 1.7) * k.s;
+      final a = math.sin(math.pi * ph);
+      final pick = _hash(i + 150);
+      final col = pick < 0.55 ? k.accent : (pick < 0.8 ? k.accent2 : k.accent3);
+      final trail = Path();
+      const steps = 10;
+      const span = 0.16;
+      for (var q = 0; q <= steps; q++) {
+        final p = math.max(0.0, ph - span * (q / steps));
+        if (q == 0) {
+          trail.moveTo(posX(p), posY(p));
+        } else {
+          trail.lineTo(posX(p), posY(p));
+        }
+      }
+      _pen.stroke(c, trail, tint(col, a * 0.26), 1);
+      _pen.dot(c, posX(ph), posY(ph), sz, tint(col, math.min(1.0, a * 1.1)));
+      if (sz > 2.2) {
+        _pen.ring(c, posX(ph), posY(ph), sz * 2.6, tint(col, a * 0.18), 1);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------- aurora
+  void _aurora(Canvas c, double w, double h, double t) {
+    final k = colors;
+    for (var s = 0; s < 30; s++) {
+      final x = _hash(s + 5) * w;
+      final y = _hash(s + 50) * h * 0.6;
+      final tw = 0.5 + 0.5 * math.sin(t * (0.5 + _hash(s) * 1.2) + s);
+      _pen.rect(c, x, y, 1.4, 1.4, tint(k.ink, 0.12 + 0.35 * tw));
+    }
+    final cols = <Color>[k.accent, k.accent2, k.accent3];
+    const alphas = <double>[0.50, 0.32, 0.18, 0.08];
+    for (var r = 0; r < 3; r++) {
+      final baseY = h * (0.22 + 0.14 * r);
+      for (var seg = 0; seg < 4; seg++) {
+        final path = Path();
+        for (double x = 0; x <= w; x += 5 * k.s) {
+          final top = baseY +
+              34 * math.sin(x * 0.0036 / k.s + t * 0.17 + r * 2.1) +
+              18 * math.sin(x * 0.0102 / k.s - t * 0.26 + r);
+          final len = (70 +
+                  70 * (0.5 + 0.5 * math.sin(x * 0.0055 / k.s + t * 0.22 + r * 1.4)) +
+                  30 * _vnoise(x * 0.01, t * 0.2 + r)) *
+              k.s;
+          final segLen = len / 4;
+          path.moveTo(x, top + segLen * seg);
+          path.lineTo(x, top + segLen * (seg + 1));
+        }
+        _pen.stroke(c, path, tint(cols[r], alphas[seg] * (r == 0 ? 1 : 0.8)),
+            2 * k.s,
+            cap: StrokeCap.butt);
+      }
+    }
+  }
+}
+
+class _Trace {
+  _Trace(this.pts, this.lens, this.total, this.speed, this.offset)
+      : path = _pathOf(pts);
+
+  final List<Offset> pts;
+  final List<double> lens;
+  final double total;
+  final double speed;
+  final double offset;
+  final Path path;
+
+  static Path _pathOf(List<Offset> pts) {
+    final path = Path();
+    for (var i = 0; i < pts.length; i++) {
+      if (i == 0) {
+        path.moveTo(pts[i].dx, pts[i].dy);
+      } else {
+        path.lineTo(pts[i].dx, pts[i].dy);
+      }
     }
     return path;
   }
 
-  void _waves(Canvas canvas, Size size, double t) {
-    final fill = Paint()..style = PaintingStyle.fill;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    for (var i = 0; i < 7; i++) {
-      final color = i.isEven ? palette.primary : palette.secondary;
-      final direction = i.isEven ? 1.0 : -1.0;
-      final phase = _tau * (direction * t * (1 + i % 3)) + i * 0.9;
-      final baseY = size.height * (0.38 + i * 0.095);
-      final amplitude = 14.0 + i * 5.0;
-      final path = _wavePath(
-        size,
-        baseY: baseY,
-        amplitude: amplitude,
-        cycles: 1.2 + i * 0.15,
-        phase: phase,
-      );
-      fill.color = tint(color, 0.07);
-      canvas.drawPath(path, fill);
-      line.color = tint(color, 0.28);
-      canvas.drawPath(
-        _wavePath(
-          size,
-          baseY: baseY,
-          amplitude: amplitude,
-          cycles: 1.2 + i * 0.15,
-          phase: phase,
-          close: false,
-        ),
-        line,
-      );
-    }
-  }
-
-  void _hexagons(Canvas canvas, Size size, double t) {
-    const radius = 44.0;
-    const colWidth = radius * 1.5;
-    final rowHeight = math.sqrt(3) * radius;
-    final shift = t * radius * 3;
-    final cols = (size.width / colWidth).ceil() + 4;
-    final rows = (size.height / rowHeight).ceil() + 3;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
-    final fill = Paint()..style = PaintingStyle.fill;
-    for (var c = -2; c < cols; c++) {
-      for (var r = -1; r < rows; r++) {
-        final cx = c * colWidth + shift;
-        final cy = r * rowHeight + (c.isOdd ? rowHeight / 2 : 0);
-        final wave = 0.5 + 0.5 * math.sin(_tau * (t * 2 + (c + r) * 0.06));
-        final hot = wave > 0.86;
-        final color = (c + r) % 3 == 0 ? palette.secondary : palette.primary;
-        stroke.color = tint(color, 0.10 + 0.20 * wave);
-        final path = Path();
-        for (var k = 0; k < 6; k++) {
-          final angle = math.pi / 3 * k;
-          final px = cx + radius * 0.94 * math.cos(angle);
-          final py = cy + radius * 0.94 * math.sin(angle);
-          if (k == 0) {
-            path.moveTo(px, py);
-          } else {
-            path.lineTo(px, py);
-          }
-        }
-        path.close();
-        if (hot) {
-          fill.color = tint(palette.tertiary, 0.16);
-          canvas.drawPath(path, fill);
-        }
-        canvas.drawPath(path, stroke);
+  Offset pointAt(double d) {
+    for (var q = 1; q < pts.length; q++) {
+      if (d <= lens[q]) {
+        final span = math.max(0.001, lens[q] - lens[q - 1]);
+        final f = (d - lens[q - 1]) / span;
+        return Offset(
+          pts[q - 1].dx + (pts[q].dx - pts[q - 1].dx) * f,
+          pts[q - 1].dy + (pts[q].dy - pts[q - 1].dy) * f,
+        );
       }
     }
+    return pts.last;
   }
+}
 
-  void _contours(Canvas canvas, Size size, double t) {
-    final centers = <Offset>[
-      Offset(size.width * 0.18, size.height * 0.28),
-      Offset(size.width * 0.82, size.height * 0.72),
-      Offset(size.width * 0.55, size.height * 0.10),
+class _CircuitCache {
+  _CircuitCache(this.key, this.traces);
+
+  final String key;
+  final List<_Trace> traces;
+
+  static _CircuitCache build(String key, double w, double h, double s) {
+    final g = 38 * s;
+    final cols = (w / g).floor();
+    final rows = (h / g).floor();
+    const dirs = <List<int>>[
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+      [0, -1],
+      [1, -1],
     ];
-    final maxRadius = size.longestSide * 0.7;
-    const spacing = 46.0;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    for (var ci = 0; ci < centers.length; ci++) {
-      final center = centers[ci];
-      final color = ci == 1 ? palette.tertiary : palette.primary;
-      final count = (maxRadius / spacing).ceil() + 1;
-      for (var k = 0; k < count; k++) {
-        final radius = (k + t) * spacing;
-        if (radius > maxRadius) continue;
-        final fade = 1 - radius / maxRadius;
-        stroke.color = tint(color, 0.05 + 0.26 * fade);
-        final path = Path();
-        const points = 96;
-        for (var i = 0; i <= points; i++) {
-          final angle = _tau * i / points;
-          final wobble = 1 +
-              0.035 * math.sin(angle * 3 + _tau * t + ci) +
-              0.02 * math.sin(angle * 5 - _tau * t);
-          final px = center.dx + radius * wobble * math.cos(angle);
-          final py = center.dy + radius * wobble * math.sin(angle);
-          if (i == 0) {
-            path.moveTo(px, py);
-          } else {
-            path.lineTo(px, py);
-          }
+    final traces = <_Trace>[];
+    final count = (cols * rows / 6.5).floor();
+    for (var i = 0; i < count; i++) {
+      var cx = (_hash(i * 3 + 1) * cols).floor();
+      var cy = (_hash(i * 3 + 2) * rows).floor();
+      var d = (_hash(i * 3 + 3) * 8).floor();
+      final pts = <Offset>[Offset(cx * g, cy * g)];
+      final segs = 3 + (_hash(i + 400) * 6).floor();
+      for (var sg = 0; sg < segs; sg++) {
+        final turn = _hash(i * 17 + sg * 5);
+        d = (d + (turn < 0.34 ? 7 : (turn < 0.68 ? 1 : 0))) % 8;
+        final len = 1 + (_hash(i * 13 + sg * 7 + 1) * 4).floor();
+        for (var q = 0; q < len; q++) {
+          final nx = cx + dirs[d][0];
+          final ny = cy + dirs[d][1];
+          if (nx < 0 || ny < 0 || nx > cols || ny > rows) break;
+          cx = nx;
+          cy = ny;
         }
-        path.close();
-        canvas.drawPath(path, stroke);
+        pts.add(Offset(cx * g, cy * g));
       }
-    }
-  }
-
-  void _bubbles(Canvas canvas, Size size, double t) {
-    final random = math.Random(11);
-    final fill = Paint()..style = PaintingStyle.fill;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    for (var i = 0; i < 34; i++) {
-      final baseX = random.nextDouble() * size.width;
-      final radius = 10 + random.nextDouble() * 42;
-      final phase = random.nextDouble();
-      final speed = 1 + random.nextInt(2);
-      final sway = 10 + random.nextDouble() * 26;
-      final progress = (t * speed + phase) % 1;
-      final y = size.height + radius - progress * (size.height + radius * 2);
-      final x = baseX + sway * math.sin(_tau * (t * speed + phase) * 2);
-      final color = i % 3 == 0
-          ? palette.tertiary
-          : (i % 3 == 1 ? palette.primary : palette.secondary);
-      fill.color = tint(color, 0.08);
-      stroke.color = tint(color, 0.30);
-      canvas.drawCircle(Offset(x, y), radius, fill);
-      canvas.drawCircle(Offset(x, y), radius, stroke);
-      final shine = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..color = tint(Colors.white, 0.55);
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset(x, y), radius: radius * 0.68),
-        math.pi * 1.1,
-        math.pi * 0.35,
-        false,
-        shine,
-      );
-    }
-  }
-
-  void _dunes(Canvas canvas, Size size, double t) {
-    final sunCenter = Offset(size.width * 0.80, size.height * 0.20);
-    final pulse = 0.5 + 0.5 * math.sin(_tau * t);
-    final sunRadius = size.shortestSide * (0.20 + 0.02 * pulse);
-    _glow(canvas, sunCenter, sunRadius * 2.4, palette.secondary, 0.34);
-    final sun = Paint()..color = tint(palette.secondary, 0.55);
-    canvas.drawCircle(sunCenter, sunRadius * 0.62, sun);
-
-    final fill = Paint()..style = PaintingStyle.fill;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
-    for (var i = 0; i < 5; i++) {
-      final phase = _tau * t * (i.isEven ? 1 : -1) + i * 1.3;
-      final baseY = size.height * (0.50 + i * 0.12);
-      final color = i % 2 == 0 ? palette.primary : palette.tertiary;
-      final path = _wavePath(
-        size,
-        baseY: baseY,
-        amplitude: 34.0 - i * 3,
-        cycles: 0.9 + i * 0.12,
-        phase: phase,
-        secondAmplitude: 12,
-        secondCycles: 2.4,
-      );
-      fill.color = tint(color, 0.10 + i * 0.015);
-      canvas.drawPath(path, fill);
-      line.color = tint(color, 0.22);
-      canvas.drawPath(
-        _wavePath(
-          size,
-          baseY: baseY,
-          amplitude: 34.0 - i * 3,
-          cycles: 0.9 + i * 0.12,
-          phase: phase,
-          secondAmplitude: 12,
-          secondCycles: 2.4,
-          close: false,
-        ),
-        line,
-      );
-    }
-  }
-
-  void _stars(Canvas canvas, Size size, double t) {
-    final random = math.Random(5);
-    final points = <Offset>[];
-    final dot = Paint()..style = PaintingStyle.fill;
-    for (var i = 0; i < 90; i++) {
-      final bx = random.nextDouble() * size.width;
-      final by = random.nextDouble() * size.height;
-      final phase = random.nextDouble();
-      final speed = 1 + random.nextInt(3);
-      final radius = 0.8 + random.nextDouble() * 2.2;
-      final dx = 6 * math.sin(_tau * (t + phase));
-      final dy = 6 * math.cos(_tau * (t + phase));
-      final position = Offset(bx + dx, by + dy);
-      final twinkle = 0.5 + 0.5 * math.sin(_tau * (t * speed + phase));
-      final color = i % 4 == 0
-          ? palette.secondary
-          : (i % 4 == 1 ? palette.tertiary : palette.textStrong);
-      dot.color = tint(color, 0.25 + 0.65 * twinkle);
-      canvas.drawCircle(position, radius * (0.8 + 0.5 * twinkle), dot);
-      if (i < 46) points.add(position);
-    }
-    final link = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (var a = 0; a < points.length; a++) {
-      for (var b = a + 1; b < points.length; b++) {
-        final distance = (points[a] - points[b]).distance;
-        if (distance < 130) {
-          link.color = tint(palette.primary, 0.22 * (1 - distance / 130));
-          canvas.drawLine(points[a], points[b], link);
-        }
+      final lens = <double>[0];
+      for (var q = 1; q < pts.length; q++) {
+        lens.add(lens[q - 1] + (pts[q] - pts[q - 1]).distance);
       }
+      traces.add(_Trace(
+        pts,
+        lens,
+        lens.last,
+        (40 + _hash(i + 900) * 70) * s,
+        _hash(i + 1300) * 1000,
+      ));
     }
-    const window = 0.14;
-    if (t < window) {
-      final p = t / window;
-      final start = Offset(size.width * (0.15 + 0.5 * p), size.height * (0.05 + 0.25 * p));
-      final tail = Offset(start.dx - 90, start.dy - 40);
-      final streak = Paint()
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..shader = LinearGradient(
-          colors: [tint(palette.textStrong, 0.9), tint(palette.textStrong, 0)],
-        ).createShader(Rect.fromPoints(start, tail));
-      canvas.drawLine(start, tail, streak);
-    }
-  }
-
-  void _currents(Canvas canvas, Size size, double t) {
-    const lines = 18;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final dot = Paint()..style = PaintingStyle.fill;
-    for (var i = 0; i < lines; i++) {
-      final baseY = size.height * (i + 0.5) / lines;
-      final color = i % 3 == 0 ? palette.tertiary : palette.primary;
-      final cycles = 1.0 + (i % 4) * 0.35;
-      final phase = _tau * t * (1 + i % 2) + i * 0.7;
-      final path = _wavePath(
-        size,
-        baseY: baseY,
-        amplitude: 26,
-        cycles: cycles,
-        phase: phase,
-        close: false,
-      );
-      stroke.color = tint(color, 0.13);
-      canvas.drawPath(path, stroke);
-      final travel = (t * (1 + i % 3) + i * 0.137) % 1;
-      final x = travel * size.width;
-      final u = x / size.width;
-      final y = baseY + 26 * math.sin(_tau * (u * cycles) + phase);
-      dot.color = tint(color, 0.65);
-      canvas.drawCircle(Offset(x, y), 2.6, dot);
-      dot.color = tint(color, 0.18);
-      canvas.drawCircle(Offset(x, y), 7, dot);
-    }
-  }
-
-  void _circuit(Canvas canvas, Size size, double t) {
-    const grid = 64.0;
-    final random = math.Random(21);
-    final cols = (size.width / grid).ceil() + 1;
-    final rows = (size.height / grid).ceil() + 1;
-    final trace = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..color = tint(palette.primary, 0.16);
-    final node = Paint()..style = PaintingStyle.fill;
-    final pulse = Paint()..style = PaintingStyle.fill;
-    for (var c = 0; c < cols; c++) {
-      for (var r = 0; r < rows; r++) {
-        final origin = Offset(c * grid, r * grid);
-        final roll = random.nextDouble();
-        final flag = random.nextDouble();
-        final phase = random.nextDouble();
-        final speed = 1 + random.nextInt(2);
-        Offset? target;
-        if (roll < 0.34) {
-          target = origin + const Offset(grid, 0);
-        } else if (roll < 0.62) {
-          target = origin + const Offset(0, grid);
-        }
-        node.color = tint(palette.primary, 0.30);
-        canvas.drawCircle(origin, 2.4, node);
-        if (target == null) continue;
-        canvas.drawLine(origin, target, trace);
-        if (flag < 0.42) {
-          final p = (t * speed + phase) % 1;
-          final position = Offset.lerp(origin, target, p)!;
-          pulse.color = tint(palette.secondary, 0.22);
-          canvas.drawCircle(position, 8, pulse);
-          pulse.color = tint(palette.primary, 0.95);
-          canvas.drawCircle(position, 2.8, pulse);
-        }
-      }
-    }
-  }
-
-  void _embers(Canvas canvas, Size size, double t) {
-    final heat = 0.5 + 0.5 * math.sin(_tau * t);
-    final rect = Rect.fromLTWH(0, size.height * 0.55, size.width, size.height * 0.45);
-    final floor = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          tint(palette.tertiary, 0),
-          tint(palette.primary, 0.20 + 0.10 * heat),
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(rect);
-    canvas.drawRect(rect, floor);
-
-    final random = math.Random(3);
-    final dot = Paint()..style = PaintingStyle.fill;
-    for (var i = 0; i < 70; i++) {
-      final baseX = random.nextDouble() * size.width;
-      final radius = 1.6 + random.nextDouble() * 3.4;
-      final phase = random.nextDouble();
-      final speed = 1 + random.nextInt(2);
-      final sway = 14 + random.nextDouble() * 34;
-      final progress = (t * speed + phase) % 1;
-      final y = size.height + 10 - progress * (size.height + 20);
-      final x = baseX + sway * math.sin(_tau * (progress * 2 + phase));
-      final life = 1 - progress;
-      final color = i % 3 == 0
-          ? palette.secondary
-          : (i % 3 == 1 ? palette.primary : palette.tertiary);
-      dot.color = tint(color, 0.14 * life);
-      canvas.drawCircle(Offset(x, y), radius * 4, dot);
-      dot.color = tint(color, 0.85 * life);
-      canvas.drawCircle(Offset(x, y), radius * (0.5 + life), dot);
-    }
-  }
-
-  void _aurora(Canvas canvas, Size size, double t) {
-    final random = math.Random(9);
-    final dot = Paint()..style = PaintingStyle.fill;
-    for (var i = 0; i < 50; i++) {
-      final x = random.nextDouble() * size.width;
-      final y = random.nextDouble() * size.height * 0.7;
-      final phase = random.nextDouble();
-      final twinkle = 0.5 + 0.5 * math.sin(_tau * (t * 2 + phase));
-      dot.color = tint(palette.textStrong, 0.12 + 0.35 * twinkle);
-      canvas.drawCircle(Offset(x, y), 1.2, dot);
-    }
-    final colors = [
-      palette.primary,
-      palette.secondary,
-      palette.tertiary,
-      palette.primary,
-    ];
-    for (var i = 0; i < colors.length; i++) {
-      final phase = _tau * t * (i.isEven ? 1 : -1) + i * 1.4;
-      final baseY = size.height * (0.20 + i * 0.09);
-      final top = _wavePath(
-        size,
-        baseY: baseY,
-        amplitude: 42,
-        cycles: 1.1 + i * 0.2,
-        phase: phase,
-        secondAmplitude: 16,
-        secondCycles: 2.3,
-        close: false,
-      );
-      final ribbon = Path.from(top);
-      const step = 10.0;
-      for (double x = size.width + step; x >= 0; x -= step) {
-        final u = x / size.width;
-        final y = baseY +
-            210 +
-            48 * math.sin(_tau * (u * (1.0 + i * 0.15)) + phase * 0.7);
-        ribbon.lineTo(x, y);
-      }
-      ribbon.close();
-      final bounds = Rect.fromLTWH(0, baseY - 60, size.width, 340);
-      final paint = Paint()
-        ..style = PaintingStyle.fill
-        ..shader = LinearGradient(
-          colors: [
-            tint(colors[i], 0.0),
-            tint(colors[i], 0.22),
-            tint(colors[i], 0.0),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(bounds);
-      canvas.drawPath(ribbon, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant PatternPainter oldDelegate) {
-    return oldDelegate.palette.id != palette.id ||
-        oldDelegate.animation != animation;
+    return _CircuitCache(key, traces);
   }
 }

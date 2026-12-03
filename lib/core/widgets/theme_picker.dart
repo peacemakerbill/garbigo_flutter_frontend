@@ -2,24 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/theme/theme_controller.dart';
+import 'package:garbigo_frontend/core/widgets/pattern_painter.dart';
 
+/// The small square button that opens the appearance dialog.
 class ThemePickerButton extends ConsumerWidget {
   const ThemePickerButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final radius = BorderRadius.circular((p.radius * 0.7).clamp(2.0, 14.0).toDouble());
     return Tooltip(
-      message: 'Change theme',
+      message: 'Appearance',
       child: Material(
-        color: tint(p.surface, 0.78),
-        shape: CircleBorder(side: BorderSide(color: tint(p.outline, 0.8))),
+        color: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: p.outline),
+        ),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: radius,
           onTap: () => showThemePicker(context),
-          child: Padding(
-            padding: const EdgeInsets.all(11),
-            child: Icon(Icons.palette_outlined, color: p.primary, size: 22),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Icons.palette_outlined, color: p.textStrong, size: 20),
           ),
         ),
       ),
@@ -28,90 +35,93 @@ class ThemePickerButton extends ConsumerWidget {
 }
 
 Future<void> showThemePicker(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showDialog<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black54,
-    builder: (sheetContext) => const _ThemePickerSheet(),
+    barrierColor: const Color(0x99000000),
+    builder: (dialogContext) => const _ThemePickerDialog(),
   );
 }
 
-class _ThemePickerSheet extends ConsumerWidget {
-  const _ThemePickerSheet();
+class _ThemePickerDialog extends ConsumerWidget {
+  const _ThemePickerDialog();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(themeControllerProvider);
     final p = context.palette;
-    final width = MediaQuery.of(context).size.width;
-    final columns = width > 980 ? 5 : (width > 700 ? 4 : (width > 480 ? 3 : 2));
+    final screen = MediaQuery.of(context).size;
+    final maxHeight = screen.height - 48;
 
-    return SafeArea(
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1040, maxHeight: 640),
-          child: Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(p.radius * 1.5),
-              border: Border.all(color: p.outline),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Choose your look',
-                        style: TextStyle(
-                          color: p.textStrong,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+    return Dialog(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(p.radius),
+        side: BorderSide(color: p.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 940,
+          maxHeight: maxHeight < 320 ? 320 : maxHeight,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Appearance',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Ten looks, each with its own texture, type and corners.',
+                          style: TextStyle(color: p.textMuted, fontSize: 13),
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Icon(Icons.close, color: p.textMuted),
-                    ),
-                  ],
-                ),
-                Text(
-                  'Ten themes, each with its own animated background. Your choice is remembered on this device.',
-                  style: TextStyle(color: p.textMuted, fontSize: 13.5),
-                ),
-                const SizedBox(height: 16),
-                Flexible(
-                  child: GridView.builder(
-                    shrinkWrap: true,
-                    itemCount: GarbigoPalettes.all.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 1.18,
-                    ),
-                    itemBuilder: (context, index) {
-                      final option = GarbigoPalettes.all[index];
-                      return _ThemeTile(
-                        option: option,
-                        selected: option.id == current.id,
-                        onTap: () => ref
-                            .read(themeControllerProvider.notifier)
-                            .select(option.id),
-                      );
-                    },
                   ),
-                ),
-              ],
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(Icons.close, color: p.textMuted),
+                  ),
+                ],
+              ),
             ),
-          ),
+            Divider(color: p.outline),
+            Flexible(
+              child: GridView.builder(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(20),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 270,
+                  mainAxisExtent: 196,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
+                ),
+                itemCount: GarbigoPalettes.all.length,
+                itemBuilder: (context, index) {
+                  final option = GarbigoPalettes.all[index];
+                  return _ThemeTile(
+                    option: option,
+                    selected: option.id == current.id,
+                    onTap: () =>
+                        ref.read(themeControllerProvider.notifier).select(option.id),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -131,64 +141,71 @@ class _ThemeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(option.radius);
-    return InkWell(
-      borderRadius: borderRadius,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        decoration: BoxDecoration(
-          borderRadius: borderRadius,
-          gradient: LinearGradient(
-            colors: [
-              option.backdropTop,
-              option.backdropMid,
-              option.backdropBottom,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(
-            color: selected ? option.primary : option.outline,
-            width: selected ? 2.4 : 1,
-          ),
-          boxShadow: selected
-              ? [BoxShadow(color: tint(option.primary, 0.35), blurRadius: 16)]
-              : const [],
+    final p = context.palette;
+    final o = option;
+    final radius = BorderRadius.circular((o.radius * 0.8).clamp(4.0, 16.0).toDouble());
+    return Material(
+      color: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: selected ? p.primary : p.outline,
+          width: selected ? 2 : 1,
         ),
-        padding: const EdgeInsets.all(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                _Swatch(color: option.primary),
-                const SizedBox(width: 6),
-                _Swatch(color: option.secondary),
-                const SizedBox(width: 6),
-                _Swatch(color: option.tertiary),
-                const Spacer(),
-                if (selected)
-                  Icon(Icons.check_circle, color: option.primary, size: 20),
-              ],
-            ),
-            const Spacer(),
-            Text(
-              option.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: option.textStrong,
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _Swatch(option: o),
+                  if (selected)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: p.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.check, size: 15, color: p.onPrimary),
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              option.tagline,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: option.textMuted, fontSize: 11.5),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    o.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.textStrong,
+                      fontFamily: o.displayFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    o.tagline,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.textMuted, fontSize: 11.5),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -197,21 +214,86 @@ class _ThemeTile extends StatelessWidget {
   }
 }
 
+/// A frozen preview of a theme: its page colour and texture, a card with a button and the accent dots.
 class _Swatch extends StatelessWidget {
-  const _Swatch({required this.color});
+  const _Swatch({required this.option});
+
+  final GarbigoPalette option;
+
+  static final ValueNotifier<double> _still = ValueNotifier<double>(9.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final o = option;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = Size(box.maxWidth, box.maxHeight);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: PatternPainter(
+                  kind: o.pattern,
+                  colors: PatternColors.forPage(o, size).scaled(0.62),
+                  time: _still,
+                  fillColor: o.background,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 12,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: o.surface,
+                  borderRadius: BorderRadius.circular(
+                    (o.radius * 0.5).clamp(2.0, 9.0).toDouble(),
+                  ),
+                  border: Border.all(color: o.outline),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: o.primary,
+                        borderRadius: BorderRadius.circular(
+                          (o.radius * 0.3).clamp(1.0, 6.0).toDouble(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _Dot(color: o.secondary),
+                    const SizedBox(width: 4),
+                    _Dot(color: o.tertiary),
+                    const SizedBox(width: 4),
+                    _Dot(color: o.hero),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color});
 
   final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white54),
-      ),
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
