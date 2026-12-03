@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
@@ -341,20 +341,3 @@ final socialProvider =
 StateNotifierProvider.family<SocialNotifier, SocialState, String>(
       (ref, userId) => SocialNotifier(ref),
 );
-
-// Stats Extension
-extension _StatsUpdate on SocialStatsDto {
-  SocialStatsDto _withFollowers(int count) => SocialStatsDto(
-    followersCount: count,
-    followingCount: followingCount,
-    likesCount: likesCount,
-    averageRating: averageRating,
-  );
-
-  SocialStatsDto _withLikes(int count) => SocialStatsDto(
-    followersCount: followersCount,
-    followingCount: followingCount,
-    likesCount: count,
-    averageRating: averageRating,
-  );
-}

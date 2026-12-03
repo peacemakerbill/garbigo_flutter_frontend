@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FinanceInvoicesContent extends StatelessWidget {
   const FinanceInvoicesContent({super.key});
@@ -44,7 +44,7 @@ class FinanceInvoicesContent extends StatelessWidget {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Mixed Waste Collection • March 2026'),
+                      const Text('Mixed Waste Collection • March 2026'),
                       Text('Due: ${DateTime.now().add(Duration(days: index + 3)).toString().substring(0, 10)}'),
                     ],
                   ),

@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 /// Reusable Role enum matching the backend Role.java
 enum Role {
   CLIENT,

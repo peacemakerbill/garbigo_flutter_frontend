@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -92,7 +92,7 @@ class LiveLocationNotifier extends StateNotifier<LiveLocationState> {
       );
     } catch (e) {
       // Silent — don't interrupt user
-      print('Location send failed: $e');
+      debugPrint('Location send failed: $e');
     }
   }
 

@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 
 class SchedulePickupContent extends ConsumerStatefulWidget {
@@ -71,8 +70,6 @@ class _SchedulePickupContentState extends ConsumerState<SchedulePickupContent> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(userProvider).user;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The ten textures. Each theme owns one, drawn by PatternPainter as fine line work on a flat page colour.
 enum PatternKind {

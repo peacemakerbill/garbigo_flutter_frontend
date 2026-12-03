@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _primary     = Color(0xFF15803D);   // Bright green (accents)
 const _darkGreen   = Color(0xFF15803D);   // Dark green (headers, buttons)
 const _amber       = Color(0xFF7A5000);
 const _green       = Color(0xFF15803D);
 const _olive       = Color(0xFF556B2F);
-const _brown       = Color(0xFF8B4513);
 const _primaryBg   = Color(0xFFE4F5EC);
 const _amberBg     = Color(0xFFFBF7E0);
 const _greenBg     = Color(0xFFEAF2E4);
@@ -32,7 +31,7 @@ const _metrics = [
   _Metric('Tickets Resolved',       '187',    '↑ 12% vs last month', true,  Icons.check_circle_outline_rounded, _green,   _greenBg),
   _Metric('Avg Resolution Time',    '4.8 hrs','↓ 1.2 hrs faster',    true,  Icons.timer_outlined,               _primary, _primaryBg),
   _Metric('Customer Satisfaction',  '4.7/5',  '↑ 0.3 points',        true,  Icons.star_outline_rounded,         _amber,   _amberBg),
-  _Metric('Active Agents',          '12',     '3 on break',           false, Icons.support_agent_rounded,        _olive,   const Color(0xFFF0F5E4)),
+  _Metric('Active Agents',          '12',     '3 on break',           false, Icons.support_agent_rounded,        _olive,   Color(0xFFF0F5E4)),
 ];
 
 const _agents = [
@@ -73,14 +72,14 @@ class SupportReportsContent extends StatelessWidget {
                 )),
             const SizedBox(height: 4),
             Text('Performance metrics and customer satisfaction',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.5))),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.5))),
           ])),
           OutlinedButton.icon(
             onPressed: () {},
-            icon: Icon(Icons.download_rounded, size: 16, color: _darkGreen),
-            label: Text('Export', style: TextStyle(color: _darkGreen, fontSize: 13)),
+            icon: const Icon(Icons.download_rounded, size: 16, color: _darkGreen),
+            label: const Text('Export', style: TextStyle(color: _darkGreen, fontSize: 13)),
             style: OutlinedButton.styleFrom(
-                side: BorderSide(color: _darkGreen.withOpacity(0.4)),
+                side: BorderSide(color: _darkGreen.withValues(alpha: 0.4)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
             ),
           ),
@@ -124,7 +123,7 @@ class SupportReportsContent extends StatelessWidget {
               decoration: BoxDecoration(
                   color: cs.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: cs.outline.withOpacity(0.12))
+                  border: Border.all(color: cs.outline.withValues(alpha: 0.12))
               ),
               child: Row(children: [
                 // Rank
@@ -135,7 +134,7 @@ class SupportReportsContent extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: i == 0 ? _amber : cs.onSurface.withOpacity(0.35)
+                            color: i == 0 ? _amber : cs.onSurface.withValues(alpha: 0.35)
                         )
                     )
                 ),
@@ -171,14 +170,14 @@ class SupportReportsContent extends StatelessWidget {
                       ),
                     ]),
                     Text('${a.resolved} resolved',
-                        style: TextStyle(fontSize: 12, color: cs.onSurface.withOpacity(0.45))),
+                        style: TextStyle(fontSize: 12, color: cs.onSurface.withValues(alpha: 0.45))),
                   ]),
                 ),
                 Row(children: [
-                  Icon(Icons.star_rounded, size: 14, color: _amber),
+                  const Icon(Icons.star_rounded, size: 14, color: _amber),
                   const SizedBox(width: 3),
                   Text('${a.rating}',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _amber)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _amber)),
                 ]),
               ]),
             );
@@ -210,7 +209,7 @@ class _MetricCard extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-              color: m.color.withOpacity(0.15),
+              color: m.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10)
           ),
           child: Icon(m.icon, color: m.color, size: 20),
@@ -238,7 +237,7 @@ class _MetricCard extends StatelessWidget {
           style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: m.color.withOpacity(0.85)
+              color: m.color.withValues(alpha: 0.85)
           )
       ),
       const SizedBox(height: 6),

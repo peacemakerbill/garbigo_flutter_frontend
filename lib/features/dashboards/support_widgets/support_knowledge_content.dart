@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _primary = Color(0xFF15803D);
 const _darkGreen = Color(0xFF15803D);
@@ -93,7 +93,7 @@ class _State extends State<SupportKnowledgeContent> {
                 )),
             const SizedBox(height: 4),
             Text('Help articles and FAQs for customers & staff',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.5))),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.5))),
           ])),
           FilledButton.icon(
             onPressed: () {},
@@ -123,14 +123,14 @@ class _State extends State<SupportKnowledgeContent> {
           decoration: BoxDecoration(
               color: cs.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: cs.outline.withOpacity(0.15))
+              border: Border.all(color: cs.outline.withValues(alpha: 0.15))
           ),
           child: TextField(
             onChanged: (v) => setState(() => _search = v),
             decoration: InputDecoration(
               hintText: 'Search articles…',
-              hintStyle: TextStyle(color: cs.onSurface.withOpacity(0.35), fontSize: 14),
-              prefixIcon: Icon(Icons.search_rounded, color: cs.onSurface.withOpacity(0.35), size: 20),
+              hintStyle: TextStyle(color: cs.onSurface.withValues(alpha: 0.35), fontSize: 14),
+              prefixIcon: Icon(Icons.search_rounded, color: cs.onSurface.withValues(alpha: 0.35), size: 20),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             ),
@@ -155,16 +155,16 @@ class _State extends State<SupportKnowledgeContent> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10, left: 2),
           child: Text('${filtered.length} article${filtered.length == 1 ? '' : 's'}',
-              style: tt.bodySmall?.copyWith(color: cs.onSurface.withOpacity(0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+              style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
         ),
 
         if (filtered.isEmpty)
           Center(child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 48),
             child: Column(children: [
-              Icon(Icons.search_off_rounded, size: 48, color: cs.onSurface.withOpacity(0.2)),
+              Icon(Icons.search_off_rounded, size: 48, color: cs.onSurface.withValues(alpha: 0.2)),
               const SizedBox(height: 12),
-              Text('No articles found', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.4))),
+              Text('No articles found', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.4))),
             ]),
           ))
         else
@@ -211,7 +211,7 @@ class _Chip extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: selected ? c.withOpacity(0.12) : Colors.transparent,
+        color: selected ? c.withValues(alpha: 0.12) : Colors.transparent,
         border: Border.all(color: selected ? c : Colors.grey.shade300, width: selected ? 1.5 : 1),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -234,7 +234,7 @@ class _ArticleCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16), onTap: () {},
         child: Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: cs.outline.withOpacity(0.12))),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: cs.outline.withValues(alpha: 0.12))),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -252,13 +252,13 @@ class _ArticleCard extends StatelessWidget {
                     Text(a.title, style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3)),
                     const SizedBox(height: 6),
                     Row(children: [
-                      Icon(Icons.visibility_outlined, size: 12, color: cs.onSurface.withOpacity(0.4)),
+                      Icon(Icons.visibility_outlined, size: 12, color: cs.onSurface.withValues(alpha: 0.4)),
                       const SizedBox(width: 3),
-                      Text('${a.views}', style: TextStyle(fontSize: 11, color: cs.onSurface.withOpacity(0.45))),
+                      Text('${a.views}', style: TextStyle(fontSize: 11, color: cs.onSurface.withValues(alpha: 0.45))),
                       const SizedBox(width: 10),
-                      Icon(Icons.schedule_rounded, size: 12, color: cs.onSurface.withOpacity(0.4)),
+                      Icon(Icons.schedule_rounded, size: 12, color: cs.onSurface.withValues(alpha: 0.4)),
                       const SizedBox(width: 3),
-                      Text(a.updated, style: TextStyle(fontSize: 11, color: cs.onSurface.withOpacity(0.45))),
+                      Text(a.updated, style: TextStyle(fontSize: 11, color: cs.onSurface.withValues(alpha: 0.45))),
                       const SizedBox(width: 10),
                       const Icon(Icons.thumb_up_alt_outlined, size: 12, color: _green),
                       const SizedBox(width: 3),
@@ -266,7 +266,7 @@ class _ArticleCard extends StatelessWidget {
                     ]),
                   ])),
                   const SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: cs.onSurface.withOpacity(0.3)),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: cs.onSurface.withValues(alpha: 0.3)),
                 ]),
               )),
             ])),

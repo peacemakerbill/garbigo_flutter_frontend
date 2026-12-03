@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -103,7 +103,7 @@ class _SidebarButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? Colors.green.withOpacity(0.12) : Colors.transparent,
+          color: selected ? Colors.green.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -133,7 +133,6 @@ class _ProfileSidebarButton extends StatelessWidget {
   final int currentIndex;
 
   const _ProfileSidebarButton({
-    super.key,
     required this.user,
     required this.currentIndex,
   });
@@ -163,7 +162,7 @@ class _ProfileSidebarButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? Colors.green.withOpacity(0.12) : Colors.transparent,
+          color: selected ? Colors.green.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(

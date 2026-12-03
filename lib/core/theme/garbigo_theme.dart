@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
 /// Builds the Material theme for a palette: bundled fonts, flat buttons with a hairline, quiet fields, no elevation

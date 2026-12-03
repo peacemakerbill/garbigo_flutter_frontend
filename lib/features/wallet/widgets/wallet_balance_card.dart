@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';

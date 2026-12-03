@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -23,7 +23,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _isEditing = false;
-  XFile? _selectedImage;
 
   late TextEditingController _firstNameCtrl;
   late TextEditingController _middleNameCtrl;
@@ -77,13 +76,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _syncControllers(UserModel user) {
-    _firstNameCtrl.text = user.firstName ?? '';
-    _middleNameCtrl.text = user.middleName ?? '';
-    _lastNameCtrl.text = user.lastName ?? '';
-    _phoneCtrl.text = user.phoneNumber ?? '';
-    _addressCtrl.text = user.homeAddress ?? '';
-    _wastePrefCtrl.text = user.wastePreferences ?? '';
-    _scheduleCtrl.text = user.collectionSchedule ?? '';
+    _firstNameCtrl.text = user.firstName;
+    _middleNameCtrl.text = user.middleName;
+    _lastNameCtrl.text = user.lastName;
+    _phoneCtrl.text = user.phoneNumber;
+    _addressCtrl.text = user.homeAddress;
+    _wastePrefCtrl.text = user.wastePreferences;
+    _scheduleCtrl.text = user.collectionSchedule;
   }
 
   Future<void> _pickImage() async {
@@ -96,9 +95,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
 
     if (image != null && mounted) {
-      setState(() => _selectedImage = image);
       await ref.read(profileProvider.notifier).updateProfilePicture(image);
-      setState(() => _selectedImage = null);
     }
   }
 
@@ -115,8 +112,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       'collectionSchedule': _scheduleCtrl.text.trim(),
     };
 
-    updateData.removeWhere((key, value) =>
-    value == null || (value as String).trim().isEmpty);
+    updateData.removeWhere((key, value) => value.trim().isEmpty);
 
     if (updateData.isEmpty) {
       Helpers.showToast('No changes to save');
@@ -201,7 +197,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Colors.white,
-                        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.3), blurRadius: 30, spreadRadius: 5)],
+                        boxShadow: [BoxShadow(color: Colors.green.withValues(alpha: 0.3), blurRadius: 30, spreadRadius: 5)],
                       ),
                       child: GestureDetector(
                         onTap: _isEditing ? _pickImage : null,
@@ -370,7 +366,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             backgroundImage: user.profilePictureUrl != null ? NetworkImage(user.profilePictureUrl!) : null,
             child: user.profilePictureUrl == null ? const Icon(Icons.person, size: 20) : null,
           ),
-          title: Text(user.fullName ?? '${user.firstName ?? ''} ${user.lastName ?? ''}'.trim()),
+          title: Text(user.fullName ?? '${user.firstName} ${user.lastName}'.trim()),
           subtitle: Text('@${user.username ?? 'user'}'),
         );
       },

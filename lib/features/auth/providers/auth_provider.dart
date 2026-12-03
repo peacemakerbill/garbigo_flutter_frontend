@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/config/app_config.dart';
@@ -83,7 +84,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = state.copyWith(isRestoring: false);
       }
     } catch (e) {
-      print('Session restore error: $e');
+      debugPrint('Session restore error: $e');
       state = state.copyWith(isRestoring: false);
     }
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
@@ -111,7 +111,7 @@ class _SidebarButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? Colors.green.withOpacity(0.12) : Colors.transparent,
+          color: selected ? Colors.green.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -135,7 +135,7 @@ class _SidebarButton extends StatelessWidget {
 class _ProfileSidebarButton extends StatelessWidget {
   final UserModel? user;
 
-  const _ProfileSidebarButton({super.key, this.user});
+  const _ProfileSidebarButton({this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +147,7 @@ class _ProfileSidebarButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? Colors.green.withOpacity(0.12) : Colors.transparent,
+          color: selected ? Colors.green.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(

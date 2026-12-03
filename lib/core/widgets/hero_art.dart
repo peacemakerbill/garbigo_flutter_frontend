@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/clock.dart';
 import 'package:garbigo_frontend/core/widgets/pattern_painter.dart';
@@ -106,7 +107,7 @@ class HeroArtPainter extends CustomPainter {
       ..cubicTo(bx[0] + 60 * s, gy - 205 * s, bx[2] - 60 * s, gy - 205 * s,
           bx[2], gy - 150 * s);
     for (final m in route.computeMetrics()) {
-      final step = 10.0;
+      const step = 10.0;
       final off = (t * 18) % step;
       for (var d = off; d < m.length; d += step) {
         final pos = m.getTangentForOffset(d);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
@@ -14,7 +14,7 @@ class _Art {
 }
 
 String _hex(Color c) {
-  final v = c.value & 0xFFFFFF;
+  final v = ((c.r * 255).round() << 16) | ((c.g * 255).round() << 8) | (c.b * 255).round();
   return '#${v.toRadixString(16).padLeft(6, '0')}';
 }
 

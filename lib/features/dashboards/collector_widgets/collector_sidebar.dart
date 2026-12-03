@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
@@ -91,7 +91,7 @@ class _SidebarButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? Colors.green.withOpacity(0.12) : Colors.transparent,
+          color: selected ? Colors.green.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -115,14 +115,14 @@ class _SidebarButton extends StatelessWidget {
 class _ProfileSidebarButton extends StatelessWidget {
   final UserModel? user;
 
-  const _ProfileSidebarButton({super.key, required this.user});
+  const _ProfileSidebarButton({required this.user});
 
   Widget _buildProfileAvatar({double radius = 16}) {
-    final hasImage = user?.profilePictureUrl?.isNotEmpty == true;
+    final hasImage = user?.profilePictureUrl.isNotEmpty == true;
     return CircleAvatar(
       radius: radius,
       backgroundColor: Colors.grey.shade200,
-      backgroundImage: hasImage ? NetworkImage(user!.profilePictureUrl!) : null,
+      backgroundImage: hasImage ? NetworkImage(user!.profilePictureUrl) : null,
       child: hasImage ? null : const Icon(Icons.person, color: Colors.grey, size: 18),
     );
   }
@@ -137,7 +137,7 @@ class _ProfileSidebarButton extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? Colors.green.withOpacity(0.12) : Colors.transparent,
+          color: selected ? Colors.green.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(

@@ -1,5 +1,5 @@
 // features/profile/widgets/full_viewers_dialog.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/features/social/models/user_summary_dto.dart';
 
 class FullViewersDialog extends StatefulWidget {

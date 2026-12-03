@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // ── Enums ──────────────────────────────────────────────────────────────────
 
@@ -79,7 +79,7 @@ class _State extends State<SupportTicketsContent> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Support Tickets', style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5)),
             const SizedBox(height: 4),
-            Text('Manage and resolve customer requests', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.5))),
+            Text('Manage and resolve customer requests', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.5))),
           ])),
           FilledButton.icon(
             onPressed: () {},
@@ -128,7 +128,7 @@ class _State extends State<SupportTicketsContent> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10, left: 2),
           child: Text('${filtered.length} ticket${filtered.length == 1 ? '' : 's'}',
-              style: tt.bodySmall?.copyWith(color: cs.onSurface.withOpacity(0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+              style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
         ),
 
         // List
@@ -136,9 +136,9 @@ class _State extends State<SupportTicketsContent> {
           Center(child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 48),
             child: Column(children: [
-              Icon(Icons.inbox_outlined, size: 48, color: cs.onSurface.withOpacity(0.2)),
+              Icon(Icons.inbox_outlined, size: 48, color: cs.onSurface.withValues(alpha: 0.2)),
               const SizedBox(height: 12),
-              Text('No tickets match this filter', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.4))),
+              Text('No tickets match this filter', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.4))),
             ]),
           ))
         else
@@ -168,13 +168,13 @@ class _SummaryCard extends StatelessWidget {
     child: Row(children: [
       Container(
         width: 36, height: 36,
-        decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
         child: Icon(icon, color: color, size: 18),
       ),
       const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Text('$count', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color, height: 1.1)),
-        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color.withOpacity(0.75)), overflow: TextOverflow.ellipsis),
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color.withValues(alpha: 0.75)), overflow: TextOverflow.ellipsis),
       ])),
     ]),
   );
@@ -193,7 +193,7 @@ class _Chip extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: selected ? c.withOpacity(0.12) : Colors.transparent,
+        color: selected ? c.withValues(alpha: 0.12) : Colors.transparent,
         border: Border.all(color: selected ? c : Colors.grey.shade300, width: selected ? 1.5 : 1),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -221,9 +221,9 @@ class _TicketCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cs.outline.withOpacity(0.12)),
+            border: Border.all(color: cs.outline.withValues(alpha: 0.12)),
             boxShadow: t.priority == Priority.high
-                ? [BoxShadow(color: t.priority.color.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 2))]
+                ? [BoxShadow(color: t.priority.color.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 2))]
                 : null,
           ),
           child: ClipRRect(
@@ -238,7 +238,7 @@ class _TicketCard extends StatelessWidget {
 
                   // Top row
                   Row(children: [
-                    Text(t.id, style: tt.bodySmall?.copyWith(color: cs.onSurface.withOpacity(0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+                    Text(t.id, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
                     const Spacer(),
                     // Status badge
                     Container(
@@ -263,13 +263,13 @@ class _TicketCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(t.client, style: tt.bodySmall?.copyWith(fontWeight: FontWeight.w500)),
-                      Text(t.ago, style: tt.bodySmall?.copyWith(fontSize: 11, color: cs.onSurface.withOpacity(0.4))),
+                      Text(t.ago, style: tt.bodySmall?.copyWith(fontSize: 11, color: cs.onSurface.withValues(alpha: 0.4))),
                     ])),
                     // Category
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: cs.onSurface.withOpacity(0.06), borderRadius: BorderRadius.circular(20)),
-                      child: Text(t.category, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: cs.onSurface.withOpacity(0.55))),
+                      decoration: BoxDecoration(color: cs.onSurface.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(20)),
+                      child: Text(t.category, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: cs.onSurface.withValues(alpha: 0.55))),
                     ),
                     const SizedBox(width: 8),
                     // Priority badge

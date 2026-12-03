@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _primary     = Color(0xFF15803D);
 const _darkGreen   = Color(0xFF15803D);
@@ -66,7 +66,9 @@ class _State extends State<SupportCustomersContent> {
     if (_filter != null && c.status != _filter) return false;
     if (_search.isNotEmpty &&
         !c.name.toLowerCase().contains(_search.toLowerCase()) &&
-        !c.email.toLowerCase().contains(_search.toLowerCase())) return false;
+        !c.email.toLowerCase().contains(_search.toLowerCase())) {
+      return false;
+    }
     return true;
   }).toList();
 
@@ -93,7 +95,7 @@ class _State extends State<SupportCustomersContent> {
                 )),
             const SizedBox(height: 4),
             Text('View and manage customer information',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.5))),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.5))),
           ])),
           FilledButton.icon(
             onPressed: () {},
@@ -133,14 +135,14 @@ class _State extends State<SupportCustomersContent> {
           decoration: BoxDecoration(
             color: cs.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cs.outline.withOpacity(0.15)),
+            border: Border.all(color: cs.outline.withValues(alpha: 0.15)),
           ),
           child: TextField(
             onChanged: (v) => setState(() => _search = v),
             decoration: InputDecoration(
               hintText: 'Search by name or email…',
-              hintStyle: TextStyle(color: cs.onSurface.withOpacity(0.35), fontSize: 14),
-              prefixIcon: Icon(Icons.search_rounded, color: cs.onSurface.withOpacity(0.35), size: 20),
+              hintStyle: TextStyle(color: cs.onSurface.withValues(alpha: 0.35), fontSize: 14),
+              prefixIcon: Icon(Icons.search_rounded, color: cs.onSurface.withValues(alpha: 0.35), size: 20),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             ),
@@ -166,7 +168,7 @@ class _State extends State<SupportCustomersContent> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10, left: 2),
           child: Text('${filtered.length} customer${filtered.length == 1 ? '' : 's'}',
-              style: tt.bodySmall?.copyWith(color: cs.onSurface.withOpacity(0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+              style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.4)),
         ),
 
         // List
@@ -174,9 +176,9 @@ class _State extends State<SupportCustomersContent> {
           Center(child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 48),
             child: Column(children: [
-              Icon(Icons.person_search_rounded, size: 48, color: cs.onSurface.withOpacity(0.2)),
+              Icon(Icons.person_search_rounded, size: 48, color: cs.onSurface.withValues(alpha: 0.2)),
               const SizedBox(height: 12),
-              Text('No customers found', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.4))),
+              Text('No customers found', style: tt.bodyMedium?.copyWith(color: cs.onSurface.withValues(alpha: 0.4))),
             ]),
           ))
         else
@@ -207,13 +209,13 @@ class _SummaryCard extends StatelessWidget {
     child: Row(children: [
       Container(
         width: 36, height: 36,
-        decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
         child: Icon(icon, color: color, size: 18),
       ),
       const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Text('$count', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color, height: 1.1)),
-        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color.withOpacity(0.75)), overflow: TextOverflow.ellipsis),
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: color.withValues(alpha: 0.75)), overflow: TextOverflow.ellipsis),
       ])),
     ]),
   );
@@ -232,7 +234,7 @@ class _Chip extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: selected ? c.withOpacity(0.12) : Colors.transparent,
+        color: selected ? c.withValues(alpha: 0.12) : Colors.transparent,
         border: Border.all(color: selected ? c : Colors.grey.shade300, width: selected ? 1.5 : 1),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -260,7 +262,7 @@ class _CustomerCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cs.outline.withOpacity(0.12)),
+            border: Border.all(color: cs.outline.withValues(alpha: 0.12)),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -281,7 +283,7 @@ class _CustomerCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(c.name, style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                      Text(c.email, style: tt.bodySmall?.copyWith(color: cs.onSurface.withOpacity(0.45), fontSize: 12)),
+                      Text(c.email, style: tt.bodySmall?.copyWith(color: cs.onSurface.withValues(alpha: 0.45), fontSize: 12)),
                     ])),
                     // Status badge
                     Container(
@@ -292,7 +294,7 @@ class _CustomerCard extends StatelessWidget {
                   ]),
 
                   const SizedBox(height: 12),
-                  Divider(height: 1, color: cs.outline.withOpacity(0.08)),
+                  Divider(height: 1, color: cs.outline.withValues(alpha: 0.08)),
                   const SizedBox(height: 12),
 
                   // Bottom row: meta chips + view button
@@ -331,8 +333,8 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Icon(icon, size: 12, color: cs.onSurface.withOpacity(0.4)),
+    Icon(icon, size: 12, color: cs.onSurface.withValues(alpha: 0.4)),
     const SizedBox(width: 3),
-    Text(label, style: TextStyle(fontSize: 11, color: cs.onSurface.withOpacity(0.5), fontWeight: FontWeight.w500)),
+    Text(label, style: TextStyle(fontSize: 11, color: cs.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.w500)),
   ]);
 }

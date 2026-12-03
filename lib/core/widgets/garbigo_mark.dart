@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
 /// The Garbigo mark: a waste bin with a leaf cut into it, on a flat tile. The same drawing is used for the app icons.

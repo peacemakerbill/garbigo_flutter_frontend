@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
 import 'package:garbigo_frontend/features/dashboards/admin_widgets/user_management_content.dart';
@@ -343,9 +343,9 @@ class _LegacyAccounts extends StatelessWidget {
         borderRadius: BorderRadius.circular(context.palette.radius * 1.4),
         child: Theme(
           data: light,
-          child: Material(
-            color: const Color(0xFFF8FAFC),
-            child: const UserManagementContent(),
+          child: const Material(
+            color: Color(0xFFF8FAFC),
+            child: UserManagementContent(),
           ),
         ),
       ),

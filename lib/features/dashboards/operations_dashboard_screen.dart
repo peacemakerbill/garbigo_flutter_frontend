@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
 import 'package:garbigo_frontend/features/workspace/workspace_config.dart';
 

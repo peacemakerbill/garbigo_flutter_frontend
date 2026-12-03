@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/features/auth/models/user_model.dart';
 import 'package:garbigo_frontend/features/auth/models/role.dart';
@@ -239,7 +239,7 @@ class _UserManagementContentState extends ConsumerState<UserManagementContent> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -516,7 +516,7 @@ class _UserFormDialogState extends State<UserFormDialog> {
                   const SizedBox(height: 14),
 
                   DropdownButtonFormField<Role>(
-                    value: _selectedRole,
+                    initialValue: _selectedRole,
                     decoration: const InputDecoration(labelText: 'Role'),
                     items: Role.allRoles
                         .map((role) => DropdownMenuItem(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
@@ -14,7 +14,6 @@ import 'package:garbigo_frontend/features/social/models/review_response_dto.dart
 import 'package:garbigo_frontend/features/social/models/review_update_request.dart';
 import 'package:garbigo_frontend/features/profile/models/profile_view_dto.dart';
 
-import '../../../core/network/api_client.dart';
 
 class OtherUserProfileScreen extends ConsumerStatefulWidget {
   final String userId;
@@ -98,7 +97,7 @@ class _OtherUserProfileScreenState
                         color: Colors.white,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.green.withOpacity(0.25),
+                            color: Colors.green.withValues(alpha: 0.25),
                             blurRadius: 25,
                             spreadRadius: 3,
                           ),
@@ -180,7 +179,7 @@ class _OtherUserProfileScreenState
             _statItem(Icons.people, stats?.followersCount ?? 0, 'Followers'),
             _statItem(Icons.person_outline, stats?.followingCount ?? 0, 'Following'),
             _statItem(Icons.favorite, stats?.likesCount ?? 0, 'Likes', color: Colors.red),
-            _statItem(Icons.star, stats?.averageRating?.toStringAsFixed(1) ?? '—', 'Rating', color: Colors.amber),
+            _statItem(Icons.star, stats?.averageRating.toStringAsFixed(1) ?? '—', 'Rating', color: Colors.amber),
           ],
         ),
       ),
@@ -579,68 +578,6 @@ class _OtherUserProfileScreenState
     );
   }
 
-  void _showUserList(String title) {
-    final notifier = ref.read(_provider.notifier);
-    if (title == 'Followers') {
-      notifier.getFollowers(widget.userId);
-    } else {
-      notifier.getFollowing(widget.userId);
-    }
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (_, scrollController) => Consumer(
-          builder: (context, ref, _) {
-            final state = ref.watch(_provider);
-            final users = title == 'Followers' ? state.followersList : state.followingList;
-            return Column(
-              children: [
-                const SizedBox(height: 8),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                ),
-                const Divider(),
-                Expanded(
-                  child: users.isEmpty
-                      ? const Center(child: Text('No users found'))
-                      : ListView.builder(
-                    controller: scrollController,
-                    itemCount: users.length,
-                    itemBuilder: (context, i) {
-                      final user = users[i];
-                      return ListTile(
-                        leading: user.profilePictureUrl != null
-                            ? CircleAvatar(backgroundImage: NetworkImage(user.profilePictureUrl!))
-                            : const CircleAvatar(child: Icon(Icons.person)),
-                        title: Text('${user.firstName ?? ''} ${user.lastName ?? ''}'.trim()),
-                        subtitle: Text('@${user.username ?? 'user'}'),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
 }
 
 // ====================== REUSABLE WIDGETS ======================

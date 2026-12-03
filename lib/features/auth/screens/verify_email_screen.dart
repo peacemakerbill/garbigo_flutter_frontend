@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
@@ -43,7 +43,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           previous?.error == null;
       if (done && !wasDone) {
         Future<void>.delayed(const Duration(milliseconds: 1400), () {
-          if (mounted) context.go('/signin');
+          if (context.mounted) context.go('/signin');
         });
       }
     });
