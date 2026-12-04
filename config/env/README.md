@@ -4,11 +4,10 @@ One JSON file per environment, handed to Flutter with `--dart-define-from-file`.
 
 | File | Use | Committed |
 | --- | --- | :---: |
-| `development.json` | The four services on your own computer | yes |
-| `android-emulator.json` | The same, for the Android emulator (it reaches your computer at `10.0.2.2`) | yes |
+| `development.json` | The services on your own computer | yes |
 | `staging.json` | A shared test backend. Placeholder addresses, replace them | yes |
 | `production.json` | The live backend. Placeholder addresses, replace them | yes |
-| `<anything>.local.json` | Your personal overrides, for example a real phone on your Wi-Fi | **no**, git ignores it |
+| `development.local.json` | Your private copy of `development.json`, with your real ids and keys. It is the first one `run.sh` picks | **no**, git ignores it |
 
 ## Keys
 
@@ -57,7 +56,7 @@ On Android and iOS, Google and Facebook use their own SDK. On web and Linux, Win
 ```bash
 ./run.sh                                  # pick a platform, a settings file and a mode from menus
 ./run.sh --platform web --env development # web on port 3000
-./run.sh --platform android --env android-emulator
+./run.sh --platform android --env development.local
 .\run.ps1 -Platform windows -Env development   # Windows, or double click run.bat
 ```
 
@@ -73,7 +72,7 @@ flutter build web --release --dart-define-from-file=config/env/production.json
 
 ## A real phone
 
-On a real phone `localhost` means the phone itself. Copy `development.json` to `phone.local.json` and replace `localhost` with your computer's address on the Wi-Fi, for example `http://192.168.1.20:8080`, in all five keys. Then run `./run.sh --env phone.local`.
+On a real phone `localhost` means the phone itself. In `development.local.json` replace `localhost` with your computer's address on the Wi-Fi, for example `http://192.168.1.20:8080`, in all five address keys, then run `./run.sh --env development.local`. The Android emulator reaches your computer at `10.0.2.2`, so use `http://10.0.2.2:8080` and so on there. Change them back for web and desktop.
 
 ## Browser rules (CORS)
 

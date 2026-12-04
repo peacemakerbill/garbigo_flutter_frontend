@@ -74,7 +74,7 @@ flutter pub get
 
 On Windows use `run.bat` (double click) or `.\run.ps1`. To skip the menus: `./run.sh --platform web --env development` serves the web build on port 3000. Plain `flutter run` also works and uses the localhost defaults.
 
-For the Android emulator use `./run.sh --env android-emulator`, which reaches your computer at `10.0.2.2`. For a real phone copy `config/env/development.json` to `config/env/phone.local.json`, replace `localhost` with your computer's address on the Wi-Fi, and run `./run.sh --env phone.local`.
+For the Android emulator, change the five addresses in `config/env/development.local.json` to `10.0.2.2` (the emulator reaches your computer there). For a real phone, use your computer's address on the Wi-Fi instead, then run `./run.sh --env development.local`. Change them back to `localhost` for web and desktop.
 
 ### Check that it works
 
@@ -314,8 +314,8 @@ The mark is a wheeled bin with an amber lid and a forward chevron. `GarbigoMark`
 
 | Symptom | Likely cause and fix |
 |---|---|
-| Cannot reach the server on a phone | `localhost` is the phone itself. Use `phone.local.json` with your computer's address, and allow the ports in your firewall |
-| Cannot reach the server on the Android emulator | Use `./run.sh --env android-emulator`. The emulator reaches your computer at `10.0.2.2` |
+| Cannot reach the server on a phone | `localhost` is the phone itself. Put your computer's address in `development.local.json`, and allow the ports in your firewall |
+| Cannot reach the server on the Android emulator | Put `10.0.2.2` instead of `localhost` in the five addresses of `development.local.json`. The emulator reaches your computer there |
 | Web build fails with a CORS error | The service does not allow the web origin. Add it to `CORS_ALLOWED_ORIGINS` in the service's `.env` and restart it |
 | Edited a settings file but nothing changed | Flutter reads `--dart-define` values at launch. Stop the app and run it again |
 | `401` after signing in | The services use different `JWT_SECRET` values. They must all match the auth service |
