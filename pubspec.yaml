@@ -43,6 +43,9 @@ dependencies:
   flutter_map: ^7.0.2
   flutter_map_cancellable_tile_provider: ^3.0.0
   latlong2: ^0.9.1
+  google_maps_flutter: ^2.10.0
+  web: ^1.1.0
+  web_socket_channel: ^3.0.1
   url_launcher: ^6.3.1
   intl: ^0.20.3
   material_ui: ^1.12.0

@@ -1,6 +1,7 @@
 {
   "AUTH_URL": "http://10.0.2.2:8080",
   "COLLECTION_URL": "http://10.0.2.2:8081",
+  "MESSENGER_URL": "http://10.0.2.2:8082",
   "WALLET_URL": "http://10.0.2.2:8084",
   "C2B_URL": "http://10.0.2.2:8090"
 }

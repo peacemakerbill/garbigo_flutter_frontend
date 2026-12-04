@@ -1,6 +1,6 @@
 # Environments
 
-One JSON file per environment, handed to Flutter with `--dart-define-from-file`. Each file sets the address of the four Garbigo services.
+One JSON file per environment, handed to Flutter with `--dart-define-from-file`. Each file sets the address of the five Garbigo services.
 
 | File | Use | Committed |
 | --- | --- | :---: |
@@ -17,9 +17,22 @@ One JSON file per environment, handed to Flutter with `--dart-define-from-file`.
 | `AUTH_URL` | Auth, profiles and social sign in | `http://localhost:8080` |
 | `COLLECTION_URL` | Pickup and septic requests, schedules, complaints | `http://localhost:8081` |
 | `WALLET_URL` | Wallet, deposits and payments | `http://localhost:8084` |
+| `MESSENGER_URL` | Chats, shared locations and calls | `http://localhost:8082` |
 | `C2B_URL` | M-Pesa name lookup | `http://localhost:8090` |
 
 Write each address with no trailing slash. A key you leave out falls back to its default, so a file can be as short as you like.
+
+### Google Maps keys
+
+The map draws with Google Maps when a key for the platform is set, and with OpenStreetMap otherwise, so the app works with no key at all. These three keys only draw map tiles on the phone or browser. Searching addresses, routes and ETAs run on the collection service with its own server key.
+
+| Key | Platform | Where to get it |
+| --- | --- | --- |
+| `GOOGLE_MAPS_ANDROID_KEY` | Android | Google Cloud, Credentials, restrict to Android apps with the package name and SHA-1 |
+| `GOOGLE_MAPS_IOS_KEY` | iOS | Restrict to iOS apps with the bundle id. Also put it in `ios/Flutter/Maps.xcconfig` |
+| `GOOGLE_MAPS_WEB_KEY` | Web | Restrict to HTTP referrers, your site and `localhost:3000` |
+
+Enable **Maps SDK for Android**, **Maps SDK for iOS** and **Maps JavaScript API** for the matching key. Put the keys in a `*.local.json` file (git ignores it), for example `development.local.json`, never in a committed file. A restricted key is still visible in the shipped app, which is why each one is limited to a single platform and app.
 
 **A Flutter app ships inside the download, so anything in these files can be read by users.** Only addresses belong here. Never put a password, a secret or a private key in a file in this folder.
 
@@ -44,7 +57,7 @@ flutter build web --release --dart-define-from-file=config/env/production.json
 
 ## A real phone
 
-On a real phone `localhost` means the phone itself. Copy `development.json` to `phone.local.json` and replace `localhost` with your computer's address on the Wi-Fi, for example `http://192.168.1.20:8080`, in all four keys. Then run `./run.sh --env phone.local`.
+On a real phone `localhost` means the phone itself. Copy `development.json` to `phone.local.json` and replace `localhost` with your computer's address on the Wi-Fi, for example `http://192.168.1.20:8080`, in all five keys. Then run `./run.sh --env phone.local`.
 
 ## Browser rules (CORS)
 

@@ -1,0 +1,3 @@
+// Copy this file to Maps.xcconfig (git ignores that one) and put your iOS Google Maps key after the equals sign.
+// Leave the value empty to draw OpenStreetMap instead.
+GOOGLE_MAPS_IOS_KEY =

@@ -1,3 +1,18 @@
+import java.util.Base64
+
+// Values passed with --dart-define arrive here as a comma separated list of base64 strings.
+val dartDefines: Map<String, String> = run {
+    val out = mutableMapOf<String, String>()
+    if (project.hasProperty("dart-defines")) {
+        (project.property("dart-defines") as String).split(",").forEach { entry ->
+            val decoded = String(Base64.getDecoder().decode(entry), Charsets.UTF_8)
+            val parts = decoded.split("=", limit = 2)
+            if (parts.size == 2) out[parts[0]] = parts[1]
+        }
+    }
+    out
+}
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -28,6 +43,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = dartDefines["GOOGLE_MAPS_ANDROID_KEY"] ?: ""
     }
 
     buildTypes {

@@ -49,6 +49,10 @@ final c2bDioProvider = Provider<Dio>(
   (ref) => _authorizedClient(ref, AppConfig.c2bBase),
 );
 
+final messengerDioProvider = Provider<Dio>(
+  (ref) => _authorizedClient(ref, AppConfig.messengerBase),
+);
+
 String describeServiceError(Object error) {
   if (error is DioException) {
     final data = error.response?.data;

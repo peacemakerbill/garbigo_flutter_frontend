@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the Garbigo app icon (a waste bin with a leaf on a flat green tile) and writes every size the platforms need.
+"""Draws the Garbigo app icon (a wheeled bin with an amber lid on a flat green tile) and writes every size the platforms need.
 
     python3 tool/app_icons.py          needs Pillow: pip install pillow
 
@@ -12,14 +12,49 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-TILE = (12, 122, 91)  # Mintwave primary, the same flat green as the in-app mark
+TILE = (12, 122, 91)  # Garbigo green, the same flat tile as the in-app mark
 TOP = TILE
-PAPER = (251, 253, 252, 255)
-LEAF = TILE + (255,)
+PAPER = (243, 248, 245, 255)  # mist, the colour of the bin
+AMBER = (217, 150, 43, 255)  # the lid
+DEEP = (10, 59, 48, 255)
+
+
+def _quad(p0, p1, p2, n=14):
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+             (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in [i / n for i in range(1, n + 1)]]
+
+
+def _bin_body():
+    """The bin body of the logo, as points in the 512 unit drawing."""
+    pts = [(150, 204), (362, 204)]
+    pts += _quad((362, 204), (372, 204), (371, 214))
+    pts += [(348, 384)]
+    pts += _quad((348, 384), (346, 398), (332, 398))
+    pts += [(180, 398)]
+    pts += _quad((180, 398), (166, 398), (164, 384))
+    pts += [(141, 214)]
+    pts += _quad((141, 214), (140, 204), (150, 204))
+    return pts
+
+
+def _round_rect(x, y, w, h, r, n=10):
+    pts = []
+    for cx, cy, a0 in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)):
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def _rotate(pts, deg, cx, cy):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
 
 
 def draw(size, shape="rounded", glyph=1.0):
-    """shape: 'rounded' for a tile with soft corners and clear corners, 'square' for a full bleed opaque tile.
+    """The Garbigo mark: a wheeled bin with an amber lid and a forward chevron, on a flat green tile.
+    shape: 'rounded' for a tile with soft corners and clear corners, 'square' for a full bleed opaque tile.
     glyph: how big the bin is, 1.0 is the normal size, smaller leaves a safe margin for masks."""
     k = 4
     big = size * k
@@ -30,30 +65,25 @@ def draw(size, shape="rounded", glyph=1.0):
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     img.paste(tile, (0, 0), mask)
 
-    u = big / 512 * glyph
-    off = (big - 512 * u) / 2  # keeps the drawing centred when it is scaled down
+    u = big / 512 * 0.9 * glyph
 
     def P(x, y):
-        return (off + x * u, off + y * u)
+        return (big / 2 + (x - 256) * u, big / 2 + (y - 267) * u)
 
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((*P(120, 150), *P(392, 182)), radius=14 * u, fill=PAPER)
-    d.rounded_rectangle((*P(210, 118), *P(302, 160)), radius=14 * u, fill=PAPER)
-    d.polygon([P(142, 200), P(370, 200), P(348, 404), P(164, 404)], fill=PAPER)
-    d.rounded_rectangle((*P(164, 392), *P(348, 418)), radius=12 * u, fill=PAPER)
-    # the leaf: two arcs between a tip and a base
-    tip, base = (306, 200), (206, 400)
-    dx, dy = tip[0] - base[0], tip[1] - base[1]
-    ln = math.hypot(dx, dy)
-    nx, ny = -dy / ln, dx / ln
-    pts, n = [], 60
-    for sgn in (1, -1):
-        for i in (range(n + 1) if sgn == 1 else range(n, -1, -1)):
-            t = i / n
-            off_l = sgn * 62 * math.sin(math.pi * t)
-            pts.append(P(base[0] + dx * t + nx * off_l, base[1] + dy * t + ny * off_l))
-    d.polygon(pts, fill=LEAF)
-    d.line([P(*base), P(278, 252)], fill=PAPER, width=max(1, int(9 * u)))
+    for wx in (196, 316):
+        cx, cy = P(wx, 402)
+        d.ellipse((cx - 27 * u, cy - 27 * u, cx + 27 * u, cy + 27 * u), fill=PAPER)
+        d.ellipse((cx - 10 * u, cy - 10 * u, cx + 10 * u, cy + 10 * u), fill=TILE + (255,))
+    d.polygon([P(x, y) for x, y in _bin_body()], fill=PAPER)
+    for rect in ((132, 150, 262, 40, 16), (226, 128, 80, 30, 13)):
+        pts = _rotate(_round_rect(*rect), -9, 140, 190)
+        d.polygon([P(x, y) for x, y in pts], fill=AMBER)
+    chev = [P(232, 254), P(286, 302), P(232, 350)]
+    w = 36 * u
+    d.line(chev, fill=TILE + (255,), width=int(w), joint="curve")
+    for x, y in chev:
+        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=TILE + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
 

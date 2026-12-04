@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
 import 'package:garbigo_frontend/features/dashboards/admin_widgets/user_management_content.dart';
+import 'package:garbigo_frontend/features/maps/collector_route_launcher.dart';
+import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
+import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/client_collector_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/finance_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/forms.dart';
@@ -74,6 +77,18 @@ class WorkspaceConfig {
         icon: Icons.flag_outlined,
         builder: (context, shell) => const MyComplaintsPage(),
       ),
+      ShellDestination(
+        label: 'Messages',
+        icon: Icons.chat_bubble_outline,
+        caption: 'Chat with collectors and clients',
+        builder: (context, shell) => const ChatListPage(),
+      ),
+      ShellDestination(
+        label: 'Map lookup',
+        icon: Icons.map_outlined,
+        caption: 'Find an address and get directions',
+        builder: (context, shell) => const MapLookupPage(),
+      ),
     ];
   }
 
@@ -96,6 +111,12 @@ class WorkspaceConfig {
         builder: (context, shell) => const AssignedJobsPage(kind: sewageKind),
       ),
       ShellDestination(
+        label: 'Route today',
+        icon: Icons.alt_route,
+        caption: 'Your jobs in the best order, with navigation',
+        builder: (context, shell) => const CollectorRouteLauncher(),
+      ),
+      ShellDestination(
         label: 'Open pickups nearby',
         icon: Icons.near_me_outlined,
         builder: (context, shell) => const NearbyJobsPage(kind: pickupKind),
@@ -109,6 +130,18 @@ class WorkspaceConfig {
         label: 'Complaints',
         icon: Icons.flag_outlined,
         builder: (context, shell) => const MyComplaintsPage(),
+      ),
+      ShellDestination(
+        label: 'Messages',
+        icon: Icons.chat_bubble_outline,
+        caption: 'Chat with collectors and clients',
+        builder: (context, shell) => const ChatListPage(),
+      ),
+      ShellDestination(
+        label: 'Map lookup',
+        icon: Icons.map_outlined,
+        caption: 'Find an address and get directions',
+        builder: (context, shell) => const MapLookupPage(),
       ),
     ];
   }
@@ -180,6 +213,18 @@ class WorkspaceConfig {
         icon: Icons.hub_outlined,
         builder: (context, shell) => const GatewayBalancesPage(),
       ),
+      ShellDestination(
+        label: 'Messages',
+        icon: Icons.chat_bubble_outline,
+        caption: 'Chat with collectors and clients',
+        builder: (context, shell) => const ChatListPage(),
+      ),
+      ShellDestination(
+        label: 'Map lookup',
+        icon: Icons.map_outlined,
+        caption: 'Find an address and get directions',
+        builder: (context, shell) => const MapLookupPage(),
+      ),
     ];
   }
 
@@ -228,6 +273,18 @@ class WorkspaceConfig {
         label: 'Wallets',
         icon: Icons.wallet_outlined,
         builder: (context, shell) => const FinanceWalletsPage(canAdjust: true),
+      ),
+      ShellDestination(
+        label: 'Messages',
+        icon: Icons.chat_bubble_outline,
+        caption: 'Chat with collectors and clients',
+        builder: (context, shell) => const ChatListPage(),
+      ),
+      ShellDestination(
+        label: 'Map lookup',
+        icon: Icons.map_outlined,
+        caption: 'Find an address and get directions',
+        builder: (context, shell) => const MapLookupPage(),
       ),
     ];
   }
@@ -325,6 +382,12 @@ class WorkspaceConfig {
         icon: Icons.water_drop_outlined,
         builder: (context, shell) =>
             const StaffRequestsPage(kind: sewageKind, canEdit: false),
+      ),
+      ShellDestination(
+        label: 'Messages',
+        icon: Icons.chat_bubble_outline,
+        caption: 'Chat with collectors and clients',
+        builder: (context, shell) => const ChatListPage(),
       ),
     ];
   }

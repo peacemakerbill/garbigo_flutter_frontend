@@ -1,11 +1,11 @@
 {
-    "name": "garbigo_frontend",
-    "short_name": "garbigo_frontend",
+    "name": "Garbigo",
+    "short_name": "Garbigo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0C4234",
-    "theme_color": "#1E785C",
-    "description": "Garbigo Garbage Collection App Frontend",
+    "background_color": "#0A3B30",
+    "theme_color": "#0C7A5B",
+    "description": "Garbigo smart waste collection: request pickups, track collectors, pay and chat.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

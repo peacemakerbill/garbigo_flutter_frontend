@@ -1,6 +1,7 @@
 {
   "AUTH_URL": "https://auth.example.com",
   "COLLECTION_URL": "https://collection.example.com",
+  "MESSENGER_URL": "https://messenger.example.com",
   "WALLET_URL": "https://wallet.example.com",
   "C2B_URL": "https://c2b.example.com"
 }

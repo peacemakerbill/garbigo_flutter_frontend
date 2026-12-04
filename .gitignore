@@ -46,3 +46,6 @@ app.*.map.json
 
 # Personal environment overrides
 config/env/*.local.json
+
+# Google Maps key for iOS
+ios/Flutter/Maps.xcconfig

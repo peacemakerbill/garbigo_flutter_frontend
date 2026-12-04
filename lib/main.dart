@@ -81,7 +81,7 @@ class _RestoringSession extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const GarbigoMark(size: 88),
+                  const GarbigoLoader(size: 96),
                   const SizedBox(height: 22),
                   Text(
                     'Garbigo',

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
+import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/features/maps/request_map_page.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
@@ -104,6 +106,13 @@ RecordSpec requestRecord(RequestKind kind) {
     },
     subtitle: (row) => 'Scheduled ${displayValue(row['scheduledAt'])}',
     badgeKeys: const ['status', 'paymentStatus'],
+    onOpen: (context, row) {
+      if (requestPoint(row) == null) {
+        Helpers.showToast('This request has no map location yet.', isError: true);
+        return;
+      }
+      openRequestMap(context, row);
+    },
     fields: [
       FieldSpec.key('Where', 'location'),
       if (kind.isSewage) FieldSpec.key('Urgency', 'urgency'),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/garbigo_mark.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart'
@@ -317,11 +318,9 @@ class LoadingPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(48),
-      child: Center(
-        child: CircularProgressIndicator(color: context.palette.primary),
-      ),
+    return const Padding(
+      padding: EdgeInsets.all(48),
+      child: Center(child: GarbigoLoader(size: 64)),
     );
   }
 }
