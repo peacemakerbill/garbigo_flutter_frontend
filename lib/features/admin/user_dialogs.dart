@@ -41,7 +41,7 @@ String generatePassword([int length = 14]) {
   const digits = '23456789';
   const symbols = '!#\$%&*?';
   final random = Random.secure();
-  final pool = letters + digits + symbols;
+  const pool = letters + digits + symbols;
   final chars = <String>[
     letters[random.nextInt(letters.length)],
     letters[random.nextInt(letters.length)].toUpperCase(),

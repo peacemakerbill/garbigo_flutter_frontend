@@ -296,7 +296,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         children: [
           Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: PanelTitle(
                   title: 'People',
                   subtitle: 'Everyone on the platform. Open an account to see its sessions and activity.',

@@ -186,7 +186,7 @@ class _GatewayBalancesPageState extends ConsumerState<GatewayBalancesPage> {
         children: [
           Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: PanelTitle(
                   title: 'Gateway balances',
                   subtitle: 'What Garbigo holds with each payment provider.',
@@ -348,7 +348,13 @@ class _BalanceCard extends StatelessWidget {
       'ERROR' => 'Problem',
       _ => loading ? 'Checking' : 'No data',
     };
-    final when = DateTime.tryParse(((saved ? row?['lastUpdated'] : row?['fetchedAt']) ?? '').toString())?.toLocal();
+    final dynamic stamp;
+    if (saved) {
+      stamp = row?['lastUpdated'];
+    } else {
+      stamp = row?['fetchedAt'];
+    }
+    final when = DateTime.tryParse((stamp ?? '').toString())?.toLocal();
 
     return Panel(
       padding: const EdgeInsets.all(18),
