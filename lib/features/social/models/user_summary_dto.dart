@@ -6,6 +6,7 @@ class UserSummaryDto {
   final String? lastName;
   final String? fullName;
   final String? profilePictureUrl;
+  final String? coverPhotoUrl;
   final String? email;
   final String? phoneNumber;
   final String? role;
@@ -20,6 +21,7 @@ class UserSummaryDto {
     this.lastName,
     this.fullName,
     this.profilePictureUrl,
+    this.coverPhotoUrl,
     this.email,
     this.phoneNumber,
     this.role,
@@ -36,6 +38,7 @@ class UserSummaryDto {
       lastName: json['lastName'],
       fullName: json['fullName'],
       profilePictureUrl: json['profilePictureUrl'],
+      coverPhotoUrl: json['coverPhotoUrl'],
       email: json['email'],
       phoneNumber: json['phoneNumber'],
       role: json['role'],

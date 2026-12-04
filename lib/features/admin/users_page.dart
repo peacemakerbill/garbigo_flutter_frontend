@@ -1,9 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:garbigo_frontend/core/export/export_dialog.dart';
+import 'package:garbigo_frontend/core/export/export_models.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
@@ -256,23 +255,36 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     );
   }
 
-  Future<void> _export() async {
+  ExportTable _exportTable() {
     final rows = _sorted;
-    final buffer = StringBuffer('Name,Username,Email,Phone,Role,Verified,State,Joined\n');
-    for (final a in rows) {
-      buffer.writeln([
-        csvCell(a.name),
-        csvCell(a.username),
-        csvCell(a.email),
-        csvCell(a.phone),
-        csvCell(roleLabel(a.role)),
-        a.verified ? 'Yes' : 'No',
-        csvCell(a.state),
-        csvCell(a.joined == null ? '' : a.joined!.toIso8601String()),
-      ].join(','));
-    }
-    final saved = await saveBytesAs('garbigo-users.csv', Uint8List.fromList(utf8.encode(buffer.toString())));
-    if (saved) Helpers.showToast('Saved ${rows.length} accounts');
+    return ExportTable(
+      title: 'People',
+      subtitle: _search.text.trim().isEmpty ? 'Everyone on the platform' : 'Search: ${_search.text.trim()}',
+      fileStem: 'garbigo-people',
+      columns: const [
+        ExportColumn('name', 'Name'),
+        ExportColumn('username', 'Username'),
+        ExportColumn('email', 'Email'),
+        ExportColumn('phone', 'Phone'),
+        ExportColumn('role', 'Role'),
+        ExportColumn('verified', 'Verified'),
+        ExportColumn('state', 'State'),
+        ExportColumn('joined', 'Joined'),
+      ],
+      rows: [
+        for (final a in rows)
+          [
+            ExportCell(a.name),
+            ExportCell(a.username),
+            ExportCell(a.email),
+            ExportCell(a.phone),
+            ExportCell(roleLabel(a.role)),
+            ExportCell(a.verified ? 'Yes' : 'No'),
+            ExportCell(a.state),
+            ExportCell(a.joined == null ? '' : a.joined!.toIso8601String().substring(0, 10)),
+          ],
+      ],
+    );
   }
 
   @override
@@ -302,11 +314,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   subtitle: 'Everyone on the platform. Open an account to see its sessions and activity.',
                 ),
               ),
-              IconButton(
-                tooltip: 'Export the list as CSV',
-                onPressed: rows.isEmpty ? null : _export,
-                icon: Icon(Icons.download_outlined, color: p.textStrong),
-              ),
+              ExportButton(compact: true, label: 'Export people', tableBuilder: _exportTable),
               IconButton(
                 tooltip: 'Refresh',
                 onPressed: _loading ? null : _reload,

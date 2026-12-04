@@ -13,6 +13,8 @@ import 'package:garbigo_frontend/features/maps/collector_route_launcher.dart';
 import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
 import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
 import 'package:garbigo_frontend/features/profile/widgets/profile_body.dart';
+import 'package:garbigo_frontend/features/settings/document_settings_page.dart';
+import 'package:garbigo_frontend/features/social/screens/explore_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/account_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/client_collector_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/finance_pages.dart';
@@ -114,15 +116,17 @@ class WorkspaceConfig {
         builder: (context, shell) => const MyApplicationPage(),
       ),
     ];
-    final account = pages.length;
+    final explore = pages.length;
+    final account = explore + 1;
     return Workspace(
-      pages: [...pages, ..._account()],
+      pages: [...pages, _explorePage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
         const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 3, 4, 6, 7]),
         const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [5, 8, becomeCollector]),
         const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [10]),
+        ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
       ],
     );
@@ -184,15 +188,17 @@ class WorkspaceConfig {
         builder: (context, shell) => const MapLookupPage(),
       ),
     ];
-    final account = pages.length;
+    final explore = pages.length;
+    final account = explore + 1;
     return Workspace(
-      pages: [...pages, ..._account()],
+      pages: [...pages, _explorePage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Today', icon: Icons.wb_sunny_outlined, pages: [0]),
         const ShellMenu(label: 'Jobs', icon: Icons.assignment_outlined, pages: [1, 2, 4, 5, 6]),
         const ShellMenu(label: 'Route', icon: Icons.alt_route, pages: [3]),
         const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [7]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
+        ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
       ],
     );
@@ -202,8 +208,8 @@ class WorkspaceConfig {
     // The order here must match AdminLinks, which the admin pages use to open each other.
     final pages = <ShellDestination>[
       ShellDestination(
-        label: 'Command centre',
-        icon: Icons.dashboard_outlined,
+        label: 'Pulse',
+        icon: Icons.bolt_outlined,
         caption: 'What needs a person, and how the platform is doing',
         maxWidth: 1300,
         builder: (context, shell) => CommandCentrePage(shell: shell),
@@ -287,8 +293,10 @@ class WorkspaceConfig {
         builder: (context, shell) => const FinanceSummaryPage(),
       ),
       ShellDestination(
-        label: 'Wallets',
+        label: 'User wallets',
+        tab: 'Wallets',
         icon: Icons.wallet_outlined,
+        caption: 'Wallets of clients and collectors. Staff accounts hold none.',
         builder: (context, shell) => const FinanceWalletsPage(canAdjust: true),
       ),
       ShellDestination(
@@ -329,18 +337,24 @@ class WorkspaceConfig {
         builder: (context, shell) => const NameChecksPage(),
       ),
     ];
-    final account = pages.length;
+    final explore = pages.length;
+    final documents = explore + 1;
+    final account = explore + 2;
     return Workspace(
-      pages: [...pages, ..._account()],
+      pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
-        const ShellMenu(label: 'Command', icon: Icons.dashboard_outlined, pages: [0, 1, 2]),
-        const ShellMenu(label: 'Operations', icon: Icons.local_shipping_outlined, pages: [3, 4, 5, 6, 7]),
-        const ShellMenu(label: 'People', icon: Icons.groups_outlined, pages: [8, 9, 10]),
+        const ShellMenu(label: 'Pulse', icon: Icons.bolt_outlined, pages: [0, 1, 2]),
+        const ShellMenu(label: 'Operations', icon: Icons.local_shipping_outlined, pages: [3, 4, 5, 6]),
+        const ShellMenu(label: 'People', icon: Icons.groups_outlined, pages: [8]),
+        const ShellMenu(label: 'Applications', icon: Icons.assignment_ind_outlined, pages: [9]),
+        ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore, 7]),
         const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19]),
         const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [17]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [18]),
+        const ShellMenu(label: 'Security', icon: Icons.shield_outlined, pages: [10]),
         const ShellMenu(label: 'System', icon: Icons.monitor_heart_outlined, pages: [16]),
-        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+        ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
     );
   }
@@ -414,9 +428,11 @@ class WorkspaceConfig {
         builder: (context, shell) => const ApplicationsPage(),
       ),
     ];
-    final account = pages.length;
+    final explore = pages.length;
+    final documents = explore + 1;
+    final account = explore + 2;
     return Workspace(
-      pages: [...pages, ..._account()],
+      pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Overview', icon: Icons.dashboard_outlined, pages: [0]),
         const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [1, 2, 3, 4]),
@@ -424,7 +440,9 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [5, 6]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
-        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+        ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
+        ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
     );
   }
@@ -515,9 +533,11 @@ class WorkspaceConfig {
         builder: (context, shell) => const NameChecksPage(),
       ),
     ];
-    final account = pages.length;
+    final explore = pages.length;
+    final documents = explore + 1;
+    final account = explore + 2;
     return Workspace(
-      pages: [...pages, ..._account()],
+      pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Money', icon: Icons.account_balance_outlined, pages: [0, 9, 13]),
         const ShellMenu(label: 'Flows', icon: Icons.swap_horiz, pages: [1, 2, 3, 4, 5]),
@@ -525,7 +545,9 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [11]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [10]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [12]),
-        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+        ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
+        ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
     );
   }
@@ -585,9 +607,11 @@ class WorkspaceConfig {
         builder: (context, shell) => const MapLookupPage(),
       ),
     ];
-    final account = pages.length;
+    final explore = pages.length;
+    final documents = explore + 1;
+    final account = explore + 2;
     return Workspace(
-      pages: [...pages, ..._account()],
+      pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Support', icon: Icons.support_agent_outlined, pages: [0, 1]),
         const ShellMenu(label: 'Customers', icon: Icons.groups_outlined, pages: [2]),
@@ -595,8 +619,32 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [5]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [6]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [7]),
-        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+        ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
+        ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
+    );
+  }
+
+  /// Find, follow and rate other people on the platform.
+  static ShellDestination _explorePage() {
+    return ShellDestination(
+      label: 'Explore',
+      icon: Icons.travel_explore_outlined,
+      caption: 'Search people, follow them, read and leave ratings',
+      maxWidth: 1100,
+      builder: (context, shell) => const ExplorePage(),
+    );
+  }
+
+  /// What exports look like by default. Staff roles export most.
+  static ShellDestination _documentsPage() {
+    return ShellDestination(
+      label: 'Documents',
+      icon: Icons.description_outlined,
+      caption: 'How exported files look: type, paper, name, footer',
+      maxWidth: 900,
+      builder: (context, shell) => const DocumentSettingsPage(),
     );
   }
 

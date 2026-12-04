@@ -15,6 +15,7 @@ import 'package:garbigo_frontend/features/profile/providers/profile_view_provide
 import 'package:garbigo_frontend/features/profile/screens/widgets/full_viewers_dialog.dart';
 import 'package:garbigo_frontend/features/social/models/user_summary_dto.dart';
 import 'package:garbigo_frontend/features/social/providers/social_provider.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart' show confirmDialog;
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
 String _words(String raw) {
@@ -98,6 +99,28 @@ class _ProfileBodyState extends ConsumerState<ProfileBody> {
     }
   }
 
+  Future<void> _pickCover() async {
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 2000,
+      maxHeight: 1000,
+    );
+    if (image != null && mounted) {
+      await ref.read(profileProvider.notifier).updateCoverPhoto(image);
+    }
+  }
+
+  Future<void> _removeCover() async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Remove cover photo',
+      message: 'Your profile goes back to the plain cover.',
+      danger: true,
+    );
+    if (ok && mounted) await ref.read(profileProvider.notifier).removeCoverPhoto();
+  }
+
   Future<void> _save() async {
     final data = <String, dynamic>{
       'firstName': _first.text.trim(),
@@ -166,6 +189,8 @@ class _ProfileBodyState extends ConsumerState<ProfileBody> {
                     editing: _editing,
                     busy: saving,
                     onPicture: _pickPicture,
+                    onCover: _pickCover,
+                    onRemoveCover: _removeCover,
                     onEdit: () => setState(() => _editing = true),
                   ),
                   if (missing.isNotEmpty) ...[
@@ -250,6 +275,8 @@ class _Header extends StatelessWidget {
     required this.editing,
     required this.busy,
     required this.onPicture,
+    required this.onCover,
+    required this.onRemoveCover,
     required this.onEdit,
   });
 
@@ -257,6 +284,8 @@ class _Header extends StatelessWidget {
   final bool editing;
   final bool busy;
   final VoidCallback onPicture;
+  final VoidCallback onCover;
+  final VoidCallback onRemoveCover;
   final VoidCallback onEdit;
 
   @override
@@ -286,8 +315,40 @@ class _Header extends StatelessWidget {
                   right: 0,
                   top: 0,
                   height: coverHeight,
-                  child: CustomPaint(
-                    painter: _CoverPainter(base: p.hero, ink: p.onHero, accent: p.primary),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CustomPaint(
+                        painter: _CoverPainter(base: p.hero, ink: p.onHero, accent: p.primary),
+                      ),
+                      if (user.coverPhotoUrl.isNotEmpty)
+                        Image.network(
+                          user.coverPhotoUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      Positioned(
+                        right: 10,
+                        top: 10,
+                        child: Row(
+                          children: [
+                            _CoverButton(
+                              icon: Icons.photo_camera_outlined,
+                              label: user.coverPhotoUrl.isEmpty ? 'Add cover' : 'Change cover',
+                              onTap: busy ? null : onCover,
+                            ),
+                            if (user.coverPhotoUrl.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              _CoverButton(
+                                icon: Icons.delete_outline,
+                                label: 'Remove',
+                                onTap: busy ? null : onRemoveCover,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -406,6 +467,37 @@ class _Header extends StatelessWidget {
 }
 
 /// Flat shapes behind the picture: the theme's hero colour with a few soft rings and a row of tilted tiles.
+class _CoverButton extends StatelessWidget {
+  const _CoverButton({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: Colors.white),
+              const SizedBox(width: 5),
+              Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CoverPainter extends CustomPainter {
   _CoverPainter({required this.base, required this.ink, required this.accent});
 
@@ -787,6 +879,8 @@ class _Shortcuts extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final role = (ref.watch(userProvider).user?.role ?? '').toUpperCase();
+    final staff = const {'ADMIN', 'SUPPORT', 'OPERATIONS', 'FINANCE'}.contains(role);
     Widget action(IconData icon, String label, VoidCallback onTap, {Color? tone}) {
       final color = tone ?? p.textStrong;
       return OutlinedButton.icon(
@@ -811,7 +905,7 @@ class _Shortcuts extends ConsumerWidget {
             runSpacing: 10,
             children: [
               action(Icons.palette_outlined, 'Appearance', () => showThemePicker(context)),
-              action(Icons.account_balance_wallet_outlined, 'Wallet', () => context.push('/wallet')),
+              if (!staff) action(Icons.account_balance_wallet_outlined, 'Wallet', () => context.push('/wallet')),
               action(
                 Icons.logout,
                 'Sign out',

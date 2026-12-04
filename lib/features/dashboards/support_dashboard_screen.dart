@@ -19,6 +19,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
       roleLabel: 'Support',
       destinations: _workspace.pages,
       menus: _workspace.menus,
+      showWallet: false,
     );
   }
 }

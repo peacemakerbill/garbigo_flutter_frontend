@@ -50,6 +50,10 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.12.0
 
+  # Export engine: PDF documents. image is held below 4.11 because newer releases need a newer Dart than this app targets.
+  pdf: ^3.11.1
+  image: ">=4.5.4 <4.11.0"
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

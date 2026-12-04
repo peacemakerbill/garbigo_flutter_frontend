@@ -8,6 +8,7 @@ class UserModel {
   final String phoneNumber;
   final String homeAddress;
   final String profilePictureUrl;
+  final String coverPhotoUrl;
   final String role;
   final String wastePreferences;
   final String collectionSchedule;
@@ -25,6 +26,7 @@ class UserModel {
     required this.phoneNumber,
     required this.homeAddress,
     required this.profilePictureUrl,
+    this.coverPhotoUrl = '',
     required this.role,
     required this.wastePreferences,
     required this.collectionSchedule,
@@ -44,6 +46,7 @@ class UserModel {
       phoneNumber: json['phoneNumber'] ?? '',
       homeAddress: json['homeAddress'] ?? '',
       profilePictureUrl: json['profilePictureUrl'] ?? '',
+      coverPhotoUrl: json['coverPhotoUrl'] ?? '',
       role: json['role'] ?? 'CLIENT',
       wastePreferences: json['wastePreferences'] ?? '',
       collectionSchedule: json['collectionSchedule'] ?? '',
@@ -64,6 +67,7 @@ class UserModel {
       'phoneNumber': phoneNumber,
       'homeAddress': homeAddress,
       'profilePictureUrl': profilePictureUrl,
+      'coverPhotoUrl': coverPhotoUrl,
       'role': role,
       'wastePreferences': wastePreferences,
       'collectionSchedule': collectionSchedule,

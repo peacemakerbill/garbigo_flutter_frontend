@@ -19,6 +19,7 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
       roleLabel: 'Finance',
       destinations: _workspace.pages,
       menus: _workspace.menus,
+      showWallet: false,
     );
   }
 }

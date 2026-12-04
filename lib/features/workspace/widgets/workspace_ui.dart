@@ -123,6 +123,7 @@ class StatTile extends StatelessWidget {
     this.icon = Icons.insights_outlined,
     this.caption,
     this.tone,
+    this.onTap,
   });
 
   final String label;
@@ -131,12 +132,16 @@ class StatTile extends StatelessWidget {
   final String? caption;
   final Color? tone;
 
+  /// Makes the tile open something, such as the list behind the number.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final color = tone ?? p.primary;
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -198,18 +203,22 @@ class StatTile extends StatelessWidget {
   }
 }
 
-/// Lays children out in as many equal columns as fit.
+/// Lays children out in as many equal columns as fit. With [equalHeight] every card in a row is as tall as the tallest, so
+/// the rows line up. Use it for cards made of plain text and icons. A card that holds a chart or another widget that sizes
+/// itself from its space should keep the default.
 class AdaptiveGrid extends StatelessWidget {
   const AdaptiveGrid({
     super.key,
     required this.children,
     this.minTileWidth = 240,
     this.spacing = 12,
+    this.equalHeight = false,
   });
 
   final List<Widget> children;
   final double minTileWidth;
   final double spacing;
+  final bool equalHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -217,6 +226,28 @@ class AdaptiveGrid extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final columns = (width / minTileWidth).floor().clamp(1, 6);
+        if (equalHeight) {
+          final rows = <Widget>[];
+          for (var start = 0; start < children.length; start += columns) {
+            final end = start + columns > children.length ? children.length : start + columns;
+            final slice = children.sublist(start, end);
+            rows.add(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < columns; i++) ...[
+                      if (i > 0) SizedBox(width: spacing),
+                      Expanded(child: i < slice.length ? slice[i] : const SizedBox.shrink()),
+                    ],
+                  ],
+                ),
+              ),
+            );
+            if (end < children.length) rows.add(SizedBox(height: spacing));
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+        }
         final tileWidth = (width - spacing * (columns - 1)) / columns;
         return Wrap(
           spacing: spacing,

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/config/app_config.dart';
+import 'package:garbigo_frontend/core/network/action_toasts.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
 
 Dio _authorizedClient(Ref ref, String baseUrl) {
@@ -20,6 +21,7 @@ Dio _authorizedClient(Ref ref, String baseUrl) {
       handler.next(options);
     },
   ));
+  dio.interceptors.add(const ActionToasts());
 
   return dio;
 }

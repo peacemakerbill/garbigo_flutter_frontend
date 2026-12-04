@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
-/// A flat card: solid surface colour, a one pixel hairline, no blur and no glow.
-class Panel extends StatelessWidget {
+/// A flat card: solid surface colour, a one pixel hairline, no blur and no glow. A card that can be opened lifts a little
+/// and shows its accent edge when the pointer is over it, so it is clear it can be pressed.
+class Panel extends StatefulWidget {
   const Panel({
     super.key,
     required this.child,
@@ -21,25 +22,47 @@ class Panel extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<Panel> createState() => _PanelState();
+}
+
+class _PanelState extends State<Panel> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final shape = BorderRadius.circular(radius ?? p.radius);
-    final decorated = DecoratedBox(
+    final shape = BorderRadius.circular(widget.radius ?? p.radius);
+    final tappable = widget.onTap != null;
+    final lifted = tappable && _hover;
+    final decorated = AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOut,
       decoration: BoxDecoration(
-        color: color ?? p.surface,
+        color: widget.color ?? p.surface,
         borderRadius: shape,
-        border: Border.all(color: borderColor ?? p.outline, width: 1),
+        border: Border.all(
+          color: lifted ? tint(p.primary, 0.6) : (widget.borderColor ?? p.outline),
+          width: 1,
+        ),
+        boxShadow: lifted
+            ? const [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 6))]
+            : const <BoxShadow>[],
       ),
-      child: Padding(padding: padding, child: child),
+      child: Padding(padding: widget.padding, child: widget.child),
     );
-    if (onTap == null) return decorated;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: shape,
-      child: InkWell(
+    if (!tappable) return decorated;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Material(
+        color: Colors.transparent,
         borderRadius: shape,
-        onTap: onTap,
-        child: decorated,
+        child: InkWell(
+          borderRadius: shape,
+          onTap: widget.onTap,
+          child: decorated,
+        ),
       ),
     );
   }

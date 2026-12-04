@@ -5,6 +5,8 @@ import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/gateway_card.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/record_details.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -86,12 +88,14 @@ class FinanceSummaryPage extends StatelessWidget {
             if (summary != null)
               AdaptiveGrid(
                 minTileWidth: 230,
+                equalHeight: true,
                 children: [
                   StatTile(
                     label: 'Platform balance',
                     value: money(summary['totalPlatformBalance']),
                     caption: '${asInt(summary['activeWalletCount'])} active wallets',
                     icon: Icons.account_balance_outlined,
+                    onTap: () => openPageWithTitle(context, 'Wallets', const FinanceWalletsPage()),
                   ),
                   StatTile(
                     label: 'Deposits',
@@ -99,6 +103,7 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: '${asInt(summary['totalDepositCount'])} deposits',
                     icon: Icons.south_west,
                     tone: p.success,
+                    onTap: () => openPageWithTitle(context, 'Deposits', const FinanceDepositsPage()),
                   ),
                   StatTile(
                     label: 'Payouts',
@@ -106,6 +111,7 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: '${asInt(summary['totalDisbursementCount'])} payouts',
                     icon: Icons.north_east,
                     tone: p.secondary,
+                    onTap: () => openPageWithTitle(context, 'Payouts', const FinanceDisbursementsPage()),
                   ),
                   StatTile(
                     label: 'Transfers',
@@ -113,29 +119,37 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: '${asInt(summary['totalTransferCount'])} transfers',
                     icon: Icons.swap_horiz,
                     tone: p.tertiary,
+                    onTap: () => openPageWithTitle(context, 'Transfers', const FinanceTransfersPage()),
                   ),
                   StatTile(
                     label: 'Payments',
                     value: money(summary['totalPaymentVolume']),
                     caption: '${asInt(summary['totalPaymentCount'])} payments',
                     icon: Icons.receipt_long_outlined,
+                    onTap: () => openPageWithTitle(context, 'Payments', const FinancePaymentsPage()),
                   ),
                   StatTile(
                     label: 'Commission earned',
                     value: money(summary['totalCommissionRevenue']),
+                    caption: 'Platform fees',
                     icon: Icons.savings_outlined,
                     tone: p.success,
+                    onTap: () => openPageWithTitle(context, 'Ledger', const FinanceLedgerPage()),
                   ),
                   StatTile(
                     label: 'Frozen wallets',
                     value: '${asInt(summary['frozenWalletCount'])}',
+                    caption: 'Cannot move money',
                     icon: Icons.ac_unit,
                     tone: p.danger,
+                    onTap: () => openPageWithTitle(context, 'Wallets', const FinanceWalletsPage()),
                   ),
                   StatTile(
                     label: 'Total wallets',
                     value: '${asInt(summary['totalWalletCount'])}',
+                    caption: 'Users with a wallet',
                     icon: Icons.wallet_outlined,
+                    onTap: () => openPageWithTitle(context, 'Wallets', const FinanceWalletsPage()),
                   ),
                 ],
               ),
@@ -151,6 +165,7 @@ class FinanceSummaryPage extends StatelessWidget {
               SectionLabel("Today (${daily['date'] ?? _isoDate(DateTime.now())})"),
               AdaptiveGrid(
                 minTileWidth: 210,
+                equalHeight: true,
                 children: [
                   StatTile(
                     label: 'Deposited today',
@@ -158,6 +173,7 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: '${asInt(daily['depositCount'])} deposits',
                     icon: Icons.south_west,
                     tone: p.success,
+                    onTap: () => openPageWithTitle(context, 'Deposits', const FinanceDepositsPage()),
                   ),
                   StatTile(
                     label: 'Paid out today',
@@ -165,12 +181,15 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: '${asInt(daily['disbursementCount'])} payouts',
                     icon: Icons.north_east,
                     tone: p.secondary,
+                    onTap: () => openPageWithTitle(context, 'Payouts', const FinanceDisbursementsPage()),
                   ),
                   StatTile(
                     label: 'Commission today',
                     value: money(daily['totalCommissionRevenue']),
+                    caption: 'Platform fees',
                     icon: Icons.savings_outlined,
                     tone: p.success,
+                    onTap: () => openPageWithTitle(context, 'Ledger', const FinanceLedgerPage()),
                   ),
                 ],
               ),
@@ -184,6 +203,7 @@ class FinanceSummaryPage extends StatelessWidget {
                     for (final row in topList)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
+                        onTap: () => showWalletDetails(context, row),
                         leading: Icon(Icons.wallet_outlined, color: p.primary),
                         title: Text(
                           (row['accountNumber'] ?? row['userId'] ?? 'Wallet').toString(),
@@ -210,36 +230,15 @@ class FinanceSummaryPage extends StatelessWidget {
                 minTileWidth: 260,
                 children: [
                   for (final row in gateways)
-                    Panel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  (row['provider'] ?? '').toString(),
-                                  style: TextStyle(
-                                    color: p.textStrong,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if ((row['status'] ?? '').toString().isNotEmpty)
-                                StatusBadge(status: row['status'].toString()),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _balanceText(row['balances']),
-                            style: TextStyle(color: p.textStrong, height: 1.4),
-                          ),
-                          if (row['lastUpdated'] != null)
-                            Text(
-                              'Updated ${displayValue(row['lastUpdated'])}',
-                              style: TextStyle(color: p.textMuted, fontSize: 11.5),
-                            ),
-                        ],
+                    GatewayCard(
+                      kind: gatewayKindFor((row['provider'] ?? '').toString()),
+                      row: row,
+                      saved: true,
+                      onTap: () => showGatewayDetails(
+                        context,
+                        kind: gatewayKindFor((row['provider'] ?? '').toString()),
+                        row: row,
+                        saved: true,
                       ),
                     ),
                 ],
@@ -283,18 +282,24 @@ class FinanceSummaryPage extends StatelessWidget {
   }
 }
 
-String _balanceText(dynamic balances) {
-  if (balances is! List || balances.isEmpty) return 'No balance on record';
-  final lines = <String>[];
-  for (final entry in balances) {
-    if (entry is! Map) continue;
-    final amounts = entry['amounts'];
-    final amountText = amounts is Map
-        ? amounts.entries.map((e) => '${e.key} ${displayValue(e.value)}').join(', ')
-        : '';
-    lines.add('${entry['currency'] ?? ''}: $amountText');
-  }
-  return lines.isEmpty ? 'No balance on record' : lines.join('\n');
+/// Opens one wallet in full: balance, state, linked accounts and every other detail the service holds.
+Future<void> showWalletDetails(BuildContext context, Json row) {
+  final frozen = row['isFrozen'] == true || row['frozen'] == true;
+  final currency = (row['currency'] ?? 'KES').toString();
+  final account = (row['accountNumber'] ?? row['userId'] ?? 'Wallet').toString();
+  return showDetailsDialog(
+    context,
+    title: account,
+    subtitle: row['userId'] == null ? null : 'User ${row['userId']}',
+    icon: Icons.wallet_outlined,
+    badges: [
+      if (row.containsKey('isFrozen') || row.containsKey('frozen')) StatusBadge(status: frozen ? 'FROZEN' : 'ACTIVE'),
+    ],
+    highlights: [
+      if (row['balance'] != null) DetailLine('Balance', money(row['balance'], currency)),
+    ],
+    lines: detailLinesFor(row, skip: const {'balance', 'accountNumber'}),
+  );
 }
 
 // -------------------------------------------------------------------- lists

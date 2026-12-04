@@ -19,6 +19,7 @@ class _OperationsDashboardScreenState extends State<OperationsDashboardScreen> {
       roleLabel: 'Operations',
       destinations: _workspace.pages,
       menus: _workspace.menus,
+      showWallet: false,
     );
   }
 }

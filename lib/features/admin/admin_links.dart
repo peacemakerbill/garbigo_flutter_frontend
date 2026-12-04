@@ -3,7 +3,7 @@
 class AdminLinks {
   const AdminLinks._();
 
-  static const int commandCentre = 0;
+  static const int pulse = 0;
   static const int live = 1;
   static const int analytics = 2;
   static const int pickups = 3;
@@ -23,6 +23,8 @@ class AdminLinks {
   static const int messages = 17;
   static const int mapLookup = 18;
   static const int nameChecks = 19;
-  static const int profile = 20;
-  static const int appearance = 21;
+  static const int explore = 20;
+  static const int documents = 21;
+  static const int profile = 22;
+  static const int appearance = 23;
 }

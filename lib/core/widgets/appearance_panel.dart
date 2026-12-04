@@ -65,6 +65,13 @@ class AppearancePanel extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 28),
+        const _Heading('Text size', 'Make everything larger or smaller. It applies to the whole app straight away.'),
+        const SizedBox(height: 12),
+        _TextSizeControl(
+          scale: appearance.textScale,
+          onChanged: looks.setTextScale,
+        ),
+        const SizedBox(height: 28),
         const _Heading('Menu', 'Where the main menus sit.'),
         const SizedBox(height: 12),
         Wrap(
@@ -336,6 +343,85 @@ class _NavSketch extends StatelessWidget {
         NavStyle.bottom => bottom,
         NavStyle.auto => both,
       },
+    );
+  }
+}
+
+
+/// A slider with small and large steps and a line of sample text, so the size can be judged before settling on it.
+class _TextSizeControl extends StatelessWidget {
+  const _TextSizeControl({required this.scale, required this.onChanged});
+
+  final double scale;
+  final ValueChanged<double> onChanged;
+
+  static const List<(String, double)> _steps = [
+    ('Small', 0.9),
+    ('Normal', 1.0),
+    ('Large', 1.15),
+    ('Larger', 1.3),
+    ('Largest', 1.5),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final percent = (scale * 100).round();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(p.radius),
+        border: Border.all(color: p.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('A', style: TextStyle(color: p.textMuted, fontSize: 13, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Slider(
+                  value: scale.clamp(Appearance.minTextScale, Appearance.maxTextScale).toDouble(),
+                  min: Appearance.minTextScale,
+                  max: Appearance.maxTextScale,
+                  divisions: 16,
+                  label: '$percent%',
+                  onChanged: onChanged,
+                ),
+              ),
+              Text('A', style: TextStyle(color: p.textMuted, fontSize: 24, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 52,
+                child: Text(
+                  '$percent%',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final step in _steps)
+                ChoiceChip(
+                  label: Text(step.$1),
+                  selected: (scale - step.$2).abs() < 0.01,
+                  onSelected: (_) => onChanged(step.$2),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'A collector arrives between 9:00 and 11:00. Pickups are paid from your wallet once they are done.',
+            style: TextStyle(color: p.textMuted, height: 1.4),
+          ),
+        ],
+      ),
     );
   }
 }

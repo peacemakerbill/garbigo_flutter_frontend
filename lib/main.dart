@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/theme/appearance.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
 import 'package:garbigo_frontend/core/theme/theme_controller.dart';
+import 'package:garbigo_frontend/core/ui/app_scope.dart';
 import 'package:garbigo_frontend/core/widgets/animated_backdrop.dart';
 import 'package:garbigo_frontend/core/widgets/garbigo_splash.dart';
 import 'package:garbigo_frontend/routing/app_router.dart';
@@ -93,9 +94,11 @@ class _MyAppState extends ConsumerState<MyApp> {
       routerConfig: router,
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
-        return AnimatedBackdrop(
-          palette: palette,
-          child: child ?? const SizedBox.shrink(),
+        return AppScope(
+          child: AnimatedBackdrop(
+            palette: palette,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

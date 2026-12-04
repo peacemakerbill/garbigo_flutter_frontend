@@ -50,15 +50,24 @@ enum NavStyle {
 
 /// What the person picked for type and menu. The colour theme has its own controller.
 class Appearance {
-  const Appearance({this.fontId = 'theme', this.navStyle = NavStyle.auto});
+  const Appearance({this.fontId = 'theme', this.navStyle = NavStyle.auto, this.textScale = 1.0});
 
   final String fontId;
   final NavStyle navStyle;
 
+  /// How much larger or smaller all text is, from [minTextScale] to [maxTextScale]. 1 is the normal size.
+  final double textScale;
+
+  static const double minTextScale = 0.8;
+  static const double maxTextScale = 1.6;
+
   FontOption get font => FontOption.byId(fontId);
 
-  Appearance copyWith({String? fontId, NavStyle? navStyle}) =>
-      Appearance(fontId: fontId ?? this.fontId, navStyle: navStyle ?? this.navStyle);
+  Appearance copyWith({String? fontId, NavStyle? navStyle, double? textScale}) => Appearance(
+        fontId: fontId ?? this.fontId,
+        navStyle: navStyle ?? this.navStyle,
+        textScale: textScale ?? this.textScale,
+      );
 
   /// The palette with the chosen font laid over it.
   GarbigoPalette apply(GarbigoPalette palette) {
@@ -75,6 +84,7 @@ class AppearanceController extends StateNotifier<Appearance> {
 
   static const String _fontKey = 'garbigo.appearance.font';
   static const String _navKey = 'garbigo.appearance.nav';
+  static const String _scaleKey = 'garbigo.appearance.textScale';
 
   Future<void> _restore() async {
     try {
@@ -83,12 +93,21 @@ class AppearanceController extends StateNotifier<Appearance> {
       state = Appearance(
         fontId: FontOption.byId(prefs.getString(_fontKey)).id,
         navStyle: NavStyle.byName(prefs.getString(_navKey)),
+        textScale: _clampScale(prefs.getDouble(_scaleKey) ?? 1.0),
       );
     } catch (_) {}
   }
 
   Future<void> setFont(String id) async {
     state = state.copyWith(fontId: FontOption.byId(id).id);
+    await _save();
+  }
+
+  static double _clampScale(double value) =>
+      value.clamp(Appearance.minTextScale, Appearance.maxTextScale).toDouble();
+
+  Future<void> setTextScale(double value) async {
+    state = state.copyWith(textScale: _clampScale(double.parse(value.toStringAsFixed(2))));
     await _save();
   }
 
@@ -107,6 +126,7 @@ class AppearanceController extends StateNotifier<Appearance> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_fontKey, state.fontId);
       await prefs.setString(_navKey, state.navStyle.name);
+      await prefs.setDouble(_scaleKey, state.textScale);
     } catch (_) {}
   }
 }

@@ -19,6 +19,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       roleLabel: 'Administrator',
       destinations: _workspace.pages,
       menus: _workspace.menus,
+      showWallet: false,
     );
   }
 }

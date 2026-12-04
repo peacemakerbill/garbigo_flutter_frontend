@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:garbigo_frontend/core/export/export_dialog.dart';
+import 'package:garbigo_frontend/core/export/export_models.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
@@ -26,13 +30,13 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
   static const int _pageSize = 20;
 
   final TextEditingController _search = TextEditingController();
+  Timer? _searchTimer;
   final List<Json> _rows = [];
   Json? _stats;
   String? _status;
   String _scope = 'all';
   String? _error;
   bool _loading = true;
-  bool _exporting = false;
   bool _more = false;
   int _page = 0;
 
@@ -44,6 +48,7 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -64,7 +69,7 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
 
   Future<void> _loadPage() async {
     try {
-      final body = await getRaw(ref, rootDioProvider, '/collector-applications', query: {..._filters(), 'page': _page, 'size': _pageSize, 'sortBy': 'submittedAt', 'direction': 'asc'});
+      final body = await getRaw(ref, rootDioProvider, '/collector-applications', query: {..._filters(), 'page': _page, 'size': _pageSize, 'sortBy': 'submittedAt', 'direction': 'desc'});
       if (!mounted) return;
       final rows = extractItems(body);
       setState(() {
@@ -89,25 +94,27 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
         if (_scope == 'free') 'unassigned': true,
       };
 
-  Future<void> _export() async {
-    setState(() => _exporting = true);
-    try {
-      final bytes = await fetchBytes(ref, '/collector-applications/export?${Uri(queryParameters: _exportQuery()).query}');
-      final saved = await saveBytesAs('collector-applications.csv', bytes);
-      if (saved) Helpers.showToast('The list was saved.');
-    } catch (e) {
-      Helpers.showToast(failureMessage(e), isError: true);
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
-  Map<String, dynamic> _exportQuery() {
-    final f = _filters();
-    return {
-      for (final e in f.entries)
-        e.key: e.value is List ? (e.value as List).map((v) => v.toString()).toList() : e.value.toString(),
-    };
+  ExportTable _exportTable() {
+    return exportTableFromMaps(
+      title: 'Collector applications',
+      subtitle: _search.text.trim().isEmpty ? 'Newest first' : 'Search: ${_search.text.trim()}',
+      fileStem: 'collector-applications',
+      rows: _rows,
+      fields: [
+        ExportField('Applicant', (r) => text(r['applicantName'])),
+        ExportField('Reference', (r) => text(r['referenceNumber'])),
+        ExportField('Status', (r) => text(obj(r['status'])['code'])),
+        ExportField('City', (r) => text(r['city'])),
+        ExportField('Country', (r) => text(r['country'])),
+        ExportField('Vehicle', (r) => prettyEnum(text(r['vehicleType']))),
+        ExportField('Documents verified', (r) => asInt(r['documentsVerified']), numeric: true),
+        ExportField('Documents required', (r) => asInt(r['documentsRequired']), numeric: true),
+        ExportField('Complete percent', (r) => asInt(r['completionPercent']), numeric: true),
+        ExportField('With', (r) => text(r['assignedToName'])),
+        ExportField('Days waiting', (r) => r['daysWaiting'] is num ? asInt(r['daysWaiting']) : null, numeric: true),
+        ExportField('Submitted', (r) => text(r['submittedAt'])),
+      ],
+    );
   }
 
   Future<void> _open(Json row) async {
@@ -143,14 +150,10 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
               const Expanded(
                 child: PanelTitle(
                   title: 'Collector applications',
-                  subtitle: 'Oldest first, so nobody waits longest.',
+                  subtitle: 'Newest first. Search by name, email, reference or place.',
                 ),
               ),
-              IconButton(
-                tooltip: 'Save this list as a spreadsheet',
-                onPressed: _exporting || _rows.isEmpty ? null : _export,
-                icon: Icon(Icons.download_outlined, color: p.textStrong),
-              ),
+              ExportButton(compact: true, label: 'Export applications', tableBuilder: _exportTable),
               IconButton(
                 tooltip: 'Refresh',
                 onPressed: _loading ? null : _reload,
@@ -182,8 +185,14 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
                   controller: _search,
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _reload(),
+                  onChanged: (_) {
+                    _searchTimer?.cancel();
+                    _searchTimer = Timer(const Duration(milliseconds: 400), () {
+                      if (mounted) _reload();
+                    });
+                  },
                   decoration: InputDecoration(
-                    hintText: 'Search by name, email or reference',
+                    hintText: 'Search by name, email, reference or place',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.text.isEmpty
                         ? null

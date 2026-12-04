@@ -1,16 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:fluttertoast/fluttertoast.dart';
+import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:go_router/go_router.dart';
 
 class Helpers {
   static void showToast(String msg, {bool isError = false}) {
-    Fluttertoast.showToast(
-      msg: msg,
-      toastLength: Toast.LENGTH_SHORT,
-      gravity: ToastGravity.BOTTOM,
-      backgroundColor: isError ? Colors.red : Colors.green,
-      textColor: Colors.white,
-    );
+    if (isError) {
+      Toaster.error(msg);
+    } else {
+      Toaster.success(msg);
+    }
   }
 
   static void showLogoutDialog(BuildContext context, VoidCallback onConfirm) {

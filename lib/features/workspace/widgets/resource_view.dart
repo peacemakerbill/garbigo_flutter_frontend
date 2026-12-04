@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:garbigo_frontend/core/export/export_dialog.dart';
+import 'package:garbigo_frontend/core/export/export_models.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/record_details.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
 /// One labelled value shown on a record card. Empty values are skipped.
@@ -145,6 +150,8 @@ class ResourceListView extends ConsumerStatefulWidget {
     this.emptyTitle = 'Nothing here yet',
     this.emptyMessage,
     this.autoLoad = true,
+    this.searchable = true,
+    this.exportable = true,
   });
 
   final String title;
@@ -162,6 +169,12 @@ class ResourceListView extends ConsumerStatefulWidget {
   final String? emptyMessage;
   final bool autoLoad;
 
+  /// Shows a search box that looks through every value of every record as the person types.
+  final bool searchable;
+
+  /// Shows the export button.
+  final bool exportable;
+
   @override
   ConsumerState<ResourceListView> createState() => ResourceListViewState();
 }
@@ -175,6 +188,32 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
   bool _loading = false;
   bool _loadingMore = false;
   String? _error;
+
+  final TextEditingController _search = TextEditingController();
+  final Map<String, Timer> _filterTimers = {};
+  Timer? _searchTimer;
+  String _query = '';
+  bool _newestFirst = true;
+  bool _loadingAll = false;
+  final Map<Json, String> _haystacks = {};
+
+  /// Fields that say when a record happened, best first. The first one a row has is used to put newest records on top.
+  static const List<String> _timeKeys = [
+    'createdAt',
+    'created_at',
+    'requestedAt',
+    'submittedAt',
+    'timestamp',
+    'occurredAt',
+    'scheduledAt',
+    'date',
+    'updatedAt',
+    'lastUpdated',
+    'time',
+  ];
+
+  /// Most records pulled in from the server while searching.
+  static const int _searchCap = 2000;
 
   @override
   void initState() {
@@ -193,10 +232,131 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
+    for (final timer in _filterTimers.values) {
+      timer.cancel();
+    }
+    _search.dispose();
     for (final controller in _filterControllers.values) {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  String _haystack(Json row) {
+    return _haystacks.putIfAbsent(row, () {
+      final buffer = StringBuffer();
+      void walk(dynamic value, int depth) {
+        if (value == null || depth > 3) return;
+        if (value is Map) {
+          for (final entry in value.entries) {
+            buffer
+              ..write(entry.key)
+              ..write(' ');
+            walk(entry.value, depth + 1);
+          }
+        } else if (value is Iterable) {
+          for (final item in value) {
+            walk(item, depth + 1);
+          }
+        } else {
+          buffer
+            ..write(value)
+            ..write(' ');
+        }
+      }
+
+      walk(row, 0);
+      buffer
+        ..write(widget.record.title(row))
+        ..write(' ')
+        ..write(widget.record.subtitle?.call(row) ?? '');
+      for (final field in widget.record.fields) {
+        buffer
+          ..write(' ')
+          ..write(field.read(row));
+      }
+      return buffer.toString().toLowerCase();
+    });
+  }
+
+  num? _timeOf(Json row) {
+    for (final key in _timeKeys) {
+      final value = row[key];
+      if (value == null) continue;
+      if (value is num) return value;
+      final parsed = DateTime.tryParse(value.toString());
+      if (parsed != null) return parsed.millisecondsSinceEpoch;
+      if (value is List && value.length >= 3 && value.every((e) => e is num)) {
+        final parts = value.cast<num>();
+        return DateTime(
+          parts[0].toInt(),
+          parts[1].toInt(),
+          parts[2].toInt(),
+          parts.length > 3 ? parts[3].toInt() : 0,
+          parts.length > 4 ? parts[4].toInt() : 0,
+          parts.length > 5 ? parts[5].toInt() : 0,
+        ).millisecondsSinceEpoch;
+      }
+    }
+    return null;
+  }
+
+  /// The records on screen: searched, then ordered newest first (or oldest first when the person flips the order).
+  List<Json> get _visible {
+    var rows = List<Json>.of(_rows);
+    final needles = _query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList(growable: false);
+    if (needles.isNotEmpty) {
+      rows = rows.where((row) {
+        final text = _haystack(row);
+        return needles.every(text.contains);
+      }).toList();
+    }
+    final stamped = rows.where((row) => _timeOf(row) != null).length;
+    if (stamped > 0 && stamped >= rows.length / 2) {
+      final decorated = [
+        for (var i = 0; i < rows.length; i++) (rows[i], _timeOf(rows[i]), i),
+      ];
+      decorated.sort((a, b) {
+        final ta = a.$2;
+        final tb = b.$2;
+        if (ta == null && tb == null) return a.$3.compareTo(b.$3);
+        if (ta == null) return 1;
+        if (tb == null) return -1;
+        final c = _newestFirst ? tb.compareTo(ta) : ta.compareTo(tb);
+        return c != 0 ? c : a.$3.compareTo(b.$3);
+      });
+      rows = [for (final d in decorated) d.$1];
+    } else if (!_newestFirst) {
+      rows = rows.reversed.toList();
+    }
+    return rows;
+  }
+
+  void _onSearchChanged(String value) {
+    _searchTimer?.cancel();
+    _searchTimer = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted) return;
+      setState(() => _query = value.trim());
+      if (_query.isNotEmpty) _loadRest();
+    });
+  }
+
+  /// While someone is searching, pull in the rest of the pages so the search covers every record, up to a cap.
+  Future<void> _loadRest() async {
+    if (_loadingAll) return;
+    _loadingAll = true;
+    try {
+      while (mounted && _query.isNotEmpty && _more && _rows.length < _searchCap) {
+        await _loadMore(quiet: true);
+      }
+    } finally {
+      _loadingAll = false;
+    }
   }
 
   Future<void> reload() async {
@@ -210,6 +370,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
       final items = extractItems(body);
       if (!mounted) return;
       setState(() {
+        _haystacks.clear();
         _rows
           ..clear()
           ..addAll(items);
@@ -218,6 +379,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
             hasMorePages(body, 0, widget.pageSize, items.length);
         _loading = false;
       });
+      if (_query.isNotEmpty) unawaited(_loadRest());
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -227,8 +389,12 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     }
   }
 
-  Future<void> _loadMore() async {
-    if (_loadingMore || !_more) return;
+  Future<void> _loadMore({bool quiet = false}) async {
+    if (_loadingMore) {
+      if (quiet) await Future<void>.delayed(const Duration(milliseconds: 120));
+      return;
+    }
+    if (!_more) return;
     setState(() => _loadingMore = true);
     try {
       final next = _page + 1;
@@ -243,8 +409,11 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loadingMore = false);
-      Helpers.showToast(failureMessage(e), isError: true);
+      setState(() {
+        _loadingMore = false;
+        if (quiet) _more = false;
+      });
+      if (!quiet) Helpers.showToast(failureMessage(e), isError: true);
     }
   }
 
@@ -260,9 +429,180 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     return sendRequest(ref.read(widget.client), 'GET', widget.path, query: query);
   }
 
+  ExportTable _exportTable(List<Json> rows) {
+    final spec = widget.record;
+    final fields = <ExportField>[
+      ExportField('Record', (row) => spec.title(row)),
+      if (spec.subtitle != null) ExportField('Details', (row) => spec.subtitle!(row)),
+      for (final key in spec.badgeKeys) ExportField(humanKey(key), (row) => row[key]),
+      for (final field in spec.fields) ExportField(field.label, (row) => field.read(row)),
+    ];
+    final used = fields.map((f) => f.label).toSet();
+    for (final key in _timeKeys) {
+      if (rows.any((row) => row[key] != null) && !used.contains(humanKey(key))) {
+        fields.add(ExportField(humanKey(key), (row) => displayValue(row[key])));
+        break;
+      }
+    }
+    return exportTableFromMaps(
+      title: widget.title,
+      subtitle: _query.isEmpty ? widget.subtitle : 'Search: $_query',
+      rows: rows,
+      fields: fields,
+      fileStem: widget.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-'),
+    );
+  }
+
+  Future<void> _openDetails(Json row) async {
+    final spec = widget.record;
+    final visibleActions = widget.actions
+        .where((a) => a.visible == null || a.visible!(row))
+        .toList(growable: false);
+    final highlights = <DetailLine>[];
+    final lines = <DetailLine>[];
+    final seen = <String>{};
+    for (final field in spec.fields) {
+      final value = field.read(row).trim();
+      if (value.isEmpty) continue;
+      seen.add(value);
+      if (highlights.length < 3 && value.length <= 18) {
+        highlights.add(DetailLine(field.label, value));
+      } else {
+        lines.add(DetailLine(field.label, value));
+      }
+    }
+    for (final line in detailLinesFor(row)) {
+      if (seen.contains(line.value)) continue;
+      seen.add(line.value);
+      lines.add(line);
+    }
+    final context = this.context;
+    final chosen = ValueNotifier<RowAction?>(null);
+    await showDetailsDialog(
+      context,
+      title: spec.title(row),
+      subtitle: spec.subtitle?.call(row),
+      icon: spec.icon,
+      badges: [
+        for (final key in spec.badgeKeys)
+          if ((row[key] ?? '').toString().isNotEmpty) StatusBadge(status: row[key].toString()),
+      ],
+      highlights: highlights,
+      lines: lines,
+      actions: [
+        for (final action in visibleActions)
+          OutlinedButton.icon(
+            onPressed: () {
+              chosen.value = action;
+              Navigator.of(context, rootNavigator: true).pop();
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: action.danger ? context.palette.danger : context.palette.primary,
+            ),
+            icon: Icon(action.icon, size: 18),
+            label: Text(action.label),
+          ),
+        if (spec.onOpen != null)
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              spec.onOpen!(this.context, row);
+            },
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: const Text('Open'),
+          ),
+      ],
+    );
+    final action = chosen.value;
+    chosen.dispose();
+    if (action != null && mounted) await _runAction(action, row);
+  }
+
+  Widget _toolbar(BuildContext context, int shown) {
+    final p = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (widget.searchable)
+              Expanded(
+                child: TextField(
+                  controller: _search,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search anything in this list',
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              _search.clear();
+                              _searchTimer?.cancel();
+                              setState(() => _query = '');
+                            },
+                          ),
+                  ),
+                ),
+              )
+            else
+              const Spacer(),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: _newestFirst ? 'Newest first. Tap for oldest first' : 'Oldest first. Tap for newest first',
+              onPressed: () => setState(() => _newestFirst = !_newestFirst),
+              icon: Icon(
+                _newestFirst ? Icons.south : Icons.north,
+                color: p.textStrong,
+                size: 20,
+              ),
+            ),
+            if (widget.exportable)
+              ExportButton(
+                compact: true,
+                tableBuilder: () => _exportTable(_visible),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            children: [
+              Text(
+                _query.isEmpty
+                    ? '$shown ${shown == 1 ? 'record' : 'records'}${_more ? ' loaded' : ''}'
+                    : '$shown found for "$_query"${_more ? ', still searching' : ''}',
+                style: TextStyle(color: p.textMuted, fontSize: 12),
+              ),
+              if (_loadingAll || _loadingMore)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: p.primary),
+                  ),
+                ),
+              const Spacer(),
+              Text(
+                _newestFirst ? 'Newest first' : 'Oldest first',
+                style: TextStyle(color: p.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final rows = _visible;
     return RefreshIndicator(
       color: p.primary,
       onRefresh: reload,
@@ -288,6 +628,10 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
             const SizedBox(height: 10),
             _buildFilters(context),
           ],
+          if (widget.searchable || widget.exportable) ...[
+            const SizedBox(height: 12),
+            _toolbar(context, rows.length),
+          ],
           const SizedBox(height: 12),
           if (_loading && _rows.isEmpty)
             const LoadingPane()
@@ -295,17 +639,24 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
             ErrorPane(message: _error!, onRetry: reload)
           else if (_rows.isEmpty)
             EmptyPane(title: widget.emptyTitle, message: widget.emptyMessage)
+          else if (rows.isEmpty && !_more)
+            EmptyPane(
+              title: 'No match',
+              message: 'Nothing in this list matches "$_query".',
+            )
           else ...[
-            for (var i = 0; i < _rows.length; i++)
+            for (var i = 0; i < rows.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Reveal(
                   delay: Duration(milliseconds: (i % 8) * 40),
                   child: _RecordCard(
-                    row: _rows[i],
+                    key: ObjectKey(rows[i]),
+                    row: rows[i],
                     spec: widget.record,
                     actions: widget.actions,
                     onAction: _runAction,
+                    onDetails: _openDetails,
                   ),
                 ),
               ),
@@ -367,7 +718,16 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
                           )
                         : TextInputType.text,
                     decoration: InputDecoration(labelText: filter.label),
+                    onChanged: (value) {
+                      _filterTimers[filter.name]?.cancel();
+                      _filterTimers[filter.name] = Timer(const Duration(milliseconds: 500), () {
+                        if (!mounted) return;
+                        _filterValues[filter.name] = value;
+                        reload();
+                      });
+                    },
                     onSubmitted: (value) {
+                      _filterTimers[filter.name]?.cancel();
                       _filterValues[filter.name] = value;
                       reload();
                     },
@@ -451,16 +811,19 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
 
 class _RecordCard extends StatelessWidget {
   const _RecordCard({
+    super.key,
     required this.row,
     required this.spec,
     required this.actions,
     required this.onAction,
+    required this.onDetails,
   });
 
   final Json row;
   final RecordSpec spec;
   final List<RowAction> actions;
   final Future<void> Function(RowAction action, Json row) onAction;
+  final Future<void> Function(Json row) onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -477,7 +840,7 @@ class _RecordCard extends StatelessWidget {
 
     return Panel(
       padding: const EdgeInsets.all(16),
-      onTap: spec.onOpen == null ? null : () => spec.onOpen!(context, row),
+      onTap: () => onDetails(row),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -527,6 +890,11 @@ class _RecordCard extends StatelessWidget {
                     if ((row[key] ?? '').toString().isNotEmpty)
                       StatusBadge(status: row[key].toString()),
                 ],
+              ),
+              const SizedBox(width: 2),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Icon(Icons.chevron_right, color: p.textMuted, size: 20),
               ),
             ],
           ),

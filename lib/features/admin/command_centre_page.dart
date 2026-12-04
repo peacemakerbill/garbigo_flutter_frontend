@@ -22,7 +22,7 @@ class CommandCentrePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AsyncPage(
-      title: 'Command centre',
+      title: 'Pulse',
       subtitle: 'The last $_days days, compared with the $_days before.',
       load: (ref) async {
         final results = await Future.wait<Json?>([
@@ -108,7 +108,7 @@ class CommandCentrePage extends StatelessWidget {
           hint: text(item['hint']),
           count: count,
           severity: text(item['severity']),
-          onTap: () => shell.goTo(targets[text(item['key'])] ?? AdminLinks.commandCentre),
+          onTap: () => shell.goTo(targets[text(item['key'])] ?? AdminLinks.pulse),
         ));
       }
     }

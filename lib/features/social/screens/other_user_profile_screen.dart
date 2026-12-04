@@ -72,7 +72,13 @@ class _OtherUserProfileScreenState
         foregroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard/client'),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
         ),
         actions: const [BrandBadge.appBar(inverse: true)],
       ),
@@ -86,25 +92,54 @@ class _OtherUserProfileScreenState
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
                 children: [
-                  // Profile Picture
-                  Card(
-                    elevation: 6,
-                    shape: const CircleBorder(),
-                    child: Container(
-                      width: 190,
-                      height: 190,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.green.withValues(alpha: 0.25),
-                            blurRadius: 25,
-                            spreadRadius: 3,
+                  // Cover photo with the profile picture across its lower edge
+                  SizedBox(
+                    height: 150 + 95,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.topCenter,
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: 150,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: (socialState.profileCoverUrl ?? '').isNotEmpty
+                                ? Image.network(
+                                    socialState.profileCoverUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => _plainCover(),
+                                  )
+                                : _plainCover(),
                           ),
-                        ],
-                      ),
-                      child: _buildAvatar(socialState),
+                        ),
+                        Positioned(
+                          top: 150 - 95.0,
+                          child: Card(
+                            elevation: 6,
+                            shape: const CircleBorder(),
+                            child: Container(
+                              width: 190,
+                              height: 190,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
+                                border: Border.all(color: Colors.white, width: 4),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.green.withValues(alpha: 0.25),
+                                    blurRadius: 25,
+                                    spreadRadius: 3,
+                                  ),
+                                ],
+                              ),
+                              child: _buildAvatar(socialState),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -150,6 +185,18 @@ class _OtherUserProfileScreenState
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _plainCover() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF0F5132), Color(0xFF198754)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
       ),
     );

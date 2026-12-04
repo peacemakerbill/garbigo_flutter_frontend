@@ -43,6 +43,22 @@ class RouterNotifier extends ChangeNotifier {
       return isAuthPath ? null : '/signin';
     }
 
+    // Staff accounts hold no wallet, so nothing credited to one can be cashed out. The wallet screen is for clients and
+    // collectors only.
+    const staffRoles = {'ADMIN', 'SUPPORT', 'OPERATIONS', 'FINANCE'};
+    if (staffRoles.contains(userRole) && (matchedLocation == '/wallet' || matchedLocation.startsWith('/wallet/'))) {
+      switch (userRole) {
+        case 'SUPPORT':
+          return '/dashboard/support';
+        case 'OPERATIONS':
+          return '/dashboard/operations';
+        case 'FINANCE':
+          return '/dashboard/finance';
+        default:
+          return '/admin/dashboard';
+      }
+    }
+
     // Role-based dashboard protection
     final Map<String, List<String>> roleAllowedRoutes = {
       'ADMIN': ['/admin/dashboard', '/profile'],

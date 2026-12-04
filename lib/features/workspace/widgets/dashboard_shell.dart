@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
 import 'package:garbigo_frontend/features/auth/models/user_model.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/global_search.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/hub_tabs.dart';
 
 /// Lets a page ask the shell to open another section.
@@ -130,6 +132,15 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
     if (menu >= 0) _openMenu(menu);
   }
 
+  void _search() {
+    showGlobalSearch(
+      context,
+      destinations: widget.destinations,
+      menus: widget.menus,
+      onGo: _select,
+    );
+  }
+
   void _logout() {
     Helpers.showLogoutDialog(
       context,
@@ -172,6 +183,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
           compact: width < 640,
           showWallet: widget.showWallet,
           onAccount: _openAccount,
+          onSearch: _search,
         ),
         if (!_more && tabs.length > 1)
           HubTabs(
@@ -224,6 +236,31 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             ? menuIndex
             : (hasMore ? bottomMenus : 0);
 
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): _search,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _search,
+      },
+      child: Focus(
+        autofocus: true,
+        child: _frame(context, p, side, extended, content, menus, user, bottomMenus, hasMore, bottomSelected),
+      ),
+    );
+  }
+
+  Widget _frame(
+    BuildContext context,
+    GarbigoPalette p,
+    bool side,
+    bool extended,
+    Widget content,
+    List<ShellMenu> menus,
+    UserModel? user,
+    int bottomMenus,
+    bool hasMore,
+    int bottomSelected,
+  ) {
+    final menuIndex = _menuOf(_index);
     return Scaffold(
       body: SafeArea(
         bottom: side,
@@ -296,6 +333,7 @@ class _TopBar extends StatelessWidget {
     required this.compact,
     required this.showWallet,
     required this.onAccount,
+    required this.onSearch,
   });
 
   final String title;
@@ -304,6 +342,7 @@ class _TopBar extends StatelessWidget {
   final bool compact;
   final bool showWallet;
   final VoidCallback onAccount;
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +377,11 @@ class _TopBar extends StatelessWidget {
                   ),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: 'Search everything (Ctrl+K)',
+            onPressed: onSearch,
+            icon: Icon(Icons.search, color: p.textStrong),
           ),
           if (showWallet)
             IconButton(

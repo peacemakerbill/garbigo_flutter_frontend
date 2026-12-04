@@ -25,6 +25,7 @@ class SocialState {
 
   final String? profileDisplayName;
   final String? profileAvatarUrl;
+  final String? profileCoverUrl;
   final String? profileEmail;
   final CurrentLocationDto? currentLocation;
 
@@ -40,6 +41,7 @@ class SocialState {
     this.followingList = const [],
     this.profileDisplayName,
     this.profileAvatarUrl,
+    this.profileCoverUrl,
     this.profileEmail,
     this.currentLocation,
   });
@@ -56,6 +58,7 @@ class SocialState {
     List<UserSummaryDto>? followingList,
     String? profileDisplayName,
     String? profileAvatarUrl,
+    String? profileCoverUrl,
     String? profileEmail,
     CurrentLocationDto? currentLocation,
   }) {
@@ -71,6 +74,7 @@ class SocialState {
       followingList: followingList ?? this.followingList,
       profileDisplayName: profileDisplayName ?? this.profileDisplayName,
       profileAvatarUrl: profileAvatarUrl ?? this.profileAvatarUrl,
+      profileCoverUrl: profileCoverUrl ?? this.profileCoverUrl,
       profileEmail: profileEmail ?? this.profileEmail,
       currentLocation: currentLocation ?? this.currentLocation,
     );
@@ -116,6 +120,7 @@ class SocialNotifier extends StateNotifier<SocialState> {
             ? summary.fullName
             : '${summary.firstName ?? ''} ${summary.lastName ?? ''}'.trim(),
         profileAvatarUrl: summary.profilePictureUrl,
+        profileCoverUrl: summary.coverPhotoUrl,
         profileEmail: summary.email,
         currentLocation: summary.currentLocation,
       );

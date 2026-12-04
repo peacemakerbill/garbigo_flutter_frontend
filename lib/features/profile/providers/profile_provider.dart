@@ -82,6 +82,69 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
     }
   }
 
+  /// Upload a cover photo, the wide picture across the top of the profile.
+  Future<void> updateCoverPhoto(XFile imageFile) async {
+    state = state.copyWith(isLoading: true, error: null, successMessage: null);
+    try {
+      final dio = Dio(BaseOptions(baseUrl: AppConfig.baseUrl));
+      final token = ref.read(authProvider).token;
+      if (token == null) throw Exception('Not authenticated');
+
+      final MultipartFile file;
+      if (kIsWeb) {
+        final bytes = await imageFile.readAsBytes();
+        file = MultipartFile.fromBytes(bytes, filename: imageFile.name);
+      } else {
+        file = await MultipartFile.fromFile(imageFile.path, filename: imageFile.name);
+      }
+      final formData = FormData()..files.add(MapEntry('coverPhoto', file));
+
+      await dio.put(
+        '/users/profile/cover-photo',
+        data: formData,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      await ref.read(userProvider.notifier).fetchCurrentUser();
+      state = state.copyWith(isLoading: false, successMessage: 'Cover photo updated');
+      Helpers.showToast('Cover photo updated');
+    } catch (e) {
+      final msg = _problem(e, 'Could not update the cover photo');
+      state = state.copyWith(isLoading: false, error: msg);
+      Helpers.showToast(msg, isError: true);
+    }
+  }
+
+  /// Take the cover photo off again and go back to the plain cover.
+  Future<void> removeCoverPhoto() async {
+    state = state.copyWith(isLoading: true, error: null, successMessage: null);
+    try {
+      final dio = Dio(BaseOptions(baseUrl: AppConfig.baseUrl));
+      final token = ref.read(authProvider).token;
+      if (token == null) throw Exception('Not authenticated');
+      await dio.delete(
+        '/users/profile/cover-photo',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      await ref.read(userProvider.notifier).fetchCurrentUser();
+      state = state.copyWith(isLoading: false, successMessage: 'Cover photo removed');
+      Helpers.showToast('Cover photo removed');
+    } catch (e) {
+      final msg = _problem(e, 'Could not remove the cover photo');
+      state = state.copyWith(isLoading: false, error: msg);
+      Helpers.showToast(msg, isError: true);
+    }
+  }
+
+  String _problem(Object e, String fallback) {
+    if (e is DioException) {
+      return e.response?.data?['message']?.toString() ??
+          e.response?.data?['error']?.toString() ??
+          e.message ??
+          fallback;
+    }
+    return fallback;
+  }
+
   /// Update only text fields (used by Save Changes button)
   Future<void> updateProfileData(Map<String, dynamic> data) async {
     state = state.copyWith(isLoading: true, error: null, successMessage: null);
