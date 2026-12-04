@@ -33,8 +33,8 @@ class SecurityCentrePage extends StatelessWidget {
       subtitle: 'Sign-ins, risk and accounts across the platform.',
       load: (ref) async {
         final results = await Future.wait<Json?>([
-          getJson(ref, usersDioProvider, '/security/admin/summary'),
-          getJson(ref, usersDioProvider, '/users/admin/overview'),
+          getJson(ref, rootDioProvider, '/security/admin/summary'),
+          getJson(ref, rootDioProvider, '/users/admin/overview'),
         ]);
         return <String, dynamic>{'security': results[0], 'users': results[1]};
       },

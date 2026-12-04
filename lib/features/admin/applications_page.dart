@@ -6,30 +6,13 @@ import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/admin/admin_data.dart';
 import 'package:garbigo_frontend/features/admin/admin_widgets.dart';
+import 'package:garbigo_frontend/features/applications/application_kit.dart';
+import 'package:garbigo_frontend/features/applications/file_save.dart';
+import 'package:garbigo_frontend/features/applications/staff_review_widgets.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
 const List<String> _waitingStatuses = ['SUBMITTED', 'PROCESSING', 'MORE_INFO_NEEDED', 'VERIFIED'];
-
-Color _applicationTone(BuildContext context, String status) {
-  final p = context.palette;
-  switch (status) {
-    case 'SUBMITTED':
-      return p.warning;
-    case 'PROCESSING':
-      return p.secondary;
-    case 'MORE_INFO_NEEDED':
-      return p.tertiary;
-    case 'VERIFIED':
-      return p.primary;
-    case 'ACCEPTED':
-      return p.success;
-    case 'REJECTED':
-      return p.danger;
-    default:
-      return p.textMuted;
-  }
-}
 
 /// The queue of people who want to become collectors: pick one up, check the documents, ask for changes or approve.
 class ApplicationsPage extends ConsumerStatefulWidget {
@@ -46,8 +29,10 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
   final List<Json> _rows = [];
   Json? _stats;
   String? _status;
+  String _scope = 'all';
   String? _error;
   bool _loading = true;
+  bool _exporting = false;
   bool _more = false;
   int _page = 0;
 
@@ -71,7 +56,7 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
       _rows.clear();
       _page = 0;
     });
-    final stats = await getJson(ref, usersDioProvider, '/collector-applications/stats');
+    final stats = await getJson(ref, rootDioProvider, '/collector-applications/stats');
     if (!mounted) return;
     _stats = stats;
     await _loadPage();
@@ -79,14 +64,7 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
 
   Future<void> _loadPage() async {
     try {
-      final body = await getRaw(ref, usersDioProvider, '/collector-applications', query: {
-        'status': _status == null ? _waitingStatuses : [_status!],
-        'q': _search.text.trim(),
-        'page': _page,
-        'size': _pageSize,
-        'sortBy': 'submittedAt',
-        'direction': 'asc',
-      });
+      final body = await getRaw(ref, rootDioProvider, '/collector-applications', query: {..._filters(), 'page': _page, 'size': _pageSize, 'sortBy': 'submittedAt', 'direction': 'asc'});
       if (!mounted) return;
       final rows = extractItems(body);
       setState(() {
@@ -102,6 +80,34 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
         _loading = false;
       });
     }
+  }
+
+  Map<String, dynamic> _filters() => {
+        'status': _status == null ? _waitingStatuses : [_status!],
+        if (_search.text.trim().isNotEmpty) 'q': _search.text.trim(),
+        if (_scope == 'mine') 'assignedTo': 'me',
+        if (_scope == 'free') 'unassigned': true,
+      };
+
+  Future<void> _export() async {
+    setState(() => _exporting = true);
+    try {
+      final bytes = await fetchBytes(ref, '/collector-applications/export?${Uri(queryParameters: _exportQuery()).query}');
+      final saved = await saveBytesAs('collector-applications.csv', bytes);
+      if (saved) Helpers.showToast('The list was saved.');
+    } catch (e) {
+      Helpers.showToast(failureMessage(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Map<String, dynamic> _exportQuery() {
+    final f = _filters();
+    return {
+      for (final e in f.entries)
+        e.key: e.value is List ? (e.value as List).map((v) => v.toString()).toList() : e.value.toString(),
+    };
   }
 
   Future<void> _open(Json row) async {
@@ -139,6 +145,11 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
                   title: 'Collector applications',
                   subtitle: 'Oldest first, so nobody waits longest.',
                 ),
+              ),
+              IconButton(
+                tooltip: 'Save this list as a spreadsheet',
+                onPressed: _exporting || _rows.isEmpty ? null : _export,
+                icon: Icon(Icons.download_outlined, color: p.textStrong),
               ),
               IconButton(
                 tooltip: 'Refresh',
@@ -190,6 +201,18 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
             ],
           ),
           const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in const [('all', 'Everyone'), ('mine', 'Mine'), ('free', 'Not picked up')])
+                _chip(context, s.$2, _scope == s.$1, () {
+                  _scope = s.$1;
+                  _reload();
+                }),
+            ],
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -257,7 +280,7 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
     final p = context.palette;
     final status = obj(row['status']);
     final code = text(status['code']);
-    final tone = _applicationTone(context, code);
+    final tone = applicationTone(context, code);
     final waiting = row['daysWaiting'];
     final place = [text(row['city']), text(row['country'])].where((s) => s.isNotEmpty).join(', ');
     return Padding(
@@ -283,6 +306,10 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
                       ),
                       const SizedBox(width: 8),
                       Pill(text(status['label']).isEmpty ? prettyEnum(code) : text(status['label']), color: tone),
+                      if (text(row['identityState']).isNotEmpty && text(row['identityState']) != 'NOT_CHECKED') ...[
+                        const SizedBox(width: 6),
+                        Pill(identityShortLabel(text(row['identityState'])), color: identityTone(context, text(row['identityState']))),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -356,7 +383,7 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
 
   Future<void> _load() async {
     try {
-      final body = await getRaw(ref, usersDioProvider, _base);
+      final body = await getRaw(ref, rootDioProvider, _base);
       if (!mounted) return;
       setState(() {
         _d = asJson(body);
@@ -372,7 +399,7 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
   Future<void> _act(String method, String path, {dynamic body, String? done}) async {
     setState(() => _busy = true);
     try {
-      final reply = await sendRequest(ref.read(usersDioProvider), method, path, body: body);
+      final reply = await sendRequest(ref.read(rootDioProvider), method, path, body: body);
       if (!mounted) return;
       setState(() {
         _d = asJson(reply);
@@ -415,16 +442,17 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
     );
   }
 
-  Future<void> _changeStatus(String code) async {
-    final needsCorrections = code == 'MORE_INFO_NEEDED' || code == 'REJECTED';
-    final note = await _askNote(
-      'Move to ${prettyEnum(code)}',
-      hint: needsCorrections ? 'What does the applicant need to know or fix? They will see this.' : 'A note for the applicant (optional)',
-      required: needsCorrections,
-    );
-    if (note == null) return;
-    await _act('PATCH', '$_base/status',
-        body: {'status': code, if (note.isNotEmpty) 'note': note}, done: 'Status updated.');
+  Future<void> _changeStatus(String code, String label) async {
+    final body = await askDecision(context, code: code, label: label);
+    if (body == null) return;
+    await _act('PATCH', '$_base/status', body: body, done: 'Status updated.');
+  }
+
+  Future<void> _assign() async {
+    final current = text(_d?['assignedToId']);
+    final chosen = await askReviewer(context, ref, current: current);
+    if (chosen == null) return;
+    await _act('PUT', '$_base/assign', body: {if (chosen.isNotEmpty) 'reviewerId': chosen}, done: chosen.isEmpty ? 'Taken off its reviewer.' : 'Assigned.');
   }
 
   Future<void> _reviewDocument(Json doc, String status) async {
@@ -511,13 +539,16 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
     final notes = objs(d['internalNotes']);
     final details = obj(d['details']);
     final assigned = text(d['assignedToName']);
+    final canDecide = d['canDecide'] == true;
+    final flags = (d['flags'] is List) ? (d['flags'] as List).map(text).where((f) => f.isNotEmpty).toList() : <String>[];
+    final corrections = (d['corrections'] is List) ? (d['corrections'] as List).map(text).toList() : <String>[];
     return [
       Wrap(
         spacing: 10,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Pill(text(status['label']).isEmpty ? prettyEnum(code) : text(status['label']), color: _applicationTone(context, code)),
+          Pill(text(status['label']).isEmpty ? prettyEnum(code) : text(status['label']), color: applicationTone(context, code)),
           Text(text(d['referenceNumber']), style: TextStyle(color: p.textMuted)),
           Text(assigned.isEmpty ? 'Not picked up yet' : 'With $assigned', style: TextStyle(color: p.textMuted)),
         ],
@@ -527,34 +558,59 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          if (assigned.isEmpty)
+          if (assigned.isEmpty && canDecide)
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _act('POST', '$_base/claim', body: <String, dynamic>{}, done: 'You picked this up.'),
               icon: const Icon(Icons.assignment_ind_outlined, size: 18),
               label: const Text('Pick up'),
             ),
-          for (final next in allowed)
-            OutlinedButton(
-              onPressed: _busy ? null : () => _changeStatus(text(next['code'])),
-              child: Text('Move to ${text(next['label']).isEmpty ? prettyEnum(text(next['code'])) : text(next['label'])}'),
+          if (d['canAssign'] == true)
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _assign,
+              icon: const Icon(Icons.switch_account_outlined, size: 18),
+              label: Text(assigned.isEmpty ? 'Assign' : 'Reassign'),
             ),
-          if (d['canPromote'] == true)
+          if (canDecide)
+            for (final next in allowed)
+              _decisionButton(context, text(next['code']), text(next['label']).isEmpty ? prettyEnum(text(next['code'])) : text(next['label'])),
+          if (d['canPromote'] == true && canDecide)
             FilledButton.icon(
               onPressed: _busy ? null : _promote,
               icon: const Icon(Icons.verified_outlined, size: 18),
               label: const Text('Approve collector'),
             ),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _addNote,
-            icon: const Icon(Icons.note_add_outlined, size: 18),
-            label: const Text('Add note'),
-          ),
+          if (canDecide)
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _addNote,
+              icon: const Icon(Icons.note_add_outlined, size: 18),
+              label: const Text('Add note'),
+            ),
         ],
       ),
       if (blockers.isNotEmpty) ...[
         const SizedBox(height: 12),
         InfoBanner(message: 'Before approval: ${blockers.join(' ')}', icon: Icons.info_outline, tone: p.warning),
       ],
+      if (!canDecide) ...[
+        const SizedBox(height: 12),
+        const InfoBanner(message: 'You can read this application but not decide on it.', icon: Icons.visibility_outlined),
+      ],
+      if (flags.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _flagsPanel(context, flags),
+      ],
+      if (corrections.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        InfoBanner(message: 'Asked of the applicant: ${corrections.join('; ')}.', icon: Icons.fact_check_outlined, tone: p.tertiary),
+      ],
+      const SizedBox(height: 16),
+      IdentityReviewPanel(
+        key: ValueKey('identity-${widget.id}-${text(obj(d['identity'])['reviewStatus'])}'),
+        detail: d,
+        base: _base,
+        canDecide: canDecide,
+        onChanged: (fresh) => setState(() => _d = fresh),
+      ),
       const SizedBox(height: 16),
       _group(context, 'Applicant', [
         FactRow(label: 'Email', value: text(account['email'])),
@@ -582,7 +638,7 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
       if (docs.isEmpty)
         Text('Nothing uploaded yet.', style: TextStyle(color: p.textMuted))
       else
-        for (final doc in docs) _docCard(context, doc),
+        for (final doc in docs) _docCard(context, doc, canDecide: canDecide),
       const SizedBox(height: 14),
       Text('History', style: TextStyle(color: p.textStrong, fontFamily: p.displayFont, fontSize: 16, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
@@ -621,6 +677,61 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
           ),
       ],
     ];
+  }
+
+  /// A status button. Sending back and rejecting are worded for what they do, and rejecting is drawn in the danger colour.
+  Widget _decisionButton(BuildContext context, String code, String label) {
+    final p = context.palette;
+    final shown = switch (code) {
+      'MORE_INFO_NEEDED' => 'Return for changes',
+      'REJECTED' => 'Reject',
+      _ => 'Move to $label',
+    };
+    final danger = code == 'REJECTED';
+    return OutlinedButton(
+      onPressed: _busy ? null : () => _changeStatus(code, shown),
+      style: danger ? OutlinedButton.styleFrom(foregroundColor: p.danger, side: BorderSide(color: p.danger)) : null,
+      child: Text(shown),
+    );
+  }
+
+  Widget _flagsPanel(BuildContext context, List<String> flags) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.warning.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.flag_outlined, size: 18, color: p.warning),
+              const SizedBox(width: 8),
+              Text('Look at these first', style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w800, fontSize: 14)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final f in flags)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, right: 8),
+                    child: Container(width: 5, height: 5, decoration: BoxDecoration(color: p.warning, shape: BoxShape.circle)),
+                  ),
+                  Expanded(child: Text(f, style: TextStyle(color: p.textStrong, fontSize: 13, height: 1.35))),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   bool _showable(dynamic value) {
@@ -663,7 +774,7 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
     );
   }
 
-  Widget _docCard(BuildContext context, Json doc) {
+  Widget _docCard(BuildContext context, Json doc, {required bool canDecide}) {
     final p = context.palette;
     final review = text(doc['reviewStatus']);
     final tone = review == 'VERIFIED' ? p.success : (review == 'REJECTED' ? p.danger : p.warning);
@@ -705,14 +816,32 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                OutlinedButton(
-                  onPressed: _busy || review == 'VERIFIED' ? null : () => _reviewDocument(doc, 'VERIFIED'),
-                  child: const Text('Verify'),
+                OutlinedButton.icon(
+                  onPressed: () => viewDocument(context, ref, doc),
+                  icon: const Icon(Icons.open_in_full, size: 16),
+                  label: const Text('View'),
                 ),
-                OutlinedButton(
-                  onPressed: _busy || review == 'REJECTED' ? null : () => _reviewDocument(doc, 'REJECTED'),
-                  child: const Text('Needs replacing'),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      await downloadTo(ref, text(doc['fileUrl']), text(doc['fileName']).isEmpty ? 'document' : text(doc['fileName']));
+                    } catch (e) {
+                      Helpers.showToast(failureMessage(e), isError: true);
+                    }
+                  },
+                  icon: const Icon(Icons.download_outlined, size: 16),
+                  label: const Text('Download'),
                 ),
+                if (canDecide) ...[
+                  OutlinedButton(
+                    onPressed: _busy || review == 'VERIFIED' ? null : () => _reviewDocument(doc, 'VERIFIED'),
+                    child: const Text('Verify'),
+                  ),
+                  OutlinedButton(
+                    onPressed: _busy || review == 'REJECTED' ? null : () => _reviewDocument(doc, 'REJECTED'),
+                    child: const Text('Needs replacing'),
+                  ),
+                ],
               ],
             ),
           ],

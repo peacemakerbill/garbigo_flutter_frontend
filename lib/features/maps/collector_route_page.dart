@@ -13,6 +13,7 @@ import 'package:garbigo_frontend/features/maps/nav_launch.dart';
 import 'package:garbigo_frontend/features/maps/trip_widgets.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 
 /// The collector's day on one map: every open job in the best order to visit them, the road between them, and a
 /// navigation mode that follows the phone, reads out the next turn and plans again when the driver leaves the route.
@@ -158,6 +159,7 @@ class _CollectorRoutePageState extends ConsumerState<CollectorRoutePage> {
         title: const Text("Today's route"),
         actions: [
           IconButton(tooltip: 'Plan again', onPressed: _loading ? null : _planRoute, icon: const Icon(Icons.refresh)),
+          const BrandBadge.appBar(),
         ],
       ),
       body: Column(

@@ -95,7 +95,6 @@ Widget _recentList(BuildContext context, List<Json> rows, {String title = 'Lates
   );
 }
 
-// ---------------------------------------------------------------- client
 
 class ClientOverviewPage extends StatelessWidget {
   const ClientOverviewPage({super.key, required this.shell, required this.destinations});
@@ -103,7 +102,7 @@ class ClientOverviewPage extends StatelessWidget {
   final ShellController shell;
 
   /// Indexes of the destinations this page links to.
-  final ({int request, int mine, int collectors}) destinations;
+  final ({int request, int mine, int collectors, int apply}) destinations;
 
   @override
   Widget build(BuildContext context) {
@@ -196,6 +195,12 @@ class ClientOverviewPage extends StatelessWidget {
                   icon: Icons.account_balance_wallet_outlined,
                   label: 'Top up wallet',
                   onTap: () => context.push('/wallet'),
+                ),
+                _quickAction(
+                  context,
+                  icon: Icons.local_shipping_outlined,
+                  label: 'Become a collector',
+                  onTap: () => shell.goTo(destinations.apply),
                 ),
               ],
             ),
@@ -424,7 +429,6 @@ class _MyComplaintsPageState extends ConsumerState<MyComplaintsPage> {
   }
 }
 
-// ------------------------------------------------------------- collector
 
 class CollectorOverviewPage extends StatelessWidget {
   const CollectorOverviewPage({super.key, required this.shell, required this.jobsIndex});

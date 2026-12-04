@@ -13,6 +13,7 @@ import 'package:garbigo_frontend/features/maps/trip_widgets.dart';
 import 'package:garbigo_frontend/features/messenger/chat_launcher.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 
 /// Opens the map for one pickup or septic request.
 ///
@@ -173,6 +174,7 @@ class _RequestMapPageState extends ConsumerState<RequestMapPage> {
         title: Text(_tracking ? 'Track your collector' : 'Directions'),
         actions: [
           IconButton(tooltip: 'Refresh', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+          const BrandBadge.appBar(),
         ],
       ),
       body: Column(

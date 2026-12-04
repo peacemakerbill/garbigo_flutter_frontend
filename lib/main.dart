@@ -1,12 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
-import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
 import 'package:garbigo_frontend/core/theme/theme_controller.dart';
 import 'package:garbigo_frontend/core/widgets/animated_backdrop.dart';
-import 'package:garbigo_frontend/core/widgets/garbigo_mark.dart';
+import 'package:garbigo_frontend/core/widgets/garbigo_splash.dart';
 import 'package:garbigo_frontend/routing/app_router.dart';
 import 'package:garbigo_frontend/routing/router_notifier.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
@@ -27,24 +28,55 @@ void main() async {
   );
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  Timer? _intro;
+
+  // The launch animation plays on every cold start, then the app opens as soon as the saved sign in has been checked.
+  bool _introDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final reduce = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    _intro = Timer(
+      Duration(milliseconds: reduce ? 900 : (splashIntroSeconds * 1000).round()),
+      () {
+        if (mounted) setState(() => _introDone = true);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _intro?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.read(routerProvider);
     final authState = ref.watch(authProvider);
     final palette = ref.watch(themeControllerProvider);
     final theme = GarbigoTheme.build(palette);
 
-    if (authState.isRestoring) {
+    if (authState.isRestoring || !_introDone) {
       return MaterialApp(
         title: 'Garbigo',
         debugShowCheckedModeBanner: false,
         theme: theme,
-        home: AnimatedBackdrop(
-          palette: palette,
-          child: const Scaffold(body: _RestoringSession()),
+        home: Scaffold(
+          backgroundColor: splashDeep,
+          body: GarbigoSplash(
+            // Tapping skips the intro. The app still waits for the saved sign in to be checked.
+            onSkip: () => setState(() => _introDone = true),
+          ),
         ),
       );
     }
@@ -59,57 +91,6 @@ class MyApp extends ConsumerWidget {
         return AnimatedBackdrop(
           palette: palette,
           child: child ?? const SizedBox.shrink(),
-        );
-      },
-    );
-  }
-}
-
-/// Shown while the saved sign in is checked. It scrolls and shrinks, so it can never overflow whatever the window.
-class _RestoringSession extends StatelessWidget {
-  const _RestoringSession();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return LayoutBuilder(
-      builder: (context, box) {
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const GarbigoLoader(size: 96),
-                  const SizedBox(height: 22),
-                  Text(
-                    'Garbigo',
-                    style: TextStyle(
-                      fontFamily: p.displayFont,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 26,
-                      color: p.textStrong,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: 120,
-                    child: LinearProgressIndicator(
-                      minHeight: 3,
-                      color: p.primary,
-                      backgroundColor: p.outline,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Restoring your session',
-                    style: TextStyle(color: p.textMuted, fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
-          ),
         );
       },
     );

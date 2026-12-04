@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -176,6 +177,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             TextButton(onPressed: profileState.isLoading ? null : _cancelEditing, child: const Text('Cancel', style: TextStyle(color: Colors.white)))
           else
             IconButton(icon: const Icon(Icons.edit), onPressed: () => setState(() => _isEditing = true)),
+          const BrandBadge.appBar(inverse: true),
         ],
       ),
       body: RefreshIndicator(
@@ -287,7 +289,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // ====================== PROFILE VIEWS SECTION ======================
+  // Profile views section
   Widget _buildProfileViewsSection(ProfileViewState viewState) {
     if (viewState.isLoading) return const Center(child: CircularProgressIndicator());
 

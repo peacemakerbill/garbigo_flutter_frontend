@@ -14,6 +14,7 @@ import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_models.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_realtime.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 
 class ChatThreadPage extends ConsumerStatefulWidget {
   const ChatThreadPage({super.key, required this.chatId, required this.title, this.photo});
@@ -255,6 +256,7 @@ class _ChatThreadPageState extends ConsumerState<ChatThreadPage> {
         foregroundColor: p.textStrong,
         elevation: 0,
         titleSpacing: 0,
+        actions: const [BrandBadge.appBar()],
         title: Row(
           children: [
             ChatAvatar(name: widget.title, photo: widget.photo, radius: 17),

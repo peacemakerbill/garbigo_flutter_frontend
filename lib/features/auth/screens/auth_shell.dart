@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/constants/app_strings.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
@@ -83,10 +84,15 @@ class AuthShell extends StatelessWidget {
             borderRadius: BorderRadius.circular(p.radius),
             border: Border.all(color: p.outline),
           ),
-          child: Row(
+          child: Stack(
             children: [
-              Expanded(flex: 5, child: _sceneSide(context)),
-              Expanded(flex: 6, child: _formSide(context)),
+              Row(
+                children: [
+                  Expanded(flex: 5, child: _sceneSide(context)),
+                  Expanded(flex: 6, child: _formSide(context)),
+                ],
+              ),
+              const Positioned(top: 12, right: 12, child: BrandBadge(size: 30)),
             ],
           ),
         ),
@@ -170,18 +176,18 @@ class AuthShell extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const GarbigoMark(size: 38),
-                      const SizedBox(width: 10),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             AppStrings.appName,
-                            style: _display(context, 20, p.onHero),
+                            style: _display(context, 24, p.onHero),
                           ),
                         ),
                       ),
                       const ThemePickerButton(),
+                      const SizedBox(width: 4),
+                      const BrandBadge(size: 36),
                     ],
                   ),
                 ),

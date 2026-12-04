@@ -9,6 +9,7 @@ import 'package:garbigo_frontend/features/admin/live_ops_page.dart';
 import 'package:garbigo_frontend/features/admin/money_disputes_page.dart';
 import 'package:garbigo_frontend/features/admin/security_centre_page.dart';
 import 'package:garbigo_frontend/features/admin/system_page.dart';
+import 'package:garbigo_frontend/features/applications/my_application_page.dart';
 import 'package:garbigo_frontend/features/maps/collector_route_launcher.dart';
 import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
 import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
@@ -28,6 +29,8 @@ class WorkspaceConfig {
     const requestPickup = 1;
     const myPickups = 2;
     const collectors = 5;
+    // Appended after the sections above so none of their positions move.
+    const becomeCollector = 11;
     return [
       ShellDestination(
         label: 'Home',
@@ -35,7 +38,7 @@ class WorkspaceConfig {
         caption: 'Your pickups, payments and collectors',
         builder: (context, shell) => ClientOverviewPage(
           shell: shell,
-          destinations: (request: requestPickup, mine: myPickups, collectors: collectors),
+          destinations: (request: requestPickup, mine: myPickups, collectors: collectors, apply: becomeCollector),
         ),
       ),
       ShellDestination(
@@ -95,6 +98,12 @@ class WorkspaceConfig {
         icon: Icons.map_outlined,
         caption: 'Find an address and get directions',
         builder: (context, shell) => const MapLookupPage(),
+      ),
+      ShellDestination(
+        label: 'Become a collector',
+        icon: Icons.local_shipping_outlined,
+        caption: 'Apply to collect waste with Garbigo',
+        builder: (context, shell) => const MyApplicationPage(),
       ),
     ];
   }
@@ -352,6 +361,12 @@ class WorkspaceConfig {
         caption: 'Find an address and get directions',
         builder: (context, shell) => const MapLookupPage(),
       ),
+      ShellDestination(
+        label: 'Collector applications',
+        icon: Icons.assignment_ind_outlined,
+        caption: 'Review people who want to collect',
+        builder: (context, shell) => const ApplicationsPage(),
+      ),
     ];
   }
 
@@ -412,6 +427,12 @@ class WorkspaceConfig {
           sections: {StatsSection.revenue},
         ),
       ),
+      ShellDestination(
+        label: 'Collector applications',
+        icon: Icons.assignment_ind_outlined,
+        caption: 'Review people who want to collect',
+        builder: (context, shell) => const ApplicationsPage(),
+      ),
     ];
   }
 
@@ -454,6 +475,12 @@ class WorkspaceConfig {
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         builder: (context, shell) => const ChatListPage(),
+      ),
+      ShellDestination(
+        label: 'Collector applications',
+        icon: Icons.assignment_ind_outlined,
+        caption: 'Review people who want to collect',
+        builder: (context, shell) => const ApplicationsPage(),
       ),
     ];
   }

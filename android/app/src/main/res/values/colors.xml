@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The deep green behind every Garbigo launch screen -->
+    <color name="garbigo_splash">#0A3B30</color>
+</resources>

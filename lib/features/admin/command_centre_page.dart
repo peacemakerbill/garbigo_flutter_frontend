@@ -28,8 +28,8 @@ class CommandCentrePage extends StatelessWidget {
         final results = await Future.wait<Json?>([
           getJson(ref, collectionDioProvider, '/admin/analytics/overview', query: {'days': _days}),
           getJson(ref, collectionDioProvider, '/admin/ops/live'),
-          getJson(ref, usersDioProvider, '/users/admin/overview'),
-          getJson(ref, usersDioProvider, '/collector-applications/stats'),
+          getJson(ref, rootDioProvider, '/users/admin/overview'),
+          getJson(ref, rootDioProvider, '/collector-applications/stats'),
           getJson(ref, walletDioProvider, '/admin/finance/reports/summary'),
           getJson(ref, collectionDioProvider, '/admin/system/health'),
         ]);

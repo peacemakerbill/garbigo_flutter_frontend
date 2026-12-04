@@ -30,9 +30,74 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>Garbigo</title>
+
+  <meta name="theme-color" content="#0A3B30">
+
+  <style>
+    /* The loading page: the same deep green and bin as the native launch screens and the animated splash in the app,
+       so the screen never flashes white while the app starts. It is removed on the first Flutter frame. */
+    html, body { margin: 0; height: 100%; background: #0A3B30; }
+    #garbigo-splash {
+      --w: max(82px, min(47.6vw, 31.3vh, 204px));
+      position: fixed; inset: 0; z-index: 9999; background: #0A3B30;
+      transition: opacity .35s ease;
+    }
+    #garbigo-splash.gone { opacity: 0; pointer-events: none; }
+    #garbigo-splash .bin {
+      position: absolute; left: 50%; top: 45%; width: var(--w); height: auto;
+      transform: translate(-50%, -50%); overflow: visible;
+    }
+    #garbigo-splash .bob { animation: gbg-bob 1.8s ease-in-out infinite; }
+    #garbigo-splash .lid { transform-origin: 140px 190px; animation: gbg-lid 1.8s ease-in-out infinite; }
+    #garbigo-splash .chev { animation: gbg-push 1.8s ease-in-out infinite; }
+    #garbigo-splash .wheel { transform-box: fill-box; transform-origin: center; animation: gbg-roll 1.8s linear infinite; }
+    #garbigo-splash .dots {
+      position: absolute; left: 50%; top: calc(45% + var(--w) * 0.564 + 30px);
+      transform: translateX(-50%); display: flex; gap: 8px;
+    }
+    #garbigo-splash .dots i { width: 8px; height: 8px; border-radius: 50%; background: #D9962B; opacity: .25; animation: gbg-dot 1.2s ease-in-out infinite; }
+    #garbigo-splash .dots i:nth-child(2) { animation-delay: .2s; }
+    #garbigo-splash .dots i:nth-child(3) { animation-delay: .4s; }
+    @keyframes gbg-bob { 0%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-9px); } 50% { transform: translateY(0); } }
+    @keyframes gbg-lid { 0%, 100% { transform: rotate(-9deg); } 25%, 75% { transform: rotate(-21deg); } 50% { transform: rotate(-9deg); } }
+    @keyframes gbg-push { 0%, 55%, 100% { transform: translateX(0); } 28% { transform: translateX(20px); } }
+    @keyframes gbg-roll { to { transform: rotate(360deg); } }
+    @keyframes gbg-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) {
+      #garbigo-splash * { animation: none !important; }
+      #garbigo-splash .dots i { opacity: .7; }
+    }
+  </style>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div id="garbigo-splash" role="status" aria-label="Garbigo is loading">
+    <svg class="bin" viewBox="120 90 290 350" aria-hidden="true" focusable="false">
+      <g class="bob">
+        <circle class="wheel" cx="196" cy="402" r="27" fill="#F3F8F5"/>
+        <circle cx="196" cy="402" r="10" fill="#0A3B30"/>
+        <circle class="wheel" cx="316" cy="402" r="27" fill="#F3F8F5"/>
+        <circle cx="316" cy="402" r="10" fill="#0A3B30"/>
+        <path d="M150 204 L362 204 Q372 204 371 214 L348 384 Q346 398 332 398 L180 398 Q166 398 164 384 L141 214 Q140 204 150 204 Z" fill="#F3F8F5"/>
+        <g class="chev">
+          <polyline points="232,254 286,302 232,350" fill="none" stroke="#0A3B30" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <g class="lid" fill="#D9962B">
+          <rect x="132" y="150" width="262" height="40" rx="16"/>
+          <rect x="226" y="128" width="80" height="30" rx="13"/>
+        </g>
+      </g>
+    </svg>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('garbigo-splash');
+      if (!el) return;
+      el.classList.add('gone');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

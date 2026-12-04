@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
@@ -74,6 +75,7 @@ class _OtherUserProfileScreenState
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/dashboard/client'),
         ),
+        actions: const [BrandBadge.appBar(inverse: true)],
       ),
       body: RefreshIndicator(
         color: Colors.green,
@@ -179,7 +181,7 @@ class _OtherUserProfileScreenState
             _statItem(Icons.people, stats?.followersCount ?? 0, 'Followers'),
             _statItem(Icons.person_outline, stats?.followingCount ?? 0, 'Following'),
             _statItem(Icons.favorite, stats?.likesCount ?? 0, 'Likes', color: Colors.red),
-            _statItem(Icons.star, stats?.averageRating.toStringAsFixed(1) ?? '—', 'Rating', color: Colors.amber),
+            _statItem(Icons.star, stats?.averageRating.toStringAsFixed(1) ?? '-', 'Rating', color: Colors.amber),
           ],
         ),
       ),
@@ -253,7 +255,7 @@ class _OtherUserProfileScreenState
     );
   }
 
-  // ====================== ACTION BUTTONS ======================
+  // Action buttons
   Widget _buildActionButtons(SocialState state) {
     final busy = state.isLoading;
     final notifier = ref.read(_provider.notifier);
@@ -305,7 +307,7 @@ class _OtherUserProfileScreenState
     );
   }
 
-  // ====================== LOCATION CARD ======================
+  // Location card
   Widget _buildLocationCard(SocialState state) {
     final location = state.currentLocation;
 
@@ -381,7 +383,7 @@ class _OtherUserProfileScreenState
     );
   }
 
-  // ====================== REVIEWS ======================
+  // Reviews
   Widget _buildReviewsSection(SocialState state, String? currentUserId, bool isOwnProfile) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,7 +445,7 @@ class _OtherUserProfileScreenState
     );
   }
 
-  // ====================== DIALOGS ======================
+  // Dialogs
   void _confirmUnfollow(SocialNotifier notifier) {
     showDialog(
       context: context,
@@ -580,8 +582,7 @@ class _OtherUserProfileScreenState
 
 }
 
-// ====================== REUSABLE WIDGETS ======================
-
+// Reusable widgets
 class _ReviewCard extends StatelessWidget {
   final ReviewResponseDto review;
   final bool isMyReview;

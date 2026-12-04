@@ -244,7 +244,9 @@ Animation stops automatically when the device asks for reduced motion. Fonts are
 
 **Social sign in** needs the public id of an app in each provider's console. Put `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID` and `GITHUB_CLIENT_ID` (and, for web and desktop, `GOOGLE_REDIRECT_URI` and `FACEBOOK_REDIRECT_URI`, default `http://localhost:3000`) in a `config/env/*.local.json` file. On Android and iOS, Google and Facebook use their own SDK. On web and desktop the app opens the provider in the browser and asks you to paste the code from the address you land on, the same way GitHub works. The secrets stay in the auth service `.env`. See `config/env/README.md`.
 
-**Regenerating images.** `python3 tool/app_icons.py` redraws every app icon. `python3 tool/readme_banner.py` redraws the animated banner above (needs `pip install pillow fonttools`).
+**Regenerating images.** `python3 tool/app_icons.py` redraws every app icon. `python3 tool/readme_banner.py` redraws the animated banner above (needs `pip install pillow fonttools`). `python3 tool/launch_images.py` redraws the native launch screen logos for Android and iOS.
+
+**Launch screen and logo.** Every launch screen is the same deep green (`0A3B30`) with the Garbigo bin in the middle: the native Android and iOS launch screens, the loading page in `web/index.html` and the animated splash in `lib/core/widgets/garbigo_splash.dart`, so the hand over is one continuous screen. The splash plays on every cold start for about three seconds, tap skips it, and it does not move when the system's reduce motion setting is on. The logo sits at the top right of every dashboard bar and app bar (`lib/core/widgets/brand_badge.dart`).
 
 ---
 
@@ -276,7 +278,7 @@ lib/
     dashboards/        Admin, operations, finance, support and client dashboards
 assets/                Fonts (bundled, SIL Open Font License) and images
 config/env/            One JSON file per environment
-tool/                  app_icons.py, readme assets
+tool/                  app_icons.py, launch_images.py, readme assets
 linux/flatpak/         Flatpak packaging
 android/ ios/ web/ macos/ windows/ linux/
 ```
@@ -289,7 +291,7 @@ android/ ios/ web/ macos/ windows/ linux/
 
 The mark is a wheeled bin with an amber lid and a forward chevron. `GarbigoMark` draws it on a flat tile or alone, and `GarbigoLoader` is the animated version: the wheels roll, the bin bobs, the lid rocks and the chevron pushes forward. The loader shows on the splash screen and in every loading panel.
 
-`python3 tool/app_icons.py` redraws every app icon from the same geometry (web, Android, iOS, macOS, Windows and Flatpak) and needs `pip install pillow`. `python3 tool/readme_banner.py` redraws the themes picture.
+`python3 tool/app_icons.py` redraws every app icon from the same geometry (web, Android, iOS, macOS, Windows and Flatpak) and needs `pip install pillow`. `python3 tool/launch_images.py` redraws the native launch logos. `python3 tool/readme_banner.py` redraws the themes picture.
 
 ### Linux package
 
