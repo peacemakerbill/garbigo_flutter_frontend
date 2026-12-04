@@ -149,8 +149,10 @@ class _GarbigoMapState extends State<GarbigoMap> {
   static double _hue(MarkerKind k) => switch (k) {
         MarkerKind.me => gm.BitmapDescriptor.hueAzure,
         MarkerKind.collector => gm.BitmapDescriptor.hueGreen,
+        MarkerKind.collectorBusy => gm.BitmapDescriptor.hueCyan,
         MarkerKind.destination => gm.BitmapDescriptor.hueRed,
         MarkerKind.stop => gm.BitmapDescriptor.hueOrange,
+        MarkerKind.jobLate => gm.BitmapDescriptor.hueRed,
         MarkerKind.place => gm.BitmapDescriptor.hueViolet,
       };
 
@@ -172,6 +174,7 @@ class _GarbigoMapState extends State<GarbigoMap> {
             markerId: gm.MarkerId(m.id),
             position: _g(m.point),
             icon: gm.BitmapDescriptor.defaultMarkerWithHue(_hue(m.kind)),
+            onTap: m.onTap,
             infoWindow: gm.InfoWindow(title: m.order != null ? '${m.order}. ${m.label}' : m.label),
           ),
       },
@@ -236,17 +239,15 @@ class _GarbigoMapState extends State<GarbigoMap> {
     final (color, icon) = switch (m.kind) {
       MarkerKind.me => (p.secondary, Icons.my_location),
       MarkerKind.collector => (p.primary, Icons.local_shipping),
+      MarkerKind.collectorBusy => (p.secondary, Icons.local_shipping),
       MarkerKind.destination => (p.danger, Icons.place),
       MarkerKind.stop => (p.warning, Icons.circle),
+      MarkerKind.jobLate => (p.danger, Icons.place),
       MarkerKind.place => (p.tertiary, Icons.place),
     };
     final numbered = m.kind == MarkerKind.stop && m.order != null;
-    return Marker(
-      point: m.point,
-      width: 44,
-      height: 44,
-      alignment: m.kind == MarkerKind.destination || m.kind == MarkerKind.place ? Alignment.topCenter : Alignment.center,
-      child: Tooltip(
+    final pin = m.kind == MarkerKind.destination || m.kind == MarkerKind.jobLate;
+    final inner = Tooltip(
         message: m.label,
         child: numbered
             ? DecoratedBox(
@@ -262,8 +263,16 @@ class _GarbigoMapState extends State<GarbigoMap> {
                   ),
                 ),
               )
-            : Icon(icon, color: color, size: m.kind == MarkerKind.destination ? 44 : 32),
-      ),
+            : Icon(icon, color: color, size: pin ? 44 : 32),
+      );
+    return Marker(
+      point: m.point,
+      width: 44,
+      height: 44,
+      alignment: pin || m.kind == MarkerKind.place ? Alignment.topCenter : Alignment.center,
+      child: m.onTap == null
+          ? inner
+          : GestureDetector(behavior: HitTestBehavior.opaque, onTap: m.onTap, child: inner),
     );
   }
 }

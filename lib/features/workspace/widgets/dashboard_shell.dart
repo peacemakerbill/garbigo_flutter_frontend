@@ -22,11 +22,19 @@ class ShellDestination {
     required this.icon,
     required this.builder,
     this.caption,
+    this.group,
+    this.maxWidth = 1100,
   });
 
   final String label;
   final IconData icon;
   final String? caption;
+
+  /// A heading shown above this entry in the menu when it differs from the entry before it.
+  final String? group;
+
+  /// Widest the page may grow. Maps and wide charts ask for more room than the default.
+  final double maxWidth;
   final Widget Function(BuildContext context, ShellController shell) builder;
 }
 
@@ -111,7 +119,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
+                  constraints: BoxConstraints(maxWidth: destination.maxWidth),
                   child: destination.builder(context, _controller),
                 ),
               ),
@@ -335,7 +343,9 @@ class _Rail extends StatelessWidget {
             itemBuilder: (context, i) {
               final selected = i == index;
               final destination = destinations[i];
-              return Padding(
+              final heading = destination.group != null &&
+                  (i == 0 || destinations[i - 1].group != destination.group);
+              final entry = Padding(
                 padding: const EdgeInsets.symmetric(vertical: 1.5),
                 child: Material(
                   color: selected ? p.primarySoft : Colors.transparent,
@@ -380,6 +390,25 @@ class _Rail extends StatelessWidget {
                     ),
                   ),
                 ),
+              );
+              if (!heading) return entry;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(12, i == 0 ? 2 : 16, 12, 6),
+                    child: Text(
+                      destination.group!.toUpperCase(),
+                      style: TextStyle(
+                        color: p.textMuted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.3,
+                      ),
+                    ),
+                  ),
+                  entry,
+                ],
               );
             },
           ),

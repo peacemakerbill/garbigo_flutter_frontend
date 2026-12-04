@@ -104,10 +104,32 @@ The sign in screen appears with the animated Garbigo logo. Create an account, ve
 |---|---|
 | Client | Home, Request pickup, My pickups, Request septic service, My septic services, Collectors, Repeating pickups, Saved places, Complaints, Messages, Map lookup |
 | Collector | Today, Pickup jobs, Septic jobs, Route today, Open pickups nearby, Open septic nearby, Complaints, Messages, Map lookup |
-| Admin | Overview, Pickups, Septic services, Complaints, Users, Edit accounts, Repeating pickups, Ratings, Money, Wallets, Needs a decision, Gateway balances, Messages, Map lookup |
+| Admin | Command centre, Live operations, Analytics, Pickups, Septic services, Repeating pickups, Complaints, Ratings, Users, Collector applications, Security centre, Edit accounts, Money and disputes, Money overview, Wallets, Needs a decision, Gateway balances, System health, Messages, Map lookup. See [the administrator workspace](#the-administrator-workspace) |
 | Operations | Overview, Pickups, Septic services, Repeating pickups, Complaints, Needs a decision, Wallets, Messages, Map lookup |
 | Finance | Money, Deposits, Payouts, Transfers, Payments, Ledger, Wallets, Gateway balances, Needs a decision, Request revenue |
 | Support | Overview, Complaints, Customers, Pickups, Septic services, Messages |
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="the-administrator-workspace"></a>
+
+## <img src="docs/assets/icons/shield.svg" width="30" height="30" align="top" alt=""/> The administrator workspace
+
+The sidebar is grouped into Command, Operations, People and security, Money and System. Every figure comes from a live endpoint. A section whose service is down is left out, never shown as zeros.
+
+| Page | What it gives an administrator | Served by |
+|---|---|---|
+| Command centre | What needs a person (late jobs, disputes, open complaints, applications, parts that are down), then the last 30 days against the 30 before: requests, completion rate, paid jobs, clients, ratings, time to complete, status, busiest hours, top areas, people and health | Collection `/admin/analytics/overview`, `/admin/ops/live`, `/admin/system/health`, auth `/users/admin/overview`, wallet reports |
+| Live operations | One map of every collector sharing a position and every open job, refreshed every 15 seconds. Late jobs are red. Select a job and choose a collector, free and nearest ones first | Collection `/admin/ops/live`, `PUT /admin/{kind}/{id}/assign` |
+| Analytics | Any period from 7 days to a year, each figure with its change against the period before, daily trend, hours, weekdays, areas, waste types, ratings, new against returning clients. The daily figures copy as CSV | Collection `/admin/analytics/overview?days=` |
+| Collector applications | The review queue, oldest first: pick one up, verify or reject documents, ask for changes, add internal notes, approve | Auth `/collector-applications` |
+| Security centre | Sign-ins and failures, risk levels, sessions, trusted devices, events by kind, the latest security events, accounts by role and state | Auth `/security/admin/summary`, `/users/admin/overview` |
+| Money and disputes | Deposits and payouts waiting for review, disputed jobs, failed payments, open complaints, wallet balances and commission | Wallet reports and reconciliation, collection `/admin/collections` and `/admin/sewage-requests` |
+| System health | MongoDB, Redis, RabbitMQ and the auth, wallet, messenger and M-Pesa services with response times, data sizes, and the audit log of every change made through the admin routes | Collection `/admin/system/health`, `/admin/audit` |
+
+The charts are drawn by the app, so no chart package is added. Hover or drag across a trend chart to read a day.
+
+Needs collection-service, auth-service and wallet-service from the same release, because the pages call endpoints added together. A service that is older answers `404`, so the pages that need it show an error or leave that section out.
 
 <img src="docs/assets/divider.svg" width="100%" alt=""/>
 
@@ -250,6 +272,7 @@ lib/
     messenger/         Chat list, thread, STOMP client, location bubbles
     wallet/            Balance, deposits, transfers
     workspace/         The role based sidebar, lists and forms for requests
+    admin/             Administrator command centre, live map, analytics, security, applications, system
     dashboards/        Admin, operations, finance, support and client dashboards
 assets/                Fonts (bundled, SIL Open Font License) and images
 config/env/            One JSON file per environment

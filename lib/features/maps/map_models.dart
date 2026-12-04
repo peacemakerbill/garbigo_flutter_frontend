@@ -12,6 +12,7 @@ class MapMarker {
     this.label = '',
     this.kind = MarkerKind.place,
     this.order,
+    this.onTap,
   });
 
   final String id;
@@ -21,9 +22,13 @@ class MapMarker {
 
   /// Stop number for route markers, starting at 1.
   final int? order;
+
+  /// Called when the marker is tapped. Used by the admin live map to open a job or a collector.
+  final void Function()? onTap;
 }
 
-enum MarkerKind { me, collector, destination, stop, place }
+/// collectorBusy is a collector who is carrying a job, jobLate is an open job that has waited too long.
+enum MarkerKind { me, collector, collectorBusy, destination, stop, jobLate, place }
 
 /// A line on the map.
 class MapRoute {
