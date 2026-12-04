@@ -213,7 +213,7 @@ flutter build web --release --dart-define-from-file=config/env/production.json
 
 Flutter reads these values only when the app starts, so stop and run it again after editing a file. Every backend service must allow the web origin (`http://localhost:3000` in development) through CORS. Collection, wallet and C2B accept any `localhost` port out of the box. A hosted web build must be added to `CORS_ALLOWED_ORIGINS` in each service.
 
-**Sign in with GitHub** needs an OAuth app. Run with `--dart-define=GITHUB_CLIENT_ID=<id>` (and `--dart-define=GITHUB_REDIRECT_URI=<url>` if you set one). The app opens GitHub, then asks you to paste the code from the address you land on. Google and Facebook sign in use their own SDK settings.
+**Social sign in** needs the public id of an app in each provider's console. Put `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID` and `GITHUB_CLIENT_ID` (and, for web and desktop, `GOOGLE_REDIRECT_URI` and `FACEBOOK_REDIRECT_URI`, default `http://localhost:3000`) in a `config/env/*.local.json` file. On Android and iOS, Google and Facebook use their own SDK. On web and desktop the app opens the provider in the browser and asks you to paste the code from the address you land on, the same way GitHub works. The secrets stay in the auth service `.env`. See `config/env/README.md`.
 
 <img src="docs/assets/divider.svg" width="100%" alt=""/>
 
@@ -242,7 +242,7 @@ Ten original themes ship with the app. Each one is more than a recolor: it has i
 
 Animation stops automatically when the device asks for reduced motion. Fonts are bundled in `assets/fonts` (all under the SIL Open Font License), so the app looks the same offline.
 
-**Sign in with GitHub** needs an OAuth app. Run with `--dart-define=GITHUB_CLIENT_ID=<id>` (and `--dart-define=GITHUB_REDIRECT_URI=<url>` if you set one). The app opens GitHub, then asks you to paste the code from the address you land on. Google and Facebook sign in use the SDK tokens as before.
+**Social sign in** needs the public id of an app in each provider's console. Put `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID` and `GITHUB_CLIENT_ID` (and, for web and desktop, `GOOGLE_REDIRECT_URI` and `FACEBOOK_REDIRECT_URI`, default `http://localhost:3000`) in a `config/env/*.local.json` file. On Android and iOS, Google and Facebook use their own SDK. On web and desktop the app opens the provider in the browser and asks you to paste the code from the address you land on, the same way GitHub works. The secrets stay in the auth service `.env`. See `config/env/README.md`.
 
 **Regenerating images.** `python3 tool/app_icons.py` redraws every app icon. `python3 tool/readme_banner.py` redraws the animated banner above (needs `pip install pillow fonttools`).
 

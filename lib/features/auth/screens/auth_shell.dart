@@ -7,7 +7,7 @@ import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/social_logos.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
-import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
+import 'package:garbigo_frontend/features/auth/widgets/browser_sign_in.dart';
 import 'package:garbigo_frontend/features/auth/widgets/github_flow.dart';
 
 /// The frame shared by every account screen. On wide screens it is a split card with the street scene on the left and
@@ -342,14 +342,13 @@ class SocialSignInGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.read(authProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SocialButton(
           brand: SocialBrand.google,
           enabled: enabled,
-          onPressed: auth.googleLogin,
+          onPressed: () => startGoogleSignIn(context, ref),
         ),
         const SizedBox(height: 10),
         SocialButton(
@@ -361,7 +360,7 @@ class SocialSignInGrid extends ConsumerWidget {
         SocialButton(
           brand: SocialBrand.facebook,
           enabled: enabled,
-          onPressed: auth.facebookLogin,
+          onPressed: () => startFacebookSignIn(context, ref),
         ),
       ],
     );

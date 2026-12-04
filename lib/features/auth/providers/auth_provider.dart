@@ -285,15 +285,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   // ==================== SOCIAL LOGINS ====================
-  Future<void> googleLogin() async {
+  /// Message from the auth service when it sent one, otherwise the fallback.
+  String _socialMessage(Object error, String fallback) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] != null) return data['message'].toString();
+      if (error.response == null) return 'Could not reach the Garbigo auth service. Is it running?';
+    }
+    return fallback;
+  }
+
+  /// Posts a provider credential to the auth service and signs the person in with the answer.
+  Future<void> _finishSocialLogin(String provider, Map<String, dynamic> body, String label) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final googleUser = await GoogleSignIn().signIn();
-      final googleAuth = await googleUser?.authentication;
-      if (googleAuth?.idToken == null) throw Exception('Failed to get Google token');
-
       final dio = Dio(BaseOptions(baseUrl: AppConfig.authBase));
-      final response = await dio.post('/social/google', data: {'token': googleAuth!.idToken});
+      final response = await dio.post('/social/$provider', data: body);
 
       final auth = AuthResponseModel.fromJson(response.data);
       await _saveToken(auth.token, auth.role);
@@ -306,36 +313,63 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       ref.read(userProvider.notifier).fetchCurrentUser();
     } catch (e) {
+      final message = _socialMessage(e, '$label login failed');
+      state = state.copyWith(isLoading: false, error: message);
+      Helpers.showToast(message, isError: true);
+    }
+  }
+
+  /// Google sign in with the phone SDK (Android and iOS). Web and desktop use [googleLoginWithCode].
+  Future<void> googleLogin() async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      const serverClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+      final googleUser = await GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        serverClientId: serverClientId.isEmpty ? null : serverClientId,
+      ).signIn();
+      if (googleUser == null) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw Exception('Google gave no ID token. Set GOOGLE_CLIENT_ID to the Web client id.');
+      }
+      await _finishSocialLogin('google', {'token': idToken}, 'Google');
+    } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
       Helpers.showToast('Google login failed', isError: true);
     }
   }
 
+  /// Google sign in from the browser flow: the one time code plus the redirect address that was used.
+  Future<void> googleLoginWithCode(String code, String redirectUri) =>
+      _finishSocialLogin('google', {'token': code, 'redirectUri': redirectUri}, 'Google');
+
+  /// Facebook sign in with the phone SDK (Android and iOS). Web and desktop use [facebookLoginWithCode].
   Future<void> facebookLogin() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final result = await FacebookAuth.instance.login();
       if (result.status == LoginStatus.success && result.accessToken != null) {
-        final dio = Dio(BaseOptions(baseUrl: AppConfig.authBase));
-        final response = await dio.post('/social/facebook',
-            data: {'token': result.accessToken!.tokenString});
-
-        final auth = AuthResponseModel.fromJson(response.data);
-        await _saveToken(auth.token, auth.role);
-
-        state = state.copyWith(
-          token: auth.token,
-          role: auth.role,
-          verified: auth.verified,
-          isLoading: false,
-        );
-        ref.read(userProvider.notifier).fetchCurrentUser();
+        await _finishSocialLogin('facebook', {'token': result.accessToken!.tokenString}, 'Facebook');
+      } else {
+        state = state.copyWith(isLoading: false);
+        if (result.status == LoginStatus.failed) {
+          Helpers.showToast(result.message ?? 'Facebook login failed', isError: true);
+        }
       }
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
       Helpers.showToast('Facebook login failed', isError: true);
     }
   }
+
+  /// Facebook sign in from the browser flow: the one time code plus the redirect address that was used.
+  Future<void> facebookLoginWithCode(String code, String redirectUri) =>
+      _finishSocialLogin('facebook', {'token': code, 'redirectUri': redirectUri}, 'Facebook');
 
   Future<void> appleLogin() async {
     state = state.copyWith(isLoading: true, error: null);
