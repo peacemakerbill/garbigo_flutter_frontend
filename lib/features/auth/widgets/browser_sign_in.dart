@@ -16,9 +16,14 @@ import 'package:url_launcher/url_launcher.dart';
 /// GOOGLE_CLIENT_ID, GOOGLE_REDIRECT_URI, FACEBOOK_APP_ID, FACEBOOK_REDIRECT_URI.
 /// The redirect addresses must also be listed in the Google and Facebook consoles. The default is http://localhost:3000.
 const String _googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
-const String _googleRedirect = String.fromEnvironment('GOOGLE_REDIRECT_URI', defaultValue: 'http://localhost:3000');
+const String _googleRedirectSetting = String.fromEnvironment('GOOGLE_REDIRECT_URI');
 const String _facebookAppId = String.fromEnvironment('FACEBOOK_APP_ID');
-const String _facebookRedirect = String.fromEnvironment('FACEBOOK_REDIRECT_URI', defaultValue: 'http://localhost:3000');
+const String _facebookRedirectSetting = String.fromEnvironment('FACEBOOK_REDIRECT_URI');
+const String _defaultRedirect = 'http://localhost:3000';
+
+/// A key that is present but empty in the settings file counts as not set, so the default still applies.
+String get _googleRedirect => _googleRedirectSetting.isEmpty ? _defaultRedirect : _googleRedirectSetting;
+String get _facebookRedirect => _facebookRedirectSetting.isEmpty ? _defaultRedirect : _facebookRedirectSetting;
 
 bool get _usesPhoneSdk =>
     !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);

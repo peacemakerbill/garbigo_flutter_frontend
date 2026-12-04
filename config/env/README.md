@@ -1,6 +1,6 @@
 # Environments
 
-One JSON file per environment, handed to Flutter with `--dart-define-from-file`. Each file sets the address of the five Garbigo services.
+One JSON file per environment, handed to Flutter with `--dart-define-from-file`. Each file sets the address of the five Garbigo services, and holds every other key the app reads, so you can see them all in one place. A key left empty counts as not set.
 
 | File | Use | Committed |
 | --- | --- | :---: |
@@ -34,19 +34,21 @@ The map draws with Google Maps when a key for the platform is set, and with Open
 
 Enable **Maps SDK for Android**, **Maps SDK for iOS** and **Maps JavaScript API** for the matching key. Put the keys in a `*.local.json` file (git ignores it), for example `development.local.json`, never in a committed file. A restricted key is still visible in the shipped app, which is why each one is limited to a single platform and app.
 
-### Social sign in keys
+### Social sign in and map keys
 
-Google, Facebook and GitHub sign in need the public id of an app you create in each provider's console. These are ids, not secrets (the secrets live in the auth service `.env`). Put them in a `*.local.json` file, for example `development.local.json`, together with the five addresses.
+Every environment file lists these, empty until you fill them. Google, Facebook and GitHub sign in need the public id of an app you create in each provider's console. These are ids, not secrets (the secrets live in the auth service `.env`). Real values go in a `*.local.json` file such as `development.local.json`, which git ignores. `bash garbigo-frontend-local-config.sh --google <id>` fills them for you.
 
 | Key | Used for | Notes |
 | --- | --- | --- |
 | `GOOGLE_CLIENT_ID` | Google | The Web application client id. Phones and the browser flow both use it |
-| `GOOGLE_REDIRECT_URI` | Google on web and desktop | Default `http://localhost:3000`. Must be listed under Authorized redirect URIs |
+| `GOOGLE_REDIRECT_URI` | Google on web and desktop | `http://localhost:3000` in development. Must be listed under Authorized redirect URIs |
 | `FACEBOOK_APP_ID` | Facebook | The App ID |
-| `FACEBOOK_REDIRECT_URI` | Facebook on web and desktop | Default `http://localhost:3000`. Must be listed under Valid OAuth Redirect URIs |
+| `FACEBOOK_REDIRECT_URI` | Facebook on web and desktop | `http://localhost:3000` in development. Must be listed under Valid OAuth Redirect URIs |
 | `GITHUB_CLIENT_ID` | GitHub | The OAuth app client id |
+| `GITHUB_REDIRECT_URI` | GitHub | Optional. Leave empty to use the callback registered for the OAuth app |
+| `GOOGLE_MAPS_ANDROID_KEY`, `GOOGLE_MAPS_IOS_KEY`, `GOOGLE_MAPS_WEB_KEY` | Maps | See the Google Maps keys section above |
 
-On Android and iOS, Google and Facebook use their own SDK. On web and Linux, Windows and macOS desktop the app opens the provider in the browser and you paste the address you land on (the page may say it cannot be reached, which is fine). Sign in with a provider whose key is missing shows a message that says which key to add.
+On Android and iOS, Google and Facebook use their own SDK. On web and Linux, Windows and macOS desktop the app opens the provider in the browser and you paste the address you land on (the page may say it cannot be reached, which is fine). A provider whose key is empty shows a message that says which key to add. In `staging.json` and `production.json` the redirect addresses are placeholders: set them to the address your web app is served from.
 
 **A Flutter app ships inside the download, so anything in these files can be read by users.** Only addresses belong here. Never put a password, a secret or a private key in a file in this folder.
 
