@@ -8,7 +8,6 @@ import 'package:garbigo_frontend/core/export/export_models.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
-import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/admin/admin_widgets.dart' show Pill;
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/gateway_card.dart';

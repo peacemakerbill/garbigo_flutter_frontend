@@ -130,7 +130,7 @@ class GatewayCard extends StatelessWidget {
     final status = gatewayStatus(row);
     final tone = gatewayTone(p, status);
     final figures = _figuresOf(row);
-    final stamp = saved ? row?['lastUpdated'] : row?['fetchedAt'];
+    final dynamic stamp = row?[saved ? 'lastUpdated' : 'fetchedAt'];
     final when = DateTime.tryParse((stamp ?? '').toString())?.toLocal();
 
     String headline;
@@ -324,7 +324,7 @@ Future<void> showGatewayDetails(
   final status = gatewayStatus(row);
   final tone = gatewayTone(p, status);
   final message = (row?['message'] ?? '').toString();
-  final stamp = saved ? row?['lastUpdated'] : row?['fetchedAt'];
+  final dynamic stamp = row?[saved ? 'lastUpdated' : 'fetchedAt'];
   final when = DateTime.tryParse((stamp ?? '').toString())?.toLocal();
   final blocks = (row?['balances'] as List? ?? const []).whereType<Map>().toList();
 
