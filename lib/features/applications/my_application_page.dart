@@ -347,7 +347,7 @@ class _MyApplicationPageState extends ConsumerState<MyApplicationPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BlockTitle('A note from our team', icon: Icons.mark_email_unread_outlined),
+              const BlockTitle('A note from our team', icon: Icons.mark_email_unread_outlined),
               if (note.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(note, style: TextStyle(color: p.textStrong, height: 1.45)),

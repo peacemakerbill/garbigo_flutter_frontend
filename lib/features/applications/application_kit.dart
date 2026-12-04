@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
@@ -443,7 +442,7 @@ class _TrackPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final slot = size.width / count;
-    final y = 42.0;
+    const y = 42.0;
     final paint = Paint()
       ..isAntiAlias = true
       ..strokeCap = StrokeCap.round
