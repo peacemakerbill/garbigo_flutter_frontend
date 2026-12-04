@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
+import 'package:garbigo_frontend/core/theme/appearance.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
 import 'package:garbigo_frontend/core/theme/theme_controller.dart';
 import 'package:garbigo_frontend/core/widgets/animated_backdrop.dart';
@@ -63,7 +64,8 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     final router = ref.read(routerProvider);
     final authState = ref.watch(authProvider);
-    final palette = ref.watch(themeControllerProvider);
+    // The colour theme with the chosen font laid over it.
+    final palette = ref.watch(appearanceProvider).apply(ref.watch(themeControllerProvider));
     final theme = GarbigoTheme.build(palette);
 
     if (authState.isRestoring || !_introDone) {
@@ -71,6 +73,9 @@ class _MyAppState extends ConsumerState<MyApp> {
         title: 'Garbigo',
         debugShowCheckedModeBanner: false,
         theme: theme,
+        // The browser may open on a saved address such as /signin. The launch screen has no routes, so it always starts
+        // at the root, and the real router takes over for the address once the intro is done.
+        initialRoute: '/',
         home: Scaffold(
           backgroundColor: splashDeep,
           body: GarbigoSplash(

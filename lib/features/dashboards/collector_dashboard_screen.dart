@@ -11,13 +11,14 @@ class CollectorDashboardScreen extends StatefulWidget {
 }
 
 class _CollectorDashboardScreenState extends State<CollectorDashboardScreen> {
-  late final List<ShellDestination> _destinations = WorkspaceConfig.collector();
+  late final Workspace _workspace = WorkspaceConfig.collector();
 
   @override
   Widget build(BuildContext context) {
     return DashboardShell(
       roleLabel: 'Collector',
-      destinations: _destinations,
+      destinations: _workspace.pages,
+      menus: _workspace.menus,
     );
   }
 }

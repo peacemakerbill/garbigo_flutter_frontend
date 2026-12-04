@@ -11,13 +11,14 @@ class ClientDashboardScreen extends StatefulWidget {
 }
 
 class _ClientDashboardScreenState extends State<ClientDashboardScreen> {
-  late final List<ShellDestination> _destinations = WorkspaceConfig.client();
+  late final Workspace _workspace = WorkspaceConfig.client();
 
   @override
   Widget build(BuildContext context) {
     return DashboardShell(
       roleLabel: 'Client',
-      destinations: _destinations,
+      destinations: _workspace.pages,
+      menus: _workspace.menus,
     );
   }
 }

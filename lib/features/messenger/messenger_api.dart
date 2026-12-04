@@ -67,6 +67,44 @@ class MessengerApi {
   Future<void> stopLive(String messageId) => _dio.delete('/api/messages/$messageId/location');
 
   Future<void> markRead(String chatId) => _dio.post('/api/chats/$chatId/read');
+
+  /// People who can be messaged, matched on name, username or email.
+  Future<List<ChatPerson>> searchPeople(String query) async {
+    final r = await _dio.get('/api/users/search', queryParameters: {'query': query});
+    return _list(r.data).map(ChatPerson.fromJson).toList();
+  }
+
+  /// Makes a group with [memberIds] in it and the caller as its owner.
+  Future<GroupDetails> createGroup(String name, {String description = '', List<String> memberIds = const []}) async {
+    final r = await _dio.post('/api/groups', queryParameters: {
+      'name': name,
+      if (description.trim().isNotEmpty) 'description': description.trim(),
+      if (memberIds.isNotEmpty) 'memberIds': memberIds,
+    });
+    return GroupDetails.fromJson(Map<String, dynamic>.from(r.data as Map));
+  }
+
+  Future<GroupDetails> group(String groupId) async {
+    final r = await _dio.get('/api/groups/$groupId');
+    return GroupDetails.fromJson(Map<String, dynamic>.from(r.data as Map));
+  }
+
+  Future<void> addMembers(String groupId, List<String> userIds) => _dio.post('/api/groups/$groupId/members/bulk', data: userIds);
+
+  Future<void> removeMember(String groupId, String userId) => _dio.delete('/api/groups/$groupId/members/$userId');
+
+  Future<void> makeAdmin(String groupId, String userId) => _dio.post('/api/groups/$groupId/admins', queryParameters: {'userId': userId});
+
+  Future<void> removeAdmin(String groupId, String userId) => _dio.delete('/api/groups/$groupId/admins/$userId');
+
+  Future<void> rename(String groupId, String name) => _dio.put('/api/groups/$groupId/name', queryParameters: {'name': name});
+
+  Future<void> describe(String groupId, String description) =>
+      _dio.put('/api/groups/$groupId/description', queryParameters: {'description': description});
+
+  /// An owner has to name [newOwnerId] before leaving a group that still has other people in it.
+  Future<void> leave(String groupId, {String? newOwnerId}) =>
+      _dio.post('/api/groups/$groupId/leave', queryParameters: {if (newOwnerId != null) 'newOwnerId': newOwnerId});
 }
 
 final messengerApiProvider = Provider<MessengerApi>((ref) => MessengerApi(ref.watch(messengerDioProvider)));

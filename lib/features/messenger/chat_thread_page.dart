@@ -9,6 +9,7 @@ import 'package:garbigo_frontend/features/maps/device_location.dart';
 import 'package:garbigo_frontend/features/maps/garbigo_map.dart' show DevicePosition;
 import 'package:garbigo_frontend/features/maps/maps_api.dart';
 import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
+import 'package:garbigo_frontend/features/messenger/group_info_page.dart';
 import 'package:garbigo_frontend/features/messenger/location_bubble.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_models.dart';
@@ -17,11 +18,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 
 class ChatThreadPage extends ConsumerStatefulWidget {
-  const ChatThreadPage({super.key, required this.chatId, required this.title, this.photo});
+  const ChatThreadPage({super.key, required this.chatId, required this.title, this.photo, this.groupId});
 
   final String chatId;
   final String title;
   final String? photo;
+
+  /// Set for a group chat. It shows who sent each message and opens the group page from the title.
+  final String? groupId;
 
   @override
   ConsumerState<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -246,6 +250,13 @@ class _ChatThreadPageState extends ConsumerState<ChatThreadPage> {
     );
   }
 
+  Future<void> _openGroup() async {
+    final left = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => GroupInfoPage(groupId: widget.groupId!)),
+    );
+    if (left == true && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -257,7 +268,9 @@ class _ChatThreadPageState extends ConsumerState<ChatThreadPage> {
         elevation: 0,
         titleSpacing: 0,
         actions: const [BrandBadge.appBar()],
-        title: Row(
+        title: InkWell(
+          onTap: widget.groupId == null ? null : _openGroup,
+          child: Row(
           children: [
             ChatAvatar(name: widget.title, photo: widget.photo, radius: 17),
             const SizedBox(width: 10),
@@ -266,11 +279,15 @@ class _ChatThreadPageState extends ConsumerState<ChatThreadPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  if (_typing) Text('typing...', style: TextStyle(fontSize: 12, color: p.primary)),
+                  if (_typing)
+                    Text('typing...', style: TextStyle(fontSize: 12, color: p.primary))
+                  else if (widget.groupId != null)
+                    Text('Tap for group info', style: TextStyle(fontSize: 12, color: p.textMuted)),
                 ],
               ),
             ),
           ],
+          ),
         ),
       ),
       body: Column(
@@ -324,6 +341,14 @@ class _ChatThreadPageState extends ConsumerState<ChatThreadPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (widget.groupId != null && !mine && m.senderName.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(m.senderName, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.primary)),
+                    ),
+                  ),
                 if (m.deleted)
                   Text('This message was deleted', style: TextStyle(fontStyle: FontStyle.italic, color: mine ? p.onPrimary : p.textMuted))
                 else if (m.isLocation)

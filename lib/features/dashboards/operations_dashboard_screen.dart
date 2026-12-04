@@ -11,13 +11,14 @@ class OperationsDashboardScreen extends StatefulWidget {
 }
 
 class _OperationsDashboardScreenState extends State<OperationsDashboardScreen> {
-  late final List<ShellDestination> _destinations = WorkspaceConfig.operations();
+  late final Workspace _workspace = WorkspaceConfig.operations();
 
   @override
   Widget build(BuildContext context) {
     return DashboardShell(
       roleLabel: 'Operations',
-      destinations: _destinations,
+      destinations: _workspace.pages,
+      menus: _workspace.menus,
     );
   }
 }

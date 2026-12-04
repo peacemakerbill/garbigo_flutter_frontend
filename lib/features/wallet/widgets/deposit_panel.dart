@@ -6,6 +6,7 @@ import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/phone_owner_check.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
 enum _FlowKind { none, waiting, openLink, crypto, done, failed }
@@ -397,6 +398,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
             ),
             validator: (v) => _required(v, 'Enter the phone that will get the prompt'),
           ),
+          PhoneOwnerCheck(controller: _phone, ownerIs: OwnerIs.you),
         ];
       case DepositProvider.stripe:
       case DepositProvider.paypal:

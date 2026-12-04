@@ -131,6 +131,8 @@ class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
     Color? surface,
     Color? textStrong,
     double? radius,
+    String? displayFont,
+    String? bodyFont,
   }) {
     return GarbigoPalette(
       id: id,
@@ -154,8 +156,8 @@ class GarbigoPalette extends ThemeExtension<GarbigoPalette> {
       danger: danger,
       pattern: pattern,
       radius: radius ?? this.radius,
-      displayFont: displayFont,
-      bodyFont: bodyFont,
+      displayFont: displayFont ?? this.displayFont,
+      bodyFont: bodyFont ?? this.bodyFont,
     );
   }
 

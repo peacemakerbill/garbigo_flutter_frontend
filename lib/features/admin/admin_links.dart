@@ -14,13 +14,15 @@ class AdminLinks {
   static const int users = 8;
   static const int applications = 9;
   static const int security = 10;
-  static const int editAccounts = 11;
-  static const int money = 12;
-  static const int moneyOverview = 13;
-  static const int wallets = 14;
-  static const int decisions = 15;
-  static const int gateways = 16;
-  static const int system = 17;
-  static const int messages = 18;
-  static const int mapLookup = 19;
+  static const int money = 11;
+  static const int moneyOverview = 12;
+  static const int wallets = 13;
+  static const int decisions = 14;
+  static const int gateways = 15;
+  static const int system = 16;
+  static const int messages = 17;
+  static const int mapLookup = 18;
+  static const int nameChecks = 19;
+  static const int profile = 20;
+  static const int appearance = 21;
 }

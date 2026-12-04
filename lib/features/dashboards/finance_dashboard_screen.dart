@@ -11,13 +11,14 @@ class FinanceDashboardScreen extends StatefulWidget {
 }
 
 class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
-  late final List<ShellDestination> _destinations = WorkspaceConfig.finance();
+  late final Workspace _workspace = WorkspaceConfig.finance();
 
   @override
   Widget build(BuildContext context) {
     return DashboardShell(
       roleLabel: 'Finance',
-      destinations: _destinations,
+      destinations: _workspace.pages,
+      menus: _workspace.menus,
     );
   }
 }

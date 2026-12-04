@@ -130,6 +130,8 @@ class ChatSummary {
     this.preview = '',
     this.at,
     this.isGroup = false,
+    this.groupId,
+    this.memberCount = 0,
   });
 
   factory ChatSummary.fromJson(Map<String, dynamic> j) {
@@ -160,6 +162,8 @@ class ChatSummary {
       preview: preview,
       at: _t(j['lastMessageAt']) ?? last?.createdAt,
       isGroup: group,
+      groupId: _s(j['groupId']).isEmpty ? null : _s(j['groupId']),
+      memberCount: (j['memberCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -172,4 +176,67 @@ class ChatSummary {
   final String preview;
   final DateTime? at;
   final bool isGroup;
+  final String? groupId;
+  final int memberCount;
+}
+
+
+/// One person in a group, with what they may do.
+class GroupMember {
+  const GroupMember({required this.person, required this.role});
+
+  factory GroupMember.fromJson(Map<String, dynamic> j) =>
+      GroupMember(person: ChatPerson.fromJson(j), role: _s(j['role']).isEmpty ? 'MEMBER' : _s(j['role']));
+
+  final ChatPerson person;
+
+  /// OWNER, ADMIN or MEMBER.
+  final String role;
+
+  bool get isOwner => role == 'OWNER';
+  bool get isAdmin => role == 'ADMIN' || role == 'OWNER';
+}
+
+/// A group with its chat and the people in it.
+class GroupDetails {
+  const GroupDetails({
+    required this.id,
+    required this.chatId,
+    required this.name,
+    required this.description,
+    required this.adminId,
+    required this.members,
+    this.photo,
+    this.createdAt,
+  });
+
+  factory GroupDetails.fromJson(Map<String, dynamic> j) => GroupDetails(
+        id: _s(j['id']),
+        chatId: _s(j['chatId']),
+        name: _s(j['name']),
+        description: _s(j['description']),
+        adminId: _s(j['adminId']),
+        photo: _s(j['groupPhotoUrl']).isEmpty ? null : _s(j['groupPhotoUrl']),
+        createdAt: _t(j['createdAt']),
+        members: (j['members'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => GroupMember.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+
+  final String id;
+  final String chatId;
+  final String name;
+  final String description;
+  final String adminId;
+  final String? photo;
+  final DateTime? createdAt;
+  final List<GroupMember> members;
+
+  GroupMember? memberOf(String userId) {
+    for (final m in members) {
+      if (m.person.id == userId) return m;
+    }
+    return null;
+  }
 }

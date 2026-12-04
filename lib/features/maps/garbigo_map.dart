@@ -1,5 +1,4 @@
 import 'package:flutter_map/flutter_map.dart';
-import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 import 'package:garbigo_frontend/core/config/app_config.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/maps/google_maps_loader.dart';
@@ -212,7 +211,7 @@ class _GarbigoMapState extends State<GarbigoMap> {
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.garbigo.frontend',
-          tileProvider: CancellableNetworkTileProvider(),
+          tileProvider: NetworkTileProvider(),
         ),
         for (final r in widget.routes)
           if (r.points.length > 1)

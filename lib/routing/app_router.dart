@@ -95,7 +95,7 @@ class AppRouter {
         // Profile Routes
         GoRoute(
           path: '/profile',
-          builder: (context, state) => const _LightPage(child: ProfileScreen()),
+          builder: (context, state) => const ProfileScreen(),
         ),
         GoRoute(
           path: '/profile/:id',

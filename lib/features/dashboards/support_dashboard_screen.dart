@@ -11,13 +11,14 @@ class SupportDashboardScreen extends StatefulWidget {
 }
 
 class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
-  late final List<ShellDestination> _destinations = WorkspaceConfig.support();
+  late final Workspace _workspace = WorkspaceConfig.support();
 
   @override
   Widget build(BuildContext context) {
     return DashboardShell(
       roleLabel: 'Support',
-      destinations: _destinations,
+      destinations: _workspace.pages,
+      menus: _workspace.menus,
     );
   }
 }

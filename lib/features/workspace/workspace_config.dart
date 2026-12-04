@@ -1,37 +1,40 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/theme/garbigo_theme.dart';
-import 'package:garbigo_frontend/features/dashboards/admin_widgets/user_management_content.dart';
 import 'package:garbigo_frontend/features/admin/analytics_page.dart';
 import 'package:garbigo_frontend/features/admin/applications_page.dart';
+import 'package:garbigo_frontend/features/admin/name_checks_page.dart';
 import 'package:garbigo_frontend/features/admin/command_centre_page.dart';
 import 'package:garbigo_frontend/features/admin/live_ops_page.dart';
 import 'package:garbigo_frontend/features/admin/money_disputes_page.dart';
 import 'package:garbigo_frontend/features/admin/security_centre_page.dart';
 import 'package:garbigo_frontend/features/admin/system_page.dart';
+import 'package:garbigo_frontend/features/admin/users_page.dart';
 import 'package:garbigo_frontend/features/applications/my_application_page.dart';
 import 'package:garbigo_frontend/features/maps/collector_route_launcher.dart';
 import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
 import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
+import 'package:garbigo_frontend/features/profile/widgets/profile_body.dart';
+import 'package:garbigo_frontend/features/workspace/pages/account_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/client_collector_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/finance_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/forms.dart';
+import 'package:garbigo_frontend/features/workspace/pages/gateway_balances_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/pages/staff_pages.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
 
-/// The sections each role sees. Every page talks to a real service endpoint.
+/// The pages and main menus each role sees. Every page talks to a real service endpoint. A menu with several pages shows
+/// them as tabs, and the page positions stay fixed so pages can open each other by number.
 class WorkspaceConfig {
   const WorkspaceConfig._();
 
-  static List<ShellDestination> client() {
+  static Workspace client() {
     // Section positions, used by the overview shortcuts below.
     const requestPickup = 1;
     const myPickups = 2;
     const collectors = 5;
     // Appended after the sections above so none of their positions move.
     const becomeCollector = 11;
-    return [
+    final pages = <ShellDestination>[
       ShellDestination(
         label: 'Home',
         icon: Icons.home_outlined,
@@ -43,6 +46,7 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Request pickup',
+        tab: 'New pickup',
         icon: Icons.add_circle_outline,
         builder: (context, shell) => NewRequestPage(
           kind: pickupKind,
@@ -56,6 +60,7 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Request septic service',
+        tab: 'Septic request',
         icon: Icons.water_drop_outlined,
         builder: (context, shell) => NewRequestPage(
           kind: sewageKind,
@@ -64,16 +69,19 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'My septic services',
+        tab: 'My septic',
         icon: Icons.plumbing_outlined,
         builder: (context, shell) => const MyRequestsPage(kind: sewageKind),
       ),
       ShellDestination(
         label: 'Collectors',
+        tab: 'Find collectors',
         icon: Icons.people_alt_outlined,
         builder: (context, shell) => const CollectorsPage(),
       ),
       ShellDestination(
         label: 'Repeating pickups',
+        tab: 'Repeating',
         icon: Icons.event_repeat_outlined,
         builder: (context, shell) => const SchedulesPage(),
       ),
@@ -106,10 +114,22 @@ class WorkspaceConfig {
         builder: (context, shell) => const MyApplicationPage(),
       ),
     ];
+    final account = pages.length;
+    return Workspace(
+      pages: [...pages, ..._account()],
+      menus: [
+        const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
+        const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 3, 4, 6, 7]),
+        const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [5, 8, becomeCollector]),
+        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [9]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [10]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+      ],
+    );
   }
 
-  static List<ShellDestination> collector() {
-    return [
+  static Workspace collector() {
+    final pages = <ShellDestination>[
       ShellDestination(
         label: 'Today',
         icon: Icons.wb_sunny_outlined,
@@ -118,11 +138,13 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Pickup jobs',
+        tab: 'Pickups',
         icon: Icons.assignment_outlined,
         builder: (context, shell) => const AssignedJobsPage(kind: pickupKind),
       ),
       ShellDestination(
         label: 'Septic jobs',
+        tab: 'Septic',
         icon: Icons.plumbing_outlined,
         builder: (context, shell) => const AssignedJobsPage(kind: sewageKind),
       ),
@@ -134,11 +156,13 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Open pickups nearby',
+        tab: 'Nearby pickups',
         icon: Icons.near_me_outlined,
         builder: (context, shell) => const NearbyJobsPage(kind: pickupKind),
       ),
       ShellDestination(
         label: 'Open septic nearby',
+        tab: 'Nearby septic',
         icon: Icons.water_drop_outlined,
         builder: (context, shell) => const NearbyJobsPage(kind: sewageKind),
       ),
@@ -160,24 +184,35 @@ class WorkspaceConfig {
         builder: (context, shell) => const MapLookupPage(),
       ),
     ];
+    final account = pages.length;
+    return Workspace(
+      pages: [...pages, ..._account()],
+      menus: [
+        const ShellMenu(label: 'Today', icon: Icons.wb_sunny_outlined, pages: [0]),
+        const ShellMenu(label: 'Jobs', icon: Icons.assignment_outlined, pages: [1, 2, 4, 5, 6]),
+        const ShellMenu(label: 'Route', icon: Icons.alt_route, pages: [3]),
+        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [7]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+      ],
+    );
   }
 
-  static List<ShellDestination> admin() {
+  static Workspace admin() {
     // The order here must match AdminLinks, which the admin pages use to open each other.
-    return [
+    final pages = <ShellDestination>[
       ShellDestination(
         label: 'Command centre',
         icon: Icons.dashboard_outlined,
         caption: 'What needs a person, and how the platform is doing',
-        group: 'Command',
         maxWidth: 1300,
         builder: (context, shell) => CommandCentrePage(shell: shell),
       ),
       ShellDestination(
         label: 'Live operations',
+        tab: 'Live',
         icon: Icons.radar,
         caption: 'Collectors and open jobs on a live map',
-        group: 'Command',
         maxWidth: 1700,
         builder: (context, shell) => const LiveOpsPage(),
       ),
@@ -185,126 +220,133 @@ class WorkspaceConfig {
         label: 'Analytics',
         icon: Icons.insights_outlined,
         caption: 'Trends and breakdowns for any period',
-        group: 'Command',
         maxWidth: 1300,
         builder: (context, shell) => const AnalyticsPage(),
       ),
       ShellDestination(
         label: 'Pickups',
         icon: Icons.delete_outline,
-        group: 'Operations',
         builder: (context, shell) => const StaffRequestsPage(kind: pickupKind),
       ),
       ShellDestination(
         label: 'Septic services',
+        tab: 'Septic',
         icon: Icons.water_drop_outlined,
-        group: 'Operations',
         builder: (context, shell) => const StaffRequestsPage(kind: sewageKind),
       ),
       ShellDestination(
         label: 'Repeating pickups',
+        tab: 'Repeating',
         icon: Icons.event_repeat_outlined,
-        group: 'Operations',
         builder: (context, shell) => const StaffSchedulesPage(),
       ),
       ShellDestination(
         label: 'Complaints',
         icon: Icons.flag_outlined,
-        group: 'Operations',
         builder: (context, shell) => const StaffComplaintsPage(),
       ),
       ShellDestination(
         label: 'Ratings',
         icon: Icons.star_outline,
-        group: 'Operations',
         builder: (context, shell) => const StaffRatingsPage(),
       ),
       ShellDestination(
         label: 'Users',
         icon: Icons.groups_outlined,
-        group: 'People and security',
-        builder: (context, shell) => const StaffUsersPage(canManage: true),
+        caption: 'Everyone on the platform, with state aware actions',
+        maxWidth: 1300,
+        builder: (context, shell) => const UsersPage(),
       ),
       ShellDestination(
         label: 'Collector applications',
+        tab: 'Applications',
         icon: Icons.assignment_ind_outlined,
         caption: 'Review people who want to collect',
-        group: 'People and security',
         builder: (context, shell) => const ApplicationsPage(),
       ),
       ShellDestination(
         label: 'Security centre',
+        tab: 'Security',
         icon: Icons.shield_outlined,
         caption: 'Sign-ins, risk and accounts',
-        group: 'People and security',
         maxWidth: 1300,
         builder: (context, shell) => SecurityCentrePage(shell: shell),
       ),
       ShellDestination(
-        label: 'Edit accounts',
-        icon: Icons.manage_accounts_outlined,
-        caption: 'Create, edit, archive and delete accounts',
-        group: 'People and security',
-        builder: (context, shell) => const _LegacyAccounts(),
-      ),
-      ShellDestination(
         label: 'Money and disputes',
+        tab: 'Disputes',
         icon: Icons.gavel_outlined,
         caption: 'Decisions waiting, disputes and failed payments',
-        group: 'Money',
         maxWidth: 1300,
         builder: (context, shell) => MoneyDisputesPage(shell: shell),
       ),
       ShellDestination(
         label: 'Money overview',
+        tab: 'Overview',
         icon: Icons.account_balance_outlined,
-        group: 'Money',
         builder: (context, shell) => const FinanceSummaryPage(),
       ),
       ShellDestination(
         label: 'Wallets',
         icon: Icons.wallet_outlined,
-        group: 'Money',
         builder: (context, shell) => const FinanceWalletsPage(canAdjust: true),
       ),
       ShellDestination(
         label: 'Needs a decision',
+        tab: 'Decisions',
         icon: Icons.rule_folder_outlined,
-        group: 'Money',
         builder: (context, shell) => const ReconciliationPage(),
       ),
       ShellDestination(
         label: 'Gateway balances',
+        tab: 'Gateways',
         icon: Icons.hub_outlined,
-        group: 'Money',
         builder: (context, shell) => const GatewayBalancesPage(),
       ),
       ShellDestination(
         label: 'System health',
         icon: Icons.monitor_heart_outlined,
         caption: 'Services, data and the audit log',
-        group: 'System',
         builder: (context, shell) => const SystemPage(),
       ),
       ShellDestination(
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
-        group: 'System',
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(
         label: 'Map lookup',
         icon: Icons.map_outlined,
         caption: 'Find an address and get directions',
-        group: 'System',
         builder: (context, shell) => const MapLookupPage(),
       ),
+      ShellDestination(
+        label: 'Name checks',
+        tab: 'Name checks',
+        icon: Icons.verified_user_outlined,
+        caption: 'Confirm who is behind an M-Pesa number, till or paybill',
+        builder: (context, shell) => const NameChecksPage(),
+      ),
     ];
+    final account = pages.length;
+    return Workspace(
+      pages: [...pages, ..._account()],
+      menus: [
+        const ShellMenu(label: 'Command', icon: Icons.dashboard_outlined, pages: [0, 1, 2]),
+        const ShellMenu(label: 'Operations', icon: Icons.local_shipping_outlined, pages: [3, 4, 5, 6, 7]),
+        const ShellMenu(label: 'People', icon: Icons.groups_outlined, pages: [8, 9, 10]),
+        const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19]),
+        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [17]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [18]),
+        const ShellMenu(label: 'System', icon: Icons.monitor_heart_outlined, pages: [16]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+      ],
+    );
   }
 
-  static List<ShellDestination> operations() {
-    return [
+  static Workspace operations() {
+    final pages = <ShellDestination>[
       ShellDestination(
         label: 'Overview',
         icon: Icons.dashboard_outlined,
@@ -326,11 +368,13 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Septic services',
+        tab: 'Septic',
         icon: Icons.water_drop_outlined,
         builder: (context, shell) => const StaffRequestsPage(kind: sewageKind),
       ),
       ShellDestination(
         label: 'Repeating pickups',
+        tab: 'Repeating',
         icon: Icons.event_repeat_outlined,
         builder: (context, shell) => const StaffSchedulesPage(),
       ),
@@ -341,6 +385,7 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Needs a decision',
+        tab: 'Decisions',
         icon: Icons.rule_folder_outlined,
         builder: (context, shell) => const ReconciliationPage(),
       ),
@@ -363,15 +408,29 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Collector applications',
+        tab: 'Applications',
         icon: Icons.assignment_ind_outlined,
         caption: 'Review people who want to collect',
         builder: (context, shell) => const ApplicationsPage(),
       ),
     ];
+    final account = pages.length;
+    return Workspace(
+      pages: [...pages, ..._account()],
+      menus: [
+        const ShellMenu(label: 'Overview', icon: Icons.dashboard_outlined, pages: [0]),
+        const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [1, 2, 3, 4]),
+        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [7]),
+        const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [5, 6]),
+        const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [9]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+      ],
+    );
   }
 
-  static List<ShellDestination> finance() {
-    return [
+  static Workspace finance() {
+    final pages = <ShellDestination>[
       ShellDestination(
         label: 'Money',
         icon: Icons.account_balance_outlined,
@@ -410,11 +469,13 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Gateway balances',
+        tab: 'Gateways',
         icon: Icons.hub_outlined,
         builder: (context, shell) => const GatewayBalancesPage(),
       ),
       ShellDestination(
         label: 'Needs a decision',
+        tab: 'Decisions',
         icon: Icons.rule_folder_outlined,
         builder: (context, shell) => const ReconciliationPage(),
       ),
@@ -429,15 +490,48 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Collector applications',
+        tab: 'Applications',
         icon: Icons.assignment_ind_outlined,
         caption: 'Review people who want to collect',
         builder: (context, shell) => const ApplicationsPage(),
       ),
+      ShellDestination(
+        label: 'Messages',
+        icon: Icons.chat_bubble_outline,
+        caption: 'Chat with collectors and clients',
+        builder: (context, shell) => const ChatListPage(),
+      ),
+      ShellDestination(
+        label: 'Map lookup',
+        icon: Icons.map_outlined,
+        caption: 'Find an address and get directions',
+        builder: (context, shell) => const MapLookupPage(),
+      ),
+      ShellDestination(
+        label: 'Name checks',
+        tab: 'Name checks',
+        icon: Icons.verified_user_outlined,
+        caption: 'Confirm who is behind an M-Pesa number, till or paybill',
+        builder: (context, shell) => const NameChecksPage(),
+      ),
     ];
+    final account = pages.length;
+    return Workspace(
+      pages: [...pages, ..._account()],
+      menus: [
+        const ShellMenu(label: 'Money', icon: Icons.account_balance_outlined, pages: [0, 9, 13]),
+        const ShellMenu(label: 'Flows', icon: Icons.swap_horiz, pages: [1, 2, 3, 4, 5]),
+        const ShellMenu(label: 'Wallets', icon: Icons.wallet_outlined, pages: [6, 7, 8]),
+        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [11]),
+        const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [10]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [12]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+      ],
+    );
   }
 
-  static List<ShellDestination> support() {
-    return [
+  static Workspace support() {
+    final pages = <ShellDestination>[
       ShellDestination(
         label: 'Overview',
         icon: Icons.support_agent_outlined,
@@ -466,6 +560,7 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Septic services',
+        tab: 'Septic',
         icon: Icons.water_drop_outlined,
         builder: (context, shell) =>
             const StaffRequestsPage(kind: sewageKind, canEdit: false),
@@ -478,33 +573,50 @@ class WorkspaceConfig {
       ),
       ShellDestination(
         label: 'Collector applications',
+        tab: 'Applications',
         icon: Icons.assignment_ind_outlined,
         caption: 'Review people who want to collect',
         builder: (context, shell) => const ApplicationsPage(),
       ),
-    ];
-  }
-}
-
-/// The original account editor, kept on a light panel until it is restyled.
-class _LegacyAccounts extends StatelessWidget {
-  const _LegacyAccounts();
-
-  @override
-  Widget build(BuildContext context) {
-    final light = GarbigoTheme.build(context.palette.legacyLight());
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(context.palette.radius * 1.4),
-        child: Theme(
-          data: light,
-          child: const Material(
-            color: Color(0xFFF8FAFC),
-            child: UserManagementContent(),
-          ),
-        ),
+      ShellDestination(
+        label: 'Map lookup',
+        icon: Icons.map_outlined,
+        caption: 'Find an address and get directions',
+        builder: (context, shell) => const MapLookupPage(),
       ),
+    ];
+    final account = pages.length;
+    return Workspace(
+      pages: [...pages, ..._account()],
+      menus: [
+        const ShellMenu(label: 'Support', icon: Icons.support_agent_outlined, pages: [0, 1]),
+        const ShellMenu(label: 'Customers', icon: Icons.groups_outlined, pages: [2]),
+        const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [3, 4]),
+        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [5]),
+        const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [6]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [7]),
+        ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
+      ],
     );
+  }
+
+  /// Profile and appearance, added at the end of every role.
+  static List<ShellDestination> _account() {
+    return [
+      ShellDestination(
+        label: 'Profile',
+        icon: Icons.person_outline,
+        caption: 'Your picture, details and visits',
+        maxWidth: 1000,
+        builder: (context, shell) => const ProfileBody(),
+      ),
+      ShellDestination(
+        label: 'Appearance',
+        icon: Icons.palette_outlined,
+        caption: 'Theme, font and menu style',
+        maxWidth: 1000,
+        builder: (context, shell) => const AppearancePage(),
+      ),
+    ];
   }
 }

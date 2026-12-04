@@ -11,13 +11,14 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  late final List<ShellDestination> _destinations = WorkspaceConfig.admin();
+  late final Workspace _workspace = WorkspaceConfig.admin();
 
   @override
   Widget build(BuildContext context) {
     return DashboardShell(
       roleLabel: 'Administrator',
-      destinations: _destinations,
+      destinations: _workspace.pages,
+      menus: _workspace.menus,
     );
   }
 }
