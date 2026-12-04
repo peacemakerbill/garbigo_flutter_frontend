@@ -283,9 +283,9 @@ class _LiveOpsPageState extends ConsumerState<LiveOpsPage> {
             const SizedBox(height: 12),
             _filters(context),
             if (data['locationsAvailable'] == false)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: const InfoBanner(
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: InfoBanner(
                   message: 'Collector positions could not be read from the auth service, so only jobs are shown.',
                 ),
               ),
