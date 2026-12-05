@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/theme/appearance.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
