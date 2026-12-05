@@ -83,6 +83,7 @@ const List<Choice> complaintStatusChoices = [
   Choice('RESOLVED', 'Resolved'),
 ];
 
+bool _hasCollector(Json row) => (row['collectorId'] ?? '').toString().isNotEmpty;
 String _status(Json row) => (row['status'] ?? '').toString().toUpperCase();
 String _payment(Json row) => (row['paymentStatus'] ?? '').toString().toUpperCase();
 
@@ -156,6 +157,7 @@ List<RowAction> clientRequestActions(RequestKind kind) {
   return [
     RowAction(
       label: 'Choose collector',
+      labelFor: (row) => _hasCollector(row) ? 'Change collector' : 'Choose collector',
       icon: Icons.person_add_alt_1_outlined,
       method: 'PUT',
       path: (row) => '$base/${row['id']}/assign',
@@ -363,6 +365,7 @@ List<RowAction> staffRequestActions(RequestKind kind, {bool canEdit = true}) {
   return [
     RowAction(
       label: 'Assign',
+      labelFor: (row) => _hasCollector(row) ? 'Reassign' : 'Assign',
       icon: Icons.person_add_alt_1_outlined,
       method: 'PUT',
       path: (row) => '$base/${row['id']}/assign',

@@ -109,6 +109,7 @@ class RowAction {
     this.fields = const [],
     this.confirm,
     this.danger = false,
+    this.labelFor,
     this.visible,
     this.fixedBody,
     this.fixedQuery,
@@ -117,6 +118,9 @@ class RowAction {
   });
 
   final String label;
+
+  /// When set, the button reads differently depending on the row, such as Reassign once a collector is assigned.
+  final String Function(Json row)? labelFor;
   final IconData icon;
   final String method;
   final String Function(Json row) path;
@@ -130,6 +134,9 @@ class RowAction {
 
   /// Defaults to the list's own client.
   final Provider<Dio>? client;
+
+  /// The text on the button for [row].
+  String labelOf(Json row) => labelFor?.call(row) ?? label;
 }
 
 /// A dropdown or text filter above the list; its value becomes a query parameter.
@@ -523,7 +530,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
               foregroundColor: action.danger ? context.palette.danger : context.palette.primary,
             ),
             icon: Icon(action.icon, size: 18),
-            label: Text(action.label),
+            label: Text(action.labelOf(row)),
           ),
         if (spec.onOpen != null)
           FilledButton.icon(
@@ -797,7 +804,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
       final answered = await showPromptDialog(
         context,
         ref,
-        title: action.label,
+        title: action.labelOf(row),
         fields: action.fields,
       );
       if (answered == null) return;
@@ -805,7 +812,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     } else if (action.confirm != null) {
       final ok = await confirmDialog(
         context,
-        title: action.label,
+        title: action.labelOf(row),
         message: action.confirm!,
         danger: action.danger,
       );
@@ -837,7 +844,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
         query: query,
         body: body.isEmpty ? null : body,
       );
-      Helpers.showToast(action.successMessage ?? '${action.label} done');
+      Helpers.showToast(action.successMessage ?? '${action.labelOf(row)} done');
       await reload();
     } catch (e) {
       Helpers.showToast(failureMessage(e), isError: true);
@@ -989,7 +996,7 @@ class _RecordCard extends StatelessWidget {
                       ),
                     ),
                     icon: Icon(action.icon, size: 18),
-                    label: Text(action.label),
+                    label: Text(action.labelOf(row)),
                   ),
               ],
             ),
@@ -1185,7 +1192,8 @@ class _PromptDialogState extends State<_PromptDialog> {
           ? (_loaded[field.name] ?? const <Choice>[])
           : field.options;
       final current = _choices[field.name] ?? '';
-      if (options.length > 8) {
+      // A list that is loaded (people to pick from) always opens as a search box, and so does any long list.
+      if (field.loader != null || options.length > 8) {
         return PickerField<String>(
           label: field.label,
           helper: field.hint,
