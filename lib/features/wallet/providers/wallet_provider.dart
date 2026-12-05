@@ -5,6 +5,12 @@ import 'package:garbigo_frontend/core/config/app_config.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 
+String? _toStringOrNull(dynamic value) {
+  if (value == null) return null;
+  final text = value.toString();
+  return text.isEmpty ? null : text;
+}
+
 class WalletState {
   const WalletState({
     this.loading = true,
@@ -211,6 +217,75 @@ class WalletNotifier extends StateNotifier<WalletState> {
         reference: null,
         message: describeServiceError(error),
       );
+    }
+  }
+
+  /// Saves the default currency. Returns null on success or the message to show.
+  Future<String?> setPreferredCurrency(String code) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final response = await _dio.put('/wallet/preferred-currency', data: {'currency': code});
+      final data = _payload(response);
+      if (!mounted) return null;
+      state = state.copyWith(
+        busy: false,
+        wallet: data is Map ? WalletInfo.fromJson(Map<String, dynamic>.from(data)) : null,
+      );
+      return null;
+    } catch (error) {
+      final message = describeServiceError(error);
+      if (mounted) state = state.copyWith(busy: false);
+      return message;
+    }
+  }
+
+  /// Saves a payout destination (M-Pesa number, Pochi number or PayPal email) so the withdrawal can use it.
+  Future<String?> savePayoutDestination(String path, String field, String value) async {
+    try {
+      final response = await _dio.put(path, data: {field: value});
+      final data = _payload(response);
+      if (mounted && data is Map) {
+        state = state.copyWith(wallet: WalletInfo.fromJson(Map<String, dynamic>.from(data)));
+      }
+      return null;
+    } catch (error) {
+      return describeServiceError(error);
+    }
+  }
+
+  /// Asks for a withdrawal. [amount] is in [currency], the currency the person typed it in.
+  Future<PaymentResult> withdraw({
+    required String provider,
+    required double amount,
+    required String currency,
+    String? remarks,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final pochi = provider == 'POCHI';
+      final response = await _dio.post(
+        pochi ? '/disbursements/b2pochi' : '/disbursements',
+        data: <String, dynamic>{
+          'amount': amount,
+          'currency': currency,
+          if (!pochi) 'provider': provider,
+          if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
+        },
+      );
+      final data = _payload(response);
+      final map = data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{};
+      final status = (map['status'] ?? '').toString().toUpperCase();
+      if (mounted) state = state.copyWith(busy: false);
+      await refreshBalance();
+      unawaited(loadHistory());
+      return PaymentResult(
+        success: status != 'FAILED',
+        reference: _toStringOrNull(map['disbursementId']),
+        message: (map['message'] ?? 'Withdrawal requested').toString(),
+      );
+    } catch (error) {
+      if (mounted) state = state.copyWith(busy: false);
+      return PaymentResult(success: false, reference: null, message: describeServiceError(error));
     }
   }
 

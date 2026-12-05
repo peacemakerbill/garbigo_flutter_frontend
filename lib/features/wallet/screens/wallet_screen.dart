@@ -6,14 +6,17 @@ import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
+import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
+import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/deposit_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/history_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/transfer_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_balance_card.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/withdraw_panel.dart';
 
-enum _Tab { deposit, transfer, history }
+enum _Tab { deposit, withdraw, transfer, history }
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key, this.embedded = false});
@@ -171,13 +174,32 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     );
   }
 
+  Future<void> _pickCurrency(WalletInfo wallet, CurrencyRates rates) async {
+    final picked = await showCurrencyPicker(context, current: wallet.preferredCurrency, rates: rates);
+    if (picked == null || picked == wallet.preferredCurrency || !mounted) return;
+    final error = await ref.read(walletProvider.notifier).setPreferredCurrency(picked);
+    if (!mounted) return;
+    if (error != null) {
+      Helpers.showToast(error, isError: true);
+      return;
+    }
+    ref.invalidate(preferredCurrencyProvider);
+    Helpers.showToast('Default currency is now $picked');
+  }
+
   List<Widget> _buildWallet(BuildContext context, WalletState state) {
     final wallet = state.wallet!;
+    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
     return [
       Reveal(
         child: WalletBalanceCard(
           wallet: wallet,
-          onRefresh: () => ref.read(walletProvider.notifier).load(),
+          rates: rates,
+          onRefresh: () {
+            ref.invalidate(currencyRatesProvider);
+            ref.read(walletProvider.notifier).load();
+          },
+          onPickCurrency: () => _pickCurrency(wallet, rates),
         ),
       ),
       const SizedBox(height: 18),
@@ -197,7 +219,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             duration: const Duration(milliseconds: 260),
             child: KeyedSubtree(
               key: ValueKey<_Tab>(_tab),
-              child: _panelFor(wallet.currency, wallet.isFrozen, wallet.mpesaPhone),
+              child: _panelFor(wallet),
             ),
           ),
         ),
@@ -205,7 +227,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     ];
   }
 
-  Widget _panelFor(String currency, bool frozen, String? phone) {
+  Widget _panelFor(WalletInfo wallet) {
+    final currency = wallet.currency;
+    final frozen = wallet.isFrozen;
+    final phone = wallet.mpesaPhone;
     switch (_tab) {
       case _Tab.deposit:
         if (frozen) {
@@ -215,8 +240,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           );
         }
         return DepositPanel(defaultPhone: phone);
+      case _Tab.withdraw:
+        return WithdrawPanel(wallet: wallet);
       case _Tab.transfer:
-        return TransferPanel(currency: currency, frozen: frozen);
+        return TransferPanel(currency: currency, frozen: frozen, preferredCurrency: wallet.preferredCurrency);
       case _Tab.history:
         return const HistoryPanel();
     }
@@ -234,7 +261,8 @@ class _TabBar extends StatelessWidget {
     final p = context.palette;
     const labels = {
       _Tab.deposit: ('Deposit', Icons.south_west),
-      _Tab.transfer: ('Send', Icons.north_east),
+      _Tab.withdraw: ('Withdraw', Icons.north_east),
+      _Tab.transfer: ('Send', Icons.send_outlined),
       _Tab.history: ('Activity', Icons.history),
     };
     return Container(
@@ -258,23 +286,26 @@ class _TabBar extends StatelessWidget {
                     color: tab == selected ? p.primary : Colors.transparent,
                     borderRadius: BorderRadius.circular(p.radius),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        labels[tab]!.$2,
-                        size: 18,
-                        color: tab == selected ? p.onPrimary : p.textMuted,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        labels[tab]!.$1,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          labels[tab]!.$2,
+                          size: 18,
                           color: tab == selected ? p.onPrimary : p.textMuted,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Text(
+                          labels[tab]!.$1,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: tab == selected ? p.onPrimary : p.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

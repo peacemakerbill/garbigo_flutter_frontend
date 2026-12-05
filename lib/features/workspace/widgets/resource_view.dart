@@ -37,7 +37,7 @@ class FieldSpec {
       FieldSpec(label, (row) {
         final raw = row[key];
         if (raw == null) return '';
-        final currency = (row[currencyKey] ?? 'KES').toString();
+        final currency = (row[currencyKey] ?? 'USD').toString();
         return money(raw, currency);
       });
 

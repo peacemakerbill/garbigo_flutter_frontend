@@ -186,7 +186,7 @@ List<RowAction> clientRequestActions(RequestKind kind) {
           const ['PENDING', 'ASSIGNED', 'ACCEPTED'].contains(_status(row)) &&
           _payment(row) != 'PAID',
       fields: const [
-        PromptField(name: 'quotedPrice', label: 'Price', kind: PromptKind.number),
+        PromptField(name: 'quotedPrice', label: 'Price in USD', kind: PromptKind.number),
       ],
       successMessage: 'Price updated',
     ),
@@ -420,7 +420,7 @@ List<RowAction> staffRequestActions(RequestKind kind, {bool canEdit = true}) {
       method: 'PUT',
       path: (row) => '$base/${row['id']}/quote',
       fields: const [
-        PromptField(name: 'quotedPrice', label: 'Price', kind: PromptKind.number),
+        PromptField(name: 'quotedPrice', label: 'Price in USD', kind: PromptKind.number),
       ],
       successMessage: 'Price updated',
     ),

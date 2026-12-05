@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/phone_owner_check.dart';
@@ -358,6 +359,16 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
                 ),
                 validator: _requiredAmount,
               ),
+              if (_provider == DepositProvider.mpesa ||
+                  (_provider == DepositProvider.flutterwave && _currency.text.trim().length == 3))
+                AmountEquivalent(
+                  controller: _amount,
+                  currency: _provider == DepositProvider.flutterwave
+                      ? _currency.text.trim().toUpperCase()
+                      : 'KES',
+                  rates: ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback,
+                  lead: 'Your wallet will be credited about',
+                ),
               ..._extraFields(),
             ],
           ),

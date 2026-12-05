@@ -28,6 +28,11 @@ DateTime? _toDate(dynamic value) {
   return null;
 }
 
+String _preferred(dynamic value) {
+  final code = (value ?? '').toString().trim().toUpperCase();
+  return code.length == 3 ? code : 'USD';
+}
+
 class WalletInfo {
   const WalletInfo({
     required this.id,
@@ -35,6 +40,7 @@ class WalletInfo {
     required this.balance,
     required this.currency,
     required this.isFrozen,
+    this.preferredCurrency = 'USD',
     this.mpesaPhone,
     this.pochiPhone,
     this.paypalEmail,
@@ -49,6 +55,9 @@ class WalletInfo {
   final double balance;
   final String currency;
   final bool isFrozen;
+
+  /// The currency amount fields start in and equivalents are shown in. The balance itself is always in [currency] (USD).
+  final String preferredCurrency;
   final String? mpesaPhone;
   final String? pochiPhone;
   final String? paypalEmail;
@@ -64,6 +73,7 @@ class WalletInfo {
       balance: _toDouble(json['balance']),
       currency: (json['currency'] ?? 'USD').toString(),
       isFrozen: _toBool(json['frozen'] ?? json['isFrozen']),
+      preferredCurrency: _preferred(json['preferredCurrency']),
       mpesaPhone: _toStringOrNull(json['mpesaPhoneNumber']),
       pochiPhone: _toStringOrNull(json['pochiPhoneNumber']),
       paypalEmail: _toStringOrNull(
@@ -269,15 +279,15 @@ extension DepositProviderInfo on DepositProvider {
   String get hint {
     switch (this) {
       case DepositProvider.mpesa:
-        return 'Pay in KES with an STK prompt on your phone';
+        return 'Enter the amount in KES, the same amount your phone will ask for. Your wallet is credited the USD equivalent.';
       case DepositProvider.stripe:
         return 'Visa or Mastercard, charged in USD';
       case DepositProvider.paypal:
         return 'Approve in PayPal, charged in USD';
       case DepositProvider.flutterwave:
-        return 'Ghana, Uganda, Tanzania and more';
+        return 'Enter the amount in your local currency, the same amount your phone will ask for. Your wallet is credited the USD equivalent.';
       case DepositProvider.nowpayments:
-        return 'Pay with USDT, BTC and other coins';
+        return 'Pay with USDT, BTC and other coins. The amount is priced in the currency you choose and credited in USD.';
     }
   }
 

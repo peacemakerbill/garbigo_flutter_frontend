@@ -3,14 +3,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
 class TransferPanel extends ConsumerStatefulWidget {
-  const TransferPanel({super.key, required this.currency, required this.frozen});
+  const TransferPanel({
+    super.key,
+    required this.currency,
+    required this.frozen,
+    this.preferredCurrency = 'USD',
+  });
 
+  /// The currency the wallet holds and transfers move in (USD).
   final String currency;
   final bool frozen;
+
+  /// The person's default currency, used to show what a transfer comes to.
+  final String preferredCurrency;
 
   @override
   ConsumerState<TransferPanel> createState() => _TransferPanelState();
@@ -57,6 +67,7 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final busy = ref.watch(walletProvider.select((s) => s.busy));
+    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,6 +122,12 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
                   }
                   return null;
                 },
+              ),
+              AmountEquivalent(
+                controller: _amount,
+                currency: widget.currency,
+                rates: rates,
+                target: widget.preferredCurrency,
               ),
               const SizedBox(height: 14),
               TextFormField(

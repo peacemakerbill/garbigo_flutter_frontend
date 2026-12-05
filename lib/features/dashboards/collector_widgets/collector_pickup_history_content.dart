@@ -13,7 +13,7 @@ class CollectorPickupHistoryContent extends StatelessWidget {
         'client': 'Mercy Chege',
         'type': 'Mixed Waste',
         'amount': '22 kg',
-        'earnings': 'KSh 850',
+        'earnings': 'USD 6.60',
         'status': 'Completed'
       },
       {
@@ -21,7 +21,7 @@ class CollectorPickupHistoryContent extends StatelessWidget {
         'client': 'Brian Kipchoge',
         'type': 'Plastic',
         'amount': '14 kg',
-        'earnings': 'KSh 620',
+        'earnings': 'USD 4.80',
         'status': 'Completed'
       },
     ];

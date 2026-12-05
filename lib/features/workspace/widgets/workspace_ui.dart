@@ -458,5 +458,5 @@ class BarRow extends StatelessWidget {
   }
 }
 
-String money(dynamic value, [String currency = 'KES']) =>
+String money(dynamic value, [String currency = 'USD']) =>
     formatMoney(asDouble(value), currency);

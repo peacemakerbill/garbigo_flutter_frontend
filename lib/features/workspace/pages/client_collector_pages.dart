@@ -168,7 +168,7 @@ class ClientOverviewPage extends StatelessWidget {
                   label: 'Wallet balance',
                   value: balance == null
                       ? 'No wallet'
-                      : money(balance, (wallet['currency'] ?? 'KES').toString()),
+                      : money(balance, (wallet['currency'] ?? 'USD').toString()),
                   icon: Icons.account_balance_wallet_outlined,
                   tone: context.palette.secondary,
                 ),
@@ -501,7 +501,7 @@ class CollectorOverviewPage extends StatelessWidget {
                   value: money(earned),
                   caption: wallet['balance'] == null
                       ? null
-                      : 'Wallet ${money(wallet['balance'], (wallet['currency'] ?? 'KES').toString())}',
+                      : 'Wallet ${money(wallet['balance'], (wallet['currency'] ?? 'USD').toString())}',
                   icon: Icons.savings_outlined,
                   tone: context.palette.secondary,
                 ),

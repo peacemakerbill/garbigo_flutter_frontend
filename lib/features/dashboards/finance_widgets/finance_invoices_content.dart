@@ -53,7 +53,7 @@ class FinanceInvoicesContent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        'KSh ${2500 + index * 300}',
+                        'USD ${19 + index * 2}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       Text(

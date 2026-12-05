@@ -294,7 +294,7 @@ class StatsOverviewPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  money(row['paidTotal'], (row['currency'] ?? 'KES').toString()),
+                  money(row['paidTotal'], (row['currency'] ?? 'USD').toString()),
                   style: TextStyle(
                     color: p.textStrong,
                     fontSize: 24,
@@ -307,12 +307,12 @@ class StatsOverviewPage extends StatelessWidget {
                 ),
                 const Divider(height: 22),
                 Text(
-                  'Outstanding ${money(row['outstandingTotal'], (row['currency'] ?? 'KES').toString())} '
+                  'Outstanding ${money(row['outstandingTotal'], (row['currency'] ?? 'USD').toString())} '
                   '(${asInt(row['outstandingCount'])})',
                   style: TextStyle(color: p.textStrong),
                 ),
                 Text(
-                  'Refunded ${money(row['refundedTotal'], (row['currency'] ?? 'KES').toString())} '
+                  'Refunded ${money(row['refundedTotal'], (row['currency'] ?? 'USD').toString())} '
                   '(${asInt(row['refundedCount'])})',
                   style: TextStyle(color: p.textStrong),
                 ),

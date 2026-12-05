@@ -34,7 +34,7 @@ class FinancePaymentsContent extends StatelessWidget {
                     style: TextStyle(fontSize: 18),
                   ),
                   Text(
-                    'KSh 1,847,500',
+                    'USD 14,300',
                     style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -55,7 +55,7 @@ class FinancePaymentsContent extends StatelessWidget {
                 leading: const Icon(Icons.arrow_downward, color: Colors.green),
                 title: Text('Payment from Client ${index + 1}'),
                 subtitle: const Text('M-Pesa • Today'),
-                trailing: const Text('KSh 2,850', style: TextStyle(fontWeight: FontWeight.bold)),
+                trailing: const Text('USD 22', style: TextStyle(fontWeight: FontWeight.bold)),
               );
             },
           ),

@@ -44,7 +44,7 @@ class FinanceReportsContent extends StatelessWidget {
                 children: const [
                   _ReportCard(
                     title: 'Monthly Revenue',
-                    value: 'KSh 2.84M',
+                    value: 'USD 22.0K',
                     trend: '+12%',
                     trendColor: Colors.green,
                   ),
@@ -56,13 +56,13 @@ class FinanceReportsContent extends StatelessWidget {
                   ),
                   _ReportCard(
                     title: 'Outstanding Balance',
-                    value: 'KSh 487K',
+                    value: 'USD 3.8K',
                     trend: '12 invoices',
                     trendColor: Colors.orange,
                   ),
                   _ReportCard(
                     title: 'Avg Invoice Value',
-                    value: 'KSh 3,240',
+                    value: 'USD 25',
                     trend: 'Stable',
                     trendColor: Colors.green,
                   ),

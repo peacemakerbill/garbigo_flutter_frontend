@@ -5,6 +5,7 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
@@ -222,6 +223,9 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
 
   String _waste = 'GENERAL';
   String _urgency = 'STANDARD';
+
+  /// The currency the offered price is typed in. Starts as the person's default currency.
+  String? _priceCurrency;
   DateTime _when = _tomorrowMorning();
   bool _useSaved = false;
   bool _savePlace = false;
@@ -280,9 +284,25 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
     if (problem == null && kind.isSewage && (volume == null || volume <= 0)) {
       problem = 'Enter the tank size in litres.';
     }
-    final price = _price.text.trim().isEmpty ? null : num.tryParse(_price.text.trim());
-    if (problem == null && _price.text.trim().isNotEmpty && (price == null || price <= 0)) {
+    final typedPrice = _price.text.trim().isEmpty ? null : num.tryParse(_price.text.trim());
+    if (problem == null && _price.text.trim().isNotEmpty && (typedPrice == null || typedPrice <= 0)) {
       problem = 'Price must be a positive number.';
+    }
+    // Requests are priced and saved in US dollars, so a price typed in another currency is converted first.
+    num? price = typedPrice;
+    if (problem == null && typedPrice != null) {
+      final currency = _priceCurrency ?? ref.read(preferredCurrencyProvider).valueOrNull ?? 'USD';
+      if (currency != 'USD') {
+        final rates = ref.read(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
+        final usd = rates.toUsd(typedPrice.toDouble(), currency);
+        if (usd == null) {
+          problem = 'There is no exchange rate for $currency right now. Pick US dollars or try again shortly.';
+        } else if (usd < 0.01) {
+          problem = 'That price is below one US cent.';
+        } else {
+          price = double.parse(usd.toStringAsFixed(2));
+        }
+      }
     }
     if (problem != null) {
       setState(() => _problem = problem);
@@ -333,6 +353,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final kind = widget.kind;
+    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
+    final priceCurrency = _priceCurrency ?? ref.watch(preferredCurrencyProvider).valueOrNull ?? 'USD';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
       children: [
@@ -467,12 +489,14 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                 decoration: const InputDecoration(labelText: 'Notes (optional)'),
               ),
               const SizedBox(height: 10),
-              TextField(
+              CurrencyAmountField(
                 controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Offer a price in KES (optional)',
-                ),
+                currency: priceCurrency,
+                rates: rates,
+                label: 'Offer a price',
+                helper: 'Optional. Requests are priced in US dollars, so the amount is converted when you send it.',
+                lead: 'The request will be priced at about',
+                onCurrencyChanged: (code) => setState(() => _priceCurrency = code),
               ),
               if (_problem != null) ...[
                 const SizedBox(height: 12),

@@ -283,7 +283,7 @@ class FinanceSummaryPage extends StatelessWidget {
 /// Opens one wallet in full: balance, state, linked accounts and every other detail the service holds.
 Future<void> showWalletDetails(BuildContext context, Json row) {
   final frozen = row['isFrozen'] == true || row['frozen'] == true;
-  final currency = (row['currency'] ?? 'KES').toString();
+  final currency = (row['currency'] ?? 'USD').toString();
   final account = (row['accountNumber'] ?? row['userId'] ?? 'Wallet').toString();
   return showDetailsDialog(
     context,
@@ -322,7 +322,7 @@ class FinanceDepositsPage extends StatelessWidget {
       ],
       record: RecordSpec(
         icon: Icons.south_west,
-        title: (row) => money(row['amount'], (row['currency'] ?? 'KES').toString()),
+        title: (row) => money(row['amount'], (row['currency'] ?? 'USD').toString()),
         subtitle: (row) =>
             '${row['provider'] ?? ''} ${row['channel'] ?? ''}  -  ${displayValue(row['createdAt'])}',
         badgeKeys: const ['status'],
@@ -365,7 +365,7 @@ class FinanceDisbursementsPage extends StatelessWidget {
       ],
       record: RecordSpec(
         icon: Icons.north_east,
-        title: (row) => money(row['amount'], (row['currency'] ?? 'KES').toString()),
+        title: (row) => money(row['amount'], (row['currency'] ?? 'USD').toString()),
         subtitle: (row) =>
             '${row['provider'] ?? ''} to ${row['destination'] ?? ''}  -  ${displayValue(row['createdAt'])}',
         badgeKeys: const ['status'],
@@ -373,7 +373,7 @@ class FinanceDisbursementsPage extends StatelessWidget {
           FieldSpec.user('User', 'userId', nameKey: 'userEmail'),
           FieldSpec('Debited', (row) => row['totalDebited'] == null
               ? ''
-              : money(row['totalDebited'], (row['currency'] ?? 'KES').toString())),
+              : money(row['totalDebited'], (row['currency'] ?? 'USD').toString())),
           FieldSpec('Commission rate', (row) => row['commissionRate'] == null
               ? ''
               : '${(asDouble(row['commissionRate']) * 100).toStringAsFixed(1)}%'),
@@ -398,7 +398,7 @@ class FinanceTransfersPage extends StatelessWidget {
       query: const {'sort': 'createdAt,desc'},
       record: RecordSpec(
         icon: Icons.swap_horiz,
-        title: (row) => money(row['amount'], (row['currency'] ?? 'KES').toString()),
+        title: (row) => money(row['amount'], (row['currency'] ?? 'USD').toString()),
         subtitle: (row) => 'Wallet to wallet transfer',
         badgeKeys: const ['status'],
         fields: [
@@ -407,7 +407,7 @@ class FinanceTransfersPage extends StatelessWidget {
           FieldSpec.user('To', 'recipientId', nameKey: 'recipientEmail'),
           FieldSpec('Total debited', (row) => row['totalDebited'] == null
               ? ''
-              : money(row['totalDebited'], (row['currency'] ?? 'KES').toString())),
+              : money(row['totalDebited'], (row['currency'] ?? 'USD').toString())),
           FieldSpec.key('Note', 'description'),
           FieldSpec.key('Reference', 'reference'),
           FieldSpec.key('Why it failed', 'failureReason'),
@@ -430,7 +430,7 @@ class FinancePaymentsPage extends StatelessWidget {
       query: const {'sort': 'createdAt,desc'},
       record: RecordSpec(
         icon: Icons.receipt_long_outlined,
-        title: (row) => money(row['amount'], (row['currency'] ?? 'KES').toString()),
+        title: (row) => money(row['amount'], (row['currency'] ?? 'USD').toString()),
         subtitle: (row) =>
             '${row['service'] ?? ''}  -  ${displayValue(row['createdAt'])}',
         badgeKeys: const ['status'],
@@ -465,14 +465,14 @@ class FinanceLedgerPage extends StatelessWidget {
       ],
       record: RecordSpec(
         icon: Icons.menu_book_outlined,
-        title: (row) => money(row['amount'], (row['currency'] ?? 'KES').toString()),
+        title: (row) => money(row['amount'], (row['currency'] ?? 'USD').toString()),
         subtitle: (row) =>
             '${prettyEnum((row['type'] ?? '').toString())}  -  ${displayValue(row['createdAt'])}',
         fields: [
           FieldSpec.key('What', 'description'),
           FieldSpec('Gross', (row) => row['grossAmount'] == null
               ? ''
-              : money(row['grossAmount'], (row['currency'] ?? 'KES').toString())),
+              : money(row['grossAmount'], (row['currency'] ?? 'USD').toString())),
           FieldSpec('Rate', (row) => row['rateApplied'] == null
               ? ''
               : '${(asDouble(row['rateApplied']) * 100).toStringAsFixed(2)}%'),
@@ -518,7 +518,7 @@ class FinanceWalletsPage extends StatelessWidget {
         fields: [
           FieldSpec.user('Owner', 'userId', nameKey: 'userEmail'),
           FieldSpec('Balance', (row) =>
-              money(row['balance'], (row['currency'] ?? 'KES').toString())),
+              money(row['balance'], (row['currency'] ?? 'USD').toString())),
           FieldSpec('State', (row) => (row['isFrozen'] == true || row['frozen'] == true)
               ? 'Frozen'
               : 'Active'),

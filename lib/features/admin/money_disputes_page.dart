@@ -269,7 +269,7 @@ class MoneyDisputesPage extends StatelessWidget {
                         ),
                         if (r['quotedPrice'] != null)
                           Text(
-                            money(r['quotedPrice'], text(r['currency']).isEmpty ? 'KES' : text(r['currency'])),
+                            money(r['quotedPrice'], text(r['currency']).isEmpty ? 'USD' : text(r['currency'])),
                             style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700, fontSize: 13),
                           ),
                       ],
