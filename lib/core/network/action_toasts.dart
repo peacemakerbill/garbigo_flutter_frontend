@@ -13,6 +13,7 @@ class ActionToasts extends Interceptor {
     RegExp(r'/messages(/|$)'),
     RegExp(r'/api/calls'),
     RegExp(r'/api/call-settings'),
+    RegExp(r'/api/storage-settings'),
     RegExp(r'/location'),
     RegExp(r'/read(/|$)'),
     RegExp(r'/typing'),

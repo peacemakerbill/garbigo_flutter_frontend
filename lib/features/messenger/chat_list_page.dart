@@ -3,7 +3,9 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
+import 'package:garbigo_frontend/features/admin/messenger_admin_page.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
+import 'package:garbigo_frontend/features/calls/call_providers.dart';
 import 'package:garbigo_frontend/features/calls/calls_page.dart';
 import 'package:garbigo_frontend/features/messenger/conversation_pane.dart';
 import 'package:garbigo_frontend/features/messenger/group_info_page.dart';
@@ -236,6 +238,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     final p = context.palette;
     final state = ref.watch(chatsProvider);
     final me = ref.watch(userProvider).user?.id ?? '';
+    final isAdmin = ref.watch(callSettingsProvider.select((s) => s.valueOrNull?.canManage ?? false));
     if (state.loading && state.chats == null) return const LoadingPane();
     if (state.error != null && state.chats == null) {
       return ErrorPane(message: state.error!, onRetry: () => ref.read(chatsProvider.notifier).load());
@@ -261,6 +264,12 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
             child: Row(
               children: [
                 Expanded(child: Text('Messenger', style: TextStyle(color: p.textStrong, fontFamily: p.displayFont, fontSize: 20, fontWeight: FontWeight.w800))),
+                if (isAdmin)
+                  IconButton(
+                    tooltip: 'Messenger settings',
+                    onPressed: () => openMessengerAdmin(context),
+                    icon: Icon(Icons.settings_outlined, color: p.textMuted),
+                  ),
                 IconButton(
                   tooltip: 'Calls',
                   onPressed: () => openCalls(context),

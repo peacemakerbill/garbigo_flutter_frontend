@@ -5,6 +5,7 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/features/admin/messenger_admin_page.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -231,7 +232,9 @@ class _ServiceCard extends ConsumerWidget {
     );
     final pending = state.maybeWhen(data: (s) => s.pendingRestart.length, orElse: () => 0);
     return Panel(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServiceSettingsPage(serviceId: service.id))),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => service.id == 'messenger' ? const MessengerAdminPage() : ServiceSettingsPage(serviceId: service.id),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
