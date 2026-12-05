@@ -238,7 +238,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     final p = context.palette;
     final state = ref.watch(chatsProvider);
     final me = ref.watch(userProvider).user?.id ?? '';
-    final isAdmin = ref.watch(callSettingsProvider.select((s) => s.valueOrNull?.canManage ?? false));
+    final isAdmin = ref.watch(callSettingsProvider.select((s) => s.value?.canManage ?? false));
     if (state.loading && state.chats == null) return const LoadingPane();
     if (state.error != null && state.chats == null) {
       return ErrorPane(message: state.error!, onRetry: () => ref.read(chatsProvider.notifier).load());

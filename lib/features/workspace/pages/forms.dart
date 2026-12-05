@@ -291,9 +291,9 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
     // Requests are priced and saved in US dollars, so a price typed in another currency is converted first.
     num? price = typedPrice;
     if (problem == null && typedPrice != null) {
-      final currency = _priceCurrency ?? ref.read(preferredCurrencyProvider).valueOrNull ?? 'USD';
+      final currency = _priceCurrency ?? ref.read(preferredCurrencyProvider).value ?? 'USD';
       if (currency != 'USD') {
-        final rates = ref.read(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
+        final rates = ref.read(currencyRatesProvider).value ?? CurrencyRates.fallback;
         final usd = rates.toUsd(typedPrice.toDouble(), currency);
         if (usd == null) {
           problem = 'There is no exchange rate for $currency right now. Pick US dollars or try again shortly.';
@@ -353,8 +353,8 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final kind = widget.kind;
-    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
-    final priceCurrency = _priceCurrency ?? ref.watch(preferredCurrencyProvider).valueOrNull ?? 'USD';
+    final rates = ref.watch(currencyRatesProvider).value ?? CurrencyRates.fallback;
+    final priceCurrency = _priceCurrency ?? ref.watch(preferredCurrencyProvider).value ?? 'USD';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
       children: [

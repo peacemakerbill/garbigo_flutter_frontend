@@ -2,45 +2,55 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 
+/// A file the person chose. The contents are already read into memory, so it can be sent or previewed straight away.
+class PickedFile {
+  const PickedFile({required this.name, required this.bytes});
+
+  final String name;
+  final Uint8List bytes;
+
+  int get size => bytes.length;
+}
+
 /// Opens the system dialog to choose files, on every platform, with nothing for the person to install.
 ///
-/// file_picker opens the dialog through helper programs on Linux (zenity, qarma or kdialog), and fails on a computer
-/// that has none of them. On Linux this therefore uses file_selector, which opens the same GTK dialog the app window is
-/// already built on. Windows, macOS, phones and browsers use file_picker, which has its own dialog there.
+/// On Linux this uses file_selector, which opens the same GTK dialog the app window is already built on, so it works on
+/// any desktop without a helper program or a desktop portal. Windows, macOS, phones and browsers use file_picker, which
+/// has its own dialog there.
 ///
-/// Takes and returns what file_picker does, so a call reads like `FilePicker.platform.pickFiles`. Returns null when the
-/// person cancels.
-Future<FilePickerResult?> pickFilesAnywhere({
+/// Returns an empty list when the person cancels. Every file comes back with its contents read.
+Future<List<PickedFile>> pickFilesAnywhere({
   FileType type = FileType.any,
   List<String>? allowedExtensions,
   bool allowMultiple = false,
-  bool withData = false,
 }) async {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux) {
     try {
-      final picked = await fs.openFiles(acceptedTypeGroups: _groupsFor(type, allowedExtensions));
-      if (picked.isEmpty) return null;
-      final chosen = allowMultiple ? picked : <fs.XFile>[picked.first];
-      final files = <PlatformFile>[];
-      for (final file in chosen) {
-        files.add(PlatformFile(
-          name: file.name,
-          size: await file.length(),
-          path: file.path,
-          bytes: withData ? await file.readAsBytes() : null,
-        ));
+      final groups = _groupsFor(type, allowedExtensions);
+      final List<fs.XFile> chosen;
+      if (allowMultiple) {
+        chosen = await fs.openFiles(acceptedTypeGroups: groups);
+      } else {
+        final one = await fs.openFile(acceptedTypeGroups: groups);
+        chosen = one == null ? const <fs.XFile>[] : <fs.XFile>[one];
       }
-      return FilePickerResult(files);
+      return <PickedFile>[
+        for (final file in chosen) PickedFile(name: file.name, bytes: await file.readAsBytes()),
+      ];
     } catch (e) {
       debugPrint('The GTK file dialog could not open, trying file_picker: $e');
     }
   }
-  return FilePicker.platform.pickFiles(
-    type: type,
-    allowedExtensions: allowedExtensions,
-    allowMultiple: allowMultiple,
-    withData: withData,
-  );
+  final List<PlatformFile> chosen;
+  if (allowMultiple) {
+    chosen = await FilePicker.pickFiles(type: type, allowedExtensions: allowedExtensions);
+  } else {
+    final one = await FilePicker.pickFile(type: type, allowedExtensions: allowedExtensions);
+    chosen = one == null ? const <PlatformFile>[] : <PlatformFile>[one];
+  }
+  return <PickedFile>[
+    for (final file in chosen) PickedFile(name: file.name, bytes: await file.readAsBytes()),
+  ];
 }
 
 const List<String> _imageExt = <String>['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif'];

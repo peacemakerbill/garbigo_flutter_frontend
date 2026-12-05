@@ -117,7 +117,7 @@ class UserChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final known = (name ?? '').trim().isNotEmpty;
-    final card = (known && photo != null) ? null : ref.watch(personCardProvider(userId)).valueOrNull;
+    final card = (known && photo != null) ? null : ref.watch(personCardProvider(userId)).value;
     final shownName = known ? name!.trim() : (card?.name ?? 'Loading');
     final shownPhoto = (photo != null && photo!.isNotEmpty) ? photo : card?.photo;
     final role = card?.role ?? '';
@@ -183,7 +183,7 @@ class _PreviewDialog extends ConsumerWidget {
     final p = context.palette;
     final me = ref.watch(userProvider).user?.id;
     final card = ref.watch(personCardProvider(userId));
-    final stats = ref.watch(_statsProvider(userId)).valueOrNull;
+    final stats = ref.watch(_statsProvider(userId)).value;
     return Dialog(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,

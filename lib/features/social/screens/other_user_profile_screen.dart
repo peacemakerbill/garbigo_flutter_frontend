@@ -77,7 +77,7 @@ class _OtherUserProfileScreenState extends ConsumerState<OtherUserProfileScreen>
     final social = ref.watch(_provider);
     final me = ref.watch(userProvider).user;
     final own = me?.id == widget.userId;
-    final card = ref.watch(personCardProvider(widget.userId)).valueOrNull;
+    final card = ref.watch(personCardProvider(widget.userId)).value;
     final name = _name(social, me, card);
     final photo = (social.profileAvatarUrl ?? '').isNotEmpty ? social.profileAvatarUrl : card?.photo;
     final cover = (social.profileCoverUrl ?? '').isNotEmpty ? social.profileCoverUrl : card?.cover;

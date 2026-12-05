@@ -291,9 +291,9 @@ class _ExportBodyState extends State<_ExportBody> {
   }
 
   Future<Uint8List?> _pickPicture(int maxSide) async {
-    final result = await pickFilesAnywhere(type: FileType.image, withData: true);
-    final bytes = result?.files.single.bytes;
-    if (bytes == null) return null;
+    final result = await pickFilesAnywhere(type: FileType.image);
+    if (result.isEmpty) return null;
+    final bytes = result.first.bytes;
     final png = await preparePicture(bytes, maxSide: maxSide);
     if (png == null) Toaster.error('That file is not a picture the app can read.');
     return png;

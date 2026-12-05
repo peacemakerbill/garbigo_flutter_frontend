@@ -190,7 +190,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 
   List<Widget> _buildWallet(BuildContext context, WalletState state) {
     final wallet = state.wallet!;
-    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
+    final rates = ref.watch(currencyRatesProvider).value ?? CurrencyRates.fallback;
     return [
       Reveal(
         child: WalletBalanceCard(

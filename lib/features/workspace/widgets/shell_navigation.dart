@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 /// Any page can ask the dashboard to open a section by its label, for example "Messenger". The dashboard clears the
 /// request once it has opened the section. When the person is on a page outside the dashboard, such as a profile,

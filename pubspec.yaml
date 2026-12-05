@@ -13,40 +13,39 @@ dependencies:
     sdk: flutter
 
   # State Management
-  flutter_riverpod: ^2.5.1
+  flutter_riverpod: ^3.5.0
 
   # HTTP
   dio: ^5.5.0
 
   # Navigation
-  go_router: ^14.2.7
+  go_router: ^18.1.5
 
   # Social Login
-  google_sign_in: ^6.2.1
+  google_sign_in: ^7.2.0
   flutter_facebook_auth: ^7.0.0
-  sign_in_with_apple: ^6.1.0
+  sign_in_with_apple: ^8.2.0
   # Opens Google, Facebook or GitHub in the browser on desktop and web and catches the answer, as Premisave does.
   flutter_web_auth_2: ^5.1.0
 
   # Image Picker
   image_picker: ^1.1.2
-  file_picker: ^8.1.2
+  file_picker: ^13.0.0
   # The save and open dialogs on Linux. file_picker needs zenity or kdialog there, this one uses the GTK the app already has.
   file_selector: ^1.0.3
 
   # Storage
   shared_preferences: ^2.3.2
-  flutter_secure_storage: ^9.2.2
+  flutter_secure_storage: ^11.2.0
 
   # Brand logos for the social sign in buttons
   flutter_svg: ^2.0.10+1
 
   # Utils
-  fluttertoast: ^8.2.6
   geolocator: ^14.0.2
   permission_handler: ^12.0.1
-  flutter_map: '>=8.2.0 <8.4.0'
-  latlong2: ^0.9.1
+  flutter_map: ^8.2.0
+  latlong2: ^0.10.1
   google_maps_flutter: ^2.10.0
   web: ^1.1.0
   web_socket_channel: ^3.0.1
@@ -61,17 +60,14 @@ dependencies:
   audioplayers: ^6.1.0
   flutter_background: ^1.3.0+1
 
-  # Export engine: PDF documents. image is held below 4.11 because newer releases need a newer Dart than this app targets.
+  # Export engine: PDF documents.
   pdf: ^3.11.1
-  image: ">=4.5.4 <4.11.0"
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
 
-dependency_overrides:
-  flutter_secure_storage_linux: ^1.2.3
 
 flutter:
   uses-material-design: true

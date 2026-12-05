@@ -184,7 +184,7 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final busy = ref.watch(walletProvider.select((s) => s.busy));
-    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
+    final rates = ref.watch(currencyRatesProvider).value ?? CurrencyRates.fallback;
     final wallet = widget.wallet;
     final currency = _currency ?? wallet.preferredCurrency;
 

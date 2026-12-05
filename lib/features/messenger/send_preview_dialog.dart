@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:garbigo_frontend/core/files/pick_files.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_common.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 /// What the person chose in the preview: the files still ticked and the caption to send with them.
 class SendChoice {
   const SendChoice(this.files, this.caption);
-  final List<PlatformFile> files;
+  final List<PickedFile> files;
   final String caption;
 }
 
 /// Shows the files about to be sent, photos as pictures and the rest as cards, with a caption box. Returns null when the
 /// person cancels.
-Future<SendChoice?> showSendPreview(BuildContext context, List<PlatformFile> files, {String recipient = ''}) {
+Future<SendChoice?> showSendPreview(BuildContext context, List<PickedFile> files, {String recipient = ''}) {
   return showDialog<SendChoice>(
     context: context,
     builder: (_) => _SendPreview(files: files, recipient: recipient),
@@ -22,7 +22,7 @@ Future<SendChoice?> showSendPreview(BuildContext context, List<PlatformFile> fil
 class _SendPreview extends StatefulWidget {
   const _SendPreview({required this.files, required this.recipient});
 
-  final List<PlatformFile> files;
+  final List<PickedFile> files;
   final String recipient;
 
   @override
@@ -30,7 +30,7 @@ class _SendPreview extends StatefulWidget {
 }
 
 class _SendPreviewState extends State<_SendPreview> {
-  late List<PlatformFile> _files = [...widget.files];
+  late List<PickedFile> _files = [...widget.files];
   final TextEditingController _caption = TextEditingController();
 
   @override
@@ -39,7 +39,7 @@ class _SendPreviewState extends State<_SendPreview> {
     super.dispose();
   }
 
-  bool _isPhoto(PlatformFile f) => f.bytes != null && isImageName(f.name);
+  bool _isPhoto(PickedFile f) => isImageName(f.name);
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +106,7 @@ class _SendPreviewState extends State<_SendPreview> {
     );
   }
 
-  Widget _big(GarbigoPalette p, PlatformFile f) {
+  Widget _big(GarbigoPalette p, PickedFile f) {
     if (_isPhoto(f)) {
       return Column(
         children: [
@@ -114,7 +114,7 @@ class _SendPreviewState extends State<_SendPreview> {
             borderRadius: BorderRadius.circular(p.radius),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 360),
-              child: Image.memory(f.bytes!, fit: BoxFit.contain),
+              child: Image.memory(f.bytes, fit: BoxFit.contain),
             ),
           ),
           const SizedBox(height: 8),
@@ -127,7 +127,7 @@ class _SendPreviewState extends State<_SendPreview> {
 
   Widget _list(GarbigoPalette p) => Column(children: [for (final f in _files) _tile(p, f, removable: true)]);
 
-  Widget _tile(GarbigoPalette p, PlatformFile f, {required bool removable}) {
+  Widget _tile(GarbigoPalette p, PickedFile f, {required bool removable}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
@@ -135,7 +135,7 @@ class _SendPreviewState extends State<_SendPreview> {
       child: Row(
         children: [
           if (_isPhoto(f))
-            ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(width: 48, height: 48, child: Image.memory(f.bytes!, fit: BoxFit.cover)))
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(width: 48, height: 48, child: Image.memory(f.bytes, fit: BoxFit.cover)))
           else
             Container(
               width: 48,

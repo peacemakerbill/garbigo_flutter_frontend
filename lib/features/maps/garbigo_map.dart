@@ -6,6 +6,7 @@ import 'package:garbigo_frontend/features/maps/map_models.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Moves the camera of a [GarbigoMap] from outside the widget.
 class GarbigoMapController {
@@ -225,9 +226,15 @@ class _GarbigoMapState extends State<GarbigoMap> {
               ),
             ]),
         MarkerLayer(markers: [for (final m in widget.markers) _osmMarker(context, m)]),
-        const RichAttributionWidget(
-          alignment: AttributionAlignment.bottomLeft,
-          attributions: [TextSourceAttribution('OpenStreetMap contributors')],
+        ExpandableAttributionLayer(
+          alignment: Alignment.bottomLeft,
+          expandedBuilder: (_) => GestureDetector(
+            onTap: () => launchUrl(
+              Uri.parse('https://www.openstreetmap.org/copyright'),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: const Text('\u00a9 OpenStreetMap contributors'),
+          ),
         ),
       ],
     );

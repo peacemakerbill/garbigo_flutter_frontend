@@ -366,7 +366,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
                   currency: _provider == DepositProvider.flutterwave
                       ? _currency.text.trim().toUpperCase()
                       : 'KES',
-                  rates: ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback,
+                  rates: ref.watch(currencyRatesProvider).value ?? CurrencyRates.fallback,
                   lead: 'Your wallet will be credited about',
                 ),
               ..._extraFields(),

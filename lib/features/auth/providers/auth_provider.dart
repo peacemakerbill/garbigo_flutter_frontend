@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:garbigo_frontend/core/config/app_config.dart';
 import 'package:garbigo_frontend/core/network/api_client.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
@@ -10,6 +11,19 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../../location/providers/live_location_provider.dart';
+
+/// Google's phone sign in has to be set up once, before the first use, and not again.
+Future<void>? _googleSignInReady;
+
+Future<void> _prepareGoogleSignIn() {
+  const serverClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+  return _googleSignInReady ??= GoogleSignIn.instance
+      .initialize(serverClientId: serverClientId.isEmpty ? null : serverClientId)
+      .catchError((Object e) {
+    _googleSignInReady = null;
+    throw e;
+  });
+}
 
 class AuthState {
   final bool isLoading;
@@ -349,17 +363,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> googleLogin() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      const serverClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
-      final googleUser = await GoogleSignIn(
-        scopes: const ['email', 'profile'],
-        serverClientId: serverClientId.isEmpty ? null : serverClientId,
-      ).signIn();
-      if (googleUser == null) {
-        state = state.copyWith(isLoading: false);
-        return;
+      await _prepareGoogleSignIn();
+      final GoogleSignInAccount googleUser;
+      try {
+        googleUser = await GoogleSignIn.instance.authenticate();
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled) {
+          state = state.copyWith(isLoading: false);
+          return;
+        }
+        rethrow;
       }
-      final googleAuth = await googleUser.authentication;
-      final idToken = googleAuth.idToken;
+      final idToken = googleUser.authentication.idToken;
       if (idToken == null) {
         throw Exception('Google gave no ID token. Set GOOGLE_CLIENT_ID to the Web client id.');
       }

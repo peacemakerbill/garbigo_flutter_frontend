@@ -243,19 +243,14 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
   }
 
   Future<void> _pickFiles(FileType type) async {
-    FilePickerResult? picked;
+    List<PickedFile> usable;
     try {
-      picked = await pickFilesAnywhere(type: type, allowMultiple: true, withData: true);
+      usable = await pickFilesAnywhere(type: type, allowMultiple: true);
     } catch (e) {
       Toaster.error('Could not open the file picker.');
       return;
     }
-    if (picked == null || picked.files.isEmpty || !mounted) return;
-    final usable = picked.files.where((f) => f.bytes != null).toList();
-    if (usable.isEmpty) {
-      Toaster.error('That file could not be read.');
-      return;
-    }
+    if (usable.isEmpty || !mounted) return;
     final recipient = widget.chat.title;
     final choice = await showSendPreview(context, usable, recipient: recipient);
     if (choice == null || !mounted) return;
@@ -275,7 +270,7 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
       try {
         final sent = await api.sendFile(
           _chatId,
-          f.bytes!,
+          f.bytes,
           f.name,
           caption: done == 0 ? choice.caption : '',
           replyTo: done == 0 ? reply : null,

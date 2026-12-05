@@ -20,11 +20,11 @@ enum Role {
     );
   }
 
-  /// Get all role names as List<String> for dropdowns, etc.
+  /// Get all role names as `List<String>` for dropdowns, etc.
   static List<String> get allRoleNames =>
       Role.values.map((r) => r.name).toList();
 
-  /// Get all roles as List<Role>
+  /// Get all roles as `List<Role>`
   static List<Role> get allRoles => Role.values;
 
   @override

@@ -45,13 +45,10 @@ Future<PickedDoc?> pickFromFiles({required bool imagesOnly}) async {
   final result = await pickFilesAnywhere(
     type: FileType.custom,
     allowedExtensions: imagesOnly ? const ['jpg', 'jpeg', 'png'] : const ['pdf', 'jpg', 'jpeg', 'png'],
-    withData: true,
   );
-  if (result == null || result.files.isEmpty) return null;
-  final file = result.files.first;
-  final bytes = file.bytes;
-  if (bytes == null) return null;
-  return PickedDoc(bytes: bytes, name: file.name, mime: mimeOf(file.name));
+  if (result.isEmpty) return null;
+  final file = result.first;
+  return PickedDoc(bytes: file.bytes, name: file.name, mime: mimeOf(file.name));
 }
 
 /// Downloads a protected file from the auth service with the signed in person's token.

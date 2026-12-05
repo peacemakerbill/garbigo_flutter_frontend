@@ -8,8 +8,7 @@ import 'package:garbigo_frontend/core/ui/toaster.dart';
 /// Asks where to save a file and writes it there. Returns false when the person cancels.
 ///
 /// Nothing has to be installed for this to work:
-///  - Phones: file_picker writes the bytes itself.
-///  - Windows and macOS: file_picker opens the system dialog and the bytes are written here.
+///  - Phones, Windows and macOS: file_picker opens the system dialog and writes the bytes itself.
 ///  - Linux: file_selector opens the GTK dialog the app is already built on. file_picker would need zenity, qarma or
 ///    kdialog there, which a computer may not have.
 ///  - If a dialog still cannot open for any reason, the file is saved into the Downloads folder and the person is told
@@ -24,16 +23,12 @@ Future<bool> saveBytesAs(String fileName, Uint8List bytes) async {
       await File(location.path).writeAsBytes(bytes);
       return true;
     }
-    final path = await FilePicker.platform.saveFile(
+    final saved = await FilePicker.saveFile(
       dialogTitle: 'Save file',
       fileName: fileName,
-      bytes: mobile ? bytes : null,
+      bytes: bytes,
     );
-    if (path == null) return false;
-    if (!mobile) {
-      await File(path).writeAsBytes(bytes);
-    }
-    return true;
+    return saved != null;
   } catch (e) {
     if (mobile) rethrow;
     debugPrint('The save dialog could not open, saving to Downloads: $e');

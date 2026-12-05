@@ -163,7 +163,7 @@ class CallsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final history = ref.watch(callHistoryProvider);
-    final settings = ref.watch(callSettingsProvider).valueOrNull;
+    final settings = ref.watch(callSettingsProvider).value;
     final me = ref.watch(userProvider).user?.id ?? '';
     final chats = ref.watch(chatsProvider.select((s) => s.chats)) ?? const <ChatSummary>[];
     final byChat = <String, ChatSummary>{for (final c in chats) c.id: c};
@@ -204,7 +204,7 @@ class CallsPage extends ConsumerWidget {
                       child: Row(
                         children: [
                           Expanded(child: Text('Recent calls', style: TextStyle(color: p.textMuted, fontWeight: FontWeight.w800, fontSize: 13))),
-                          if (history.valueOrNull?.isNotEmpty ?? false) TextButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
+                          if (history.value?.isNotEmpty ?? false) TextButton(onPressed: () => _clear(context, ref), child: const Text('Clear')),
                         ],
                       ),
                     ),
@@ -513,7 +513,7 @@ class ActiveCallBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
-    final active = ref.watch(activeCallInChatProvider(chatId)).valueOrNull;
+    final active = ref.watch(activeCallInChatProvider(chatId)).value;
     final inCallId = ref.watch(callProvider.select((s) => s.session?.callId));
     if (active == null || !active.isOpen) return const SizedBox.shrink();
     final mine = inCallId == active.id;

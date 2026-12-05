@@ -25,8 +25,11 @@ void main() async {
   usePathUrlStrategy();
 
   runApp(
-    const ProviderScope(
-      child: MyApp(),
+    ProviderScope(
+      // Riverpod 3 retries a failing provider up to ten times by default. The app already shows its own retry buttons,
+      // so a failed request is reported at once, as it was before.
+      retry: (retryCount, error) => null,
+      child: const MyApp(),
     ),
   );
 }

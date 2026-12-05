@@ -67,7 +67,7 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final busy = ref.watch(walletProvider.select((s) => s.busy));
-    final rates = ref.watch(currencyRatesProvider).valueOrNull ?? CurrencyRates.fallback;
+    final rates = ref.watch(currencyRatesProvider).value ?? CurrencyRates.fallback;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
