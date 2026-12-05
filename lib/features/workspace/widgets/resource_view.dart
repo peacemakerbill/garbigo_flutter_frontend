@@ -67,9 +67,17 @@ class RecordSpec {
 }
 
 class Choice {
-  const Choice(this.value, this.label);
+  const Choice(this.value, this.label, {this.subtitle, this.photo, this.personId});
   final String value;
   final String label;
+
+  /// A second line under the label, such as a username and email.
+  final String? subtitle;
+
+  /// For a choice that is a person: their picture address (when the list has it) and their id. A picture is drawn in the
+  /// search list, and looked up by [personId] when [photo] is empty.
+  final String? photo;
+  final String? personId;
 }
 
 enum PromptKind { text, multiline, number, choice }
@@ -1198,7 +1206,17 @@ class _PromptDialogState extends State<_PromptDialog> {
           label: field.label,
           helper: field.hint,
           value: options.any((o) => o.value == current) ? current : null,
-          items: [for (final option in options) PickerItem<String>(value: option.value, title: option.label)],
+          items: [
+            for (final option in options)
+              PickerItem<String>(
+                value: option.value,
+                title: option.label,
+                subtitle: option.subtitle,
+                leading: option.personId == null
+                    ? null
+                    : _ChoiceAvatar(personId: option.personId!, name: option.label, photo: option.photo),
+              ),
+          ],
           onChanged: (value) => setState(() => _choices[field.name] = value),
         );
       }
@@ -1222,5 +1240,21 @@ class _PromptDialogState extends State<_PromptDialog> {
           : TextInputType.text,
       decoration: InputDecoration(labelText: field.label, helperText: field.hint),
     );
+  }
+}
+
+/// The round picture beside a person in a choice list. It uses the picture the list came with, or looks the person up.
+class _ChoiceAvatar extends ConsumerWidget {
+  const _ChoiceAvatar({required this.personId, required this.name, this.photo});
+
+  final String personId;
+  final String name;
+  final String? photo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final known = photo != null && photo!.isNotEmpty;
+    final card = known ? null : ref.watch(personCardProvider(personId)).value;
+    return PersonAvatar(name: name, photo: known ? photo : card?.photo, radius: 18);
   }
 }

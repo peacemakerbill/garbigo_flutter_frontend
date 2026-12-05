@@ -129,10 +129,16 @@ Future<List<Choice>> loadCollectorChoices(WidgetRef ref) async {
   final body = await sendRequest(ref.read(collectionDioProvider), 'GET', '/collectors');
   return extractItems(body).map((row) {
     final rating = row['averageRating'];
-    final suffix = rating == null ? '' : '  -  ${asDouble(rating).toStringAsFixed(1)} stars';
+    final id = (row['id'] ?? '').toString();
+    final email = (row['email'] ?? '').toString();
     return Choice(
-      (row['id'] ?? '').toString(),
-      '${row['name'] ?? row['email'] ?? 'Collector'}$suffix',
+      id,
+      (row['name'] ?? row['email'] ?? 'Collector').toString(),
+      subtitle: [
+        if (email.isNotEmpty) email,
+        if (rating != null) '${asDouble(rating).toStringAsFixed(1)} stars',
+      ].join('  -  '),
+      personId: id,
     );
   }).toList();
 }
@@ -147,7 +153,19 @@ Future<List<Choice>> loadCollectorChoicesForStaff(WidgetRef ref) async {
   );
   return extractItems(body).map((row) {
     final name = (row['name'] ?? row['username'] ?? row['email'] ?? 'Collector').toString();
-    return Choice((row['id'] ?? '').toString(), name);
+    final id = (row['id'] ?? '').toString();
+    final username = (row['username'] ?? '').toString();
+    final email = (row['email'] ?? '').toString();
+    return Choice(
+      id,
+      name,
+      subtitle: [
+        if (username.isNotEmpty) '@$username',
+        if (email.isNotEmpty) email,
+      ].join('  -  '),
+      photo: (row['profilePictureUrl'] ?? '').toString(),
+      personId: id,
+    );
   }).toList();
 }
 
