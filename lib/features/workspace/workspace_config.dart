@@ -357,6 +357,13 @@ class WorkspaceConfig {
         maxWidth: 1000,
         builder: (context, shell) => const RatesPanel(),
       ),
+      ShellDestination(
+        label: 'Garbigo ledger',
+        tab: 'Ledger',
+        icon: Icons.menu_book_outlined,
+        caption: 'Every commission and revenue entry the platform recorded',
+        builder: (context, shell) => const FinanceLedgerPage(),
+      ),
     ];
     final explore = pages.length;
     final documents = explore + 1;
@@ -369,7 +376,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Users', icon: Icons.groups_outlined, pages: [8]),
         const ShellMenu(label: 'Applications', icon: Icons.assignment_ind_outlined, pages: [9]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore, 7]),
-        const ShellMenu(label: 'Finance', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19, 21]),
+        const ShellMenu(label: 'Finance', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19, 21, 22]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [17]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [18]),
         const ShellMenu(label: 'Security', icon: Icons.shield_outlined, pages: [10]),
@@ -449,6 +456,13 @@ class WorkspaceConfig {
         caption: 'Review people who want to collect',
         builder: (context, shell) => const ApplicationsPage(),
       ),
+      ShellDestination(
+        label: 'Garbigo ledger',
+        tab: 'Ledger',
+        icon: Icons.menu_book_outlined,
+        caption: 'Every commission and revenue entry the platform recorded',
+        builder: (context, shell) => const FinanceLedgerPage(),
+      ),
     ];
     final explore = pages.length;
     final documents = explore + 1;
@@ -459,7 +473,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Overview', icon: Icons.dashboard_outlined, pages: [0]),
         const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [1, 2, 3, 4]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
-        const ShellMenu(label: 'Finance', icon: Icons.payments_outlined, pages: [5, 6]),
+        const ShellMenu(label: 'Finance', icon: Icons.payments_outlined, pages: [5, 6, 10]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
@@ -498,8 +512,10 @@ class WorkspaceConfig {
         builder: (context, shell) => const FinancePaymentsPage(),
       ),
       ShellDestination(
-        label: 'Ledger',
+        label: 'Garbigo ledger',
+        tab: 'Ledger',
         icon: Icons.menu_book_outlined,
+        caption: 'Every commission and revenue entry the platform recorded',
         builder: (context, shell) => const FinanceLedgerPage(),
       ),
       ShellDestination(

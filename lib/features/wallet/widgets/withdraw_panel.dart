@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/phone_owner_check.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
 enum _Method { mpesa, pochi, paypal, bank }
@@ -237,10 +239,13 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
                   decoration: InputDecoration(
                     labelText: _method == _Method.paypal ? 'PayPal email' : 'Phone number that receives the money',
                     hintText: _method == _Method.paypal ? 'you@example.com' : '2547XXXXXXXX',
-                    prefixIcon: Icon(_method == _Method.paypal ? Icons.alternate_email : Icons.phone_android),
+                    prefixIcon: _method == _Method.paypal
+                        ? const Icon(Icons.alternate_email)
+                        : PhoneCountryButton(controller: _destination),
                   ),
                   validator: _validDestination,
                 ),
+                if (_method != _Method.paypal) SafaricomNameCheck(controller: _destination),
                 const SizedBox(height: 14),
               ],
               CurrencyAmountField(

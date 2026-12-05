@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/export/export_dialog.dart';
 import 'package:garbigo_frontend/core/export/export_models.dart';
+import 'package:garbigo_frontend/core/geo/search_picker.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
@@ -701,6 +702,37 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     );
   }
 
+  /// A short list of choices is a dropdown. A long one opens a search box, so nobody has to scroll to find a value.
+  Widget _filterDropdown(FilterSpec filter) {
+    if (filter.options.length > 8) {
+      return PickerField<String>(
+        label: filter.label,
+        value: _filterValues[filter.name] ?? '',
+        items: [
+          const PickerItem<String>(value: '', title: 'Any'),
+          for (final option in filter.options) PickerItem<String>(value: option.value, title: option.label),
+        ],
+        onChanged: (value) {
+          setState(() => _filterValues[filter.name] = value);
+          reload();
+        },
+      );
+    }
+    return DropdownButtonFormField<String>(
+      initialValue: _filterValues[filter.name]!.isEmpty ? '' : _filterValues[filter.name],
+      isExpanded: true,
+      decoration: InputDecoration(labelText: filter.label),
+      items: [
+        const DropdownMenuItem(value: '', child: Text('Any')),
+        for (final option in filter.options) DropdownMenuItem(value: option.value, child: Text(option.label)),
+      ],
+      onChanged: (value) {
+        _filterValues[filter.name] = value ?? '';
+        reload();
+      },
+    );
+  }
+
   Widget _buildFilters(BuildContext context) {
     final p = context.palette;
     return Wrap(
@@ -712,25 +744,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
           SizedBox(
             width: 190,
             child: filter.options.isNotEmpty
-                ? DropdownButtonFormField<String>(
-                    initialValue: _filterValues[filter.name]!.isEmpty
-                        ? ''
-                        : _filterValues[filter.name],
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: filter.label),
-                    items: [
-                      const DropdownMenuItem(value: '', child: Text('Any')),
-                      for (final option in filter.options)
-                        DropdownMenuItem(
-                          value: option.value,
-                          child: Text(option.label),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      _filterValues[filter.name] = value ?? '';
-                      reload();
-                    },
-                  )
+                ? _filterDropdown(filter)
                 : TextField(
                     controller: _filterControllers[filter.name],
                     keyboardType: filter.numeric
@@ -1171,6 +1185,15 @@ class _PromptDialogState extends State<_PromptDialog> {
           ? (_loaded[field.name] ?? const <Choice>[])
           : field.options;
       final current = _choices[field.name] ?? '';
+      if (options.length > 8) {
+        return PickerField<String>(
+          label: field.label,
+          helper: field.hint,
+          value: options.any((o) => o.value == current) ? current : null,
+          items: [for (final option in options) PickerItem<String>(value: option.value, title: option.label)],
+          onChanged: (value) => setState(() => _choices[field.name] = value),
+        );
+      }
       return DropdownButtonFormField<String>(
         initialValue: options.any((o) => o.value == current) ? current : null,
         isExpanded: true,

@@ -4,7 +4,10 @@ import 'package:geolocator/geolocator.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/core/geo/search_picker.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/features/maps/map_models.dart';
+import 'package:garbigo_frontend/features/maps/place_search_field.dart';
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
@@ -104,11 +107,24 @@ class _LocationFieldsState extends State<LocationFields> {
     }
   }
 
+  /// Fills the address, city and coordinates from a place found by searching.
+  void _usePlace(PlaceInfo place) {
+    final d = widget.draft;
+    if (d.name.text.trim().isEmpty && place.name.isNotEmpty) d.name.text = place.name;
+    d.address.text = place.address.isNotEmpty ? place.address : place.name;
+    if (place.city.isNotEmpty) d.city.text = place.city;
+    d.latitude.text = place.point.latitude.toStringAsFixed(6);
+    d.longitude.text = place.point.longitude.toStringAsFixed(6);
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.draft;
     return Column(
       children: [
+        PlaceSearchField(hint: 'Search for the address or place', onPicked: _usePlace),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -439,18 +455,15 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                       ),
               ),
               if (_useSaved)
-                DropdownButtonFormField<String>(
-                  initialValue: _savedId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Saved place'),
+                PickerField<String>(
+                  label: 'Saved place',
+                  value: _savedId,
                   items: [
                     for (final place in _saved)
-                      DropdownMenuItem(
+                      PickerItem<String>(
                         value: (place['id'] ?? '').toString(),
-                        child: Text(
-                          '${place['label'] ?? 'Place'} - ${displayValue(place['location'])}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        title: '${place['label'] ?? 'Place'}',
+                        subtitle: displayValue(place['location']),
                       ),
                   ],
                   onChanged: (v) => setState(() => _savedId = v),

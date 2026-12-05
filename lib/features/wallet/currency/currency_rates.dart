@@ -2,32 +2,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/geo/currencies.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
+import 'package:garbigo_frontend/core/geo/search_picker.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
 // One place for everything about currencies in the app. Money is always SAVED in USD. What changes is the currency a
 // person types an amount in, and the equivalents they are shown. Every amount on screen names its currency.
 
-/// Names for the currencies people most often pick. Any other code is shown as the code alone.
-const Map<String, String> currencyNames = <String, String>{
-  'USD': 'US dollar',
-  'KES': 'Kenyan shilling',
-  'EUR': 'Euro',
-  'GBP': 'British pound',
-  'UGX': 'Ugandan shilling',
-  'TZS': 'Tanzanian shilling',
-  'RWF': 'Rwandan franc',
-  'NGN': 'Nigerian naira',
-  'GHS': 'Ghanaian cedi',
-  'ZAR': 'South African rand',
-  'INR': 'Indian rupee',
-  'AED': 'UAE dirham',
-  'CAD': 'Canadian dollar',
-  'AUD': 'Australian dollar',
-  'JPY': 'Japanese yen',
-  'CNY': 'Chinese yuan',
-};
+/// Names for the world's currencies. A code that is not in the list is shown as the code alone.
+const Map<String, String> currencyNames = worldCurrencyNames;
 
 /// How much of each currency one US dollar buys. USD is always 1.
 class CurrencyRates {
@@ -200,18 +185,13 @@ class CurrencyAmountField extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             SizedBox(
-              width: 112,
-              child: DropdownButtonFormField<String>(
-                key: ValueKey<String>(currency),
-                initialValue: currency,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Currency'),
-                items: [
-                  for (final code in options) DropdownMenuItem<String>(value: code, child: Text(code)),
-                ],
-                onChanged: (value) {
-                  if (value != null) onCurrencyChanged(value);
-                },
+              width: 140,
+              child: PickerField<String>(
+                label: 'Currency',
+                title: 'Choose a currency',
+                value: currency,
+                items: currencyItems(options),
+                onChanged: onCurrencyChanged,
               ),
             ),
           ],
@@ -222,54 +202,16 @@ class CurrencyAmountField extends StatelessWidget {
   }
 }
 
-/// Lets the person pick their default currency. Returns the code, or null if they closed it.
+/// Lets the person pick their default currency from a searchable list with flags. Returns the code, or null if they
+/// closed it.
 Future<String?> showCurrencyPicker(BuildContext context, {required String current, required CurrencyRates rates}) {
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (ctx) {
-      final p = ctx.palette;
-      final codes = rates.codes;
-      return SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.75),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text(
-                  'Default currency',
-                  style: TextStyle(color: p.textStrong, fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Text(
-                  'Amount fields start in this currency, and balances show what they come to in it. Your money is always '
-                  'kept in US dollars, so changing this never changes what you have.',
-                  style: TextStyle(color: p.textMuted, height: 1.4, fontSize: 13),
-                ),
-              ),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final code in codes)
-                      ListTile(
-                        title: Text(currencyLabel(code)),
-                        trailing: code == current ? Icon(Icons.check, color: p.primary) : null,
-                        onTap: () => Navigator.of(ctx).pop(code),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+  return showSearchPicker<String>(
+    context,
+    title: 'Default currency',
+    description: 'Amount fields start in this currency, and balances show what they come to in it. Your money is always '
+        'kept in US dollars, so changing this never changes what you have.',
+    hint: 'Search by code, name or country',
+    items: currencyItems(rates.codes),
+    selected: current,
   );
 }

@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/config/app_config.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
+import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
+import 'package:garbigo_frontend/core/geo/search_picker.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
@@ -588,14 +590,21 @@ class _ApplicationWizardPageState extends ConsumerState<ApplicationWizardPage> {
     int? maxLength,
     TextInputType? keyboard,
     TextCapitalization caps = TextCapitalization.none,
+    bool compactPhone = false,
   }) {
+    final controller = _ctl(key);
     return TextField(
-      controller: _ctl(key),
+      controller: controller,
       maxLines: maxLines,
       maxLength: maxLength,
       keyboardType: keyboard,
       textCapitalization: caps,
-      decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 3),
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helper,
+        helperMaxLines: 3,
+        prefixIcon: keyboard == TextInputType.phone ? PhoneCountryButton(controller: controller, compact: compactPhone) : null,
+      ),
     );
   }
 
@@ -605,8 +614,23 @@ class _ApplicationWizardPageState extends ConsumerState<ApplicationWizardPage> {
     required List<Json> items,
     required ValueChanged<String?> onChanged,
     String? helper,
+    bool flags = false,
   }) {
     final safe = items.any((o) => text(o['code']) == value) ? value : null;
+    if (flags || items.length > 8) {
+      return PickerField<String>(
+        label: label,
+        value: safe,
+        helper: helper,
+        items: [
+          for (final o in items)
+            flags
+                ? flaggedCountryItem(text(o['code']), text(o['label']))
+                : PickerItem<String>(value: text(o['code']), title: text(o['label'])),
+        ],
+        onChanged: (v) => onChanged(v),
+      );
+    }
     return DropdownButtonFormField<String>(
       key: ValueKey('$label-$safe'),
       initialValue: safe,
@@ -748,11 +772,11 @@ class _ApplicationWizardPageState extends ConsumerState<ApplicationWizardPage> {
       _gap(),
       _field('taxId', 'Tax ID (optional)', maxLength: 30),
       _gap(4),
-      _field('alternatePhone', 'Another phone number (optional)', keyboard: TextInputType.phone, helper: 'Include your country code, for example +1 202 555 0123.'),
+      _field('alternatePhone', 'Another phone number (optional)', keyboard: TextInputType.phone, helper: 'Pick the country code, then type the number.'),
       _gap(18),
       Text('Where you live', style: TextStyle(color: p.textStrong, fontFamily: p.displayFont, fontSize: 17, fontWeight: FontWeight.w700)),
       _gap(10),
-      _drop(label: 'Country', value: _country, items: countries, onChanged: (v) => setState(() => _country = v)),
+      _drop(label: 'Country', value: _country, items: countries, flags: true, onChanged: (v) => setState(() => _country = v)),
       _gap(),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,7 +917,7 @@ class _ApplicationWizardPageState extends ConsumerState<ApplicationWizardPage> {
         children: [
           Expanded(child: _field('contactRelationship', 'Relationship', maxLength: 40)),
           const SizedBox(width: 12),
-          Expanded(child: _field('contactPhone', 'Phone', keyboard: TextInputType.phone)),
+          Expanded(child: _field('contactPhone', 'Phone', keyboard: TextInputType.phone, compactPhone: true)),
         ],
       ),
       _gap(18),
@@ -908,7 +932,7 @@ class _ApplicationWizardPageState extends ConsumerState<ApplicationWizardPage> {
             const SizedBox(width: 8),
             Expanded(flex: 2, child: _field('ref${i}Relationship', 'Relationship', maxLength: 60)),
             const SizedBox(width: 8),
-            Expanded(flex: 3, child: _field('ref${i}Phone', 'Phone', keyboard: TextInputType.phone)),
+            Expanded(flex: 3, child: _field('ref${i}Phone', 'Phone', keyboard: TextInputType.phone, compactPhone: true)),
           ],
         ),
         _gap(4),

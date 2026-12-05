@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/constants/app_strings.dart';
+import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
 import 'package:garbigo_frontend/features/auth/screens/auth_shell.dart';
 
@@ -126,9 +127,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               controller: _phoneController,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Phone number',
-                prefixIcon: Icon(Icons.phone_outlined),
+                prefixIcon: PhoneCountryButton(controller: _phoneController),
               ),
             ),
             const SizedBox(height: 14),

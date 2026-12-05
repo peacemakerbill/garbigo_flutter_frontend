@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/countries.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 
@@ -205,6 +206,27 @@ class _PhoneOwnerCheckState extends ConsumerState<PhoneOwnerCheck> {
           if (problem != null) _Note(text: problem, color: p.warning, icon: Icons.info_outline),
         ],
       ),
+    );
+  }
+}
+
+/// The B2C Hakikisha name check for any box that holds a phone number. It appears once the box holds a complete Kenyan
+/// mobile number, the numbers Safaricom M-Pesa can name, and disappears for any other number, so it can sit under every
+/// phone box without cluttering the ones typed with another country's code.
+class SafaricomNameCheck extends StatelessWidget {
+  const SafaricomNameCheck({super.key, required this.controller, this.ownerIs = OwnerIs.other});
+
+  final TextEditingController controller;
+  final OwnerIs ownerIs;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        if (!isKenyanMobile(value.text)) return const SizedBox.shrink();
+        return PhoneOwnerCheck(controller: controller, ownerIs: ownerIs);
+      },
     );
   }
 }

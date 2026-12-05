@@ -1,3 +1,4 @@
+import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
 import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:garbigo_frontend/features/profile/providers/profile_view_provide
 import 'package:garbigo_frontend/features/profile/screens/widgets/full_viewers_dialog.dart';
 import 'package:garbigo_frontend/features/social/models/user_summary_dto.dart';
 import 'package:garbigo_frontend/features/social/providers/social_provider.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/phone_owner_check.dart' show OwnerIs, SafaricomNameCheck;
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart' show confirmDialog;
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -688,13 +690,22 @@ class _Details extends StatelessWidget {
   }
 
   Widget _editor(_Field field) {
-    return TextField(
+    final isPhone = field.keyboard == TextInputType.phone;
+    final box = TextField(
       controller: field.controller,
       keyboardType: field.keyboard,
       decoration: InputDecoration(
         labelText: field.label,
-        prefixIcon: Icon(field.icon, size: 19),
+        prefixIcon: isPhone ? PhoneCountryButton(controller: field.controller) : Icon(field.icon, size: 19),
       ),
+    );
+    if (!isPhone) return box;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        box,
+        SafaricomNameCheck(controller: field.controller, ownerIs: OwnerIs.you),
+      ],
     );
   }
 

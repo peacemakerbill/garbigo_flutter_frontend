@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/flag_icon.dart';
+import 'package:garbigo_frontend/core/geo/search_picker.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
@@ -66,7 +68,12 @@ class _RatesPanelState extends ConsumerState<RatesPanel> {
     final needle = _search.text.trim().toLowerCase();
     final shown = [
       for (final code in codes)
-        if (code != 'USD' && (needle.isEmpty || code.toLowerCase().contains(needle) || currencyLabel(code).toLowerCase().contains(needle))) code,
+        if (code != 'USD' &&
+            (needle.isEmpty ||
+                code.toLowerCase().contains(needle) ||
+                currencyLabel(code).toLowerCase().contains(needle) ||
+                currencySearchWords(code).toLowerCase().contains(needle)))
+          code,
     ];
     final rows = <Widget>[
       for (var i = 0; i < shown.length; i++) ...[
@@ -140,7 +147,7 @@ class _RatesPanelState extends ConsumerState<RatesPanel> {
           controller: _search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Search a currency',
+            hintText: 'Search by code, name or country',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _search.text.isEmpty
                 ? null
@@ -170,16 +177,13 @@ class _RatesPanelState extends ConsumerState<RatesPanel> {
 
   Widget _picker(String label, String value, List<String> codes, ValueChanged<String> onChanged) {
     return SizedBox(
-      width: 120,
-      child: DropdownButtonFormField<String>(
-        key: ValueKey<String>('$label-$value'),
-        initialValue: value,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label, isDense: true),
-        items: [for (final code in codes) DropdownMenuItem<String>(value: code, child: Text(code))],
-        onChanged: (v) {
-          if (v != null) onChanged(v);
-        },
+      width: 150,
+      child: PickerField<String>(
+        label: label,
+        title: 'Choose a currency',
+        value: value,
+        items: currencyItems(codes),
+        onChanged: onChanged,
       ),
     );
   }
@@ -222,8 +226,10 @@ class _RatesPanelState extends ConsumerState<RatesPanel> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
+            FlagIcon.currency(code),
+            const SizedBox(width: 10),
             SizedBox(
-              width: 56,
+              width: 48,
               child: Text(code, style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700)),
             ),
             Expanded(

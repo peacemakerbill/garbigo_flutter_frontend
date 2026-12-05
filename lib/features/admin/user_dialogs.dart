@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/admin/user_models.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/phone_owner_check.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -154,11 +156,13 @@ class _CreateAccountDialogState extends ConsumerState<_CreateAccountDialog> {
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Phone (optional)',
-                  helperText: 'Start with the country code',
+                  helperText: 'Pick the country code, then type the number',
+                  prefixIcon: PhoneCountryButton(controller: _phone),
                 ),
               ),
+              SafaricomNameCheck(controller: _phone),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _role,
@@ -333,8 +337,12 @@ class _EditAccountDialogState extends ConsumerState<_EditAccountDialog> {
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                decoration: InputDecoration(
+                  labelText: 'Phone',
+                  prefixIcon: PhoneCountryButton(controller: _phone),
+                ),
               ),
+              SafaricomNameCheck(controller: _phone),
               const SizedBox(height: 12),
               TextField(controller: _address, decoration: const InputDecoration(labelText: 'Home address')),
               if (_error != null)

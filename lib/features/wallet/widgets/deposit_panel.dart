@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/countries.dart';
+import 'package:garbigo_frontend/core/geo/currencies.dart';
+import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
+import 'package:garbigo_frontend/core/geo/search_picker.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
@@ -47,6 +51,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
   final _name = TextEditingController();
   final _country = TextEditingController(text: '233');
   final _currency = TextEditingController(text: 'GHS');
+  String _countryIso = 'GH';
 
   DepositProvider _provider = DepositProvider.mpesa;
   String _network = _flutterwaveNetworks.first;
@@ -402,10 +407,10 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'M-Pesa phone number',
               hintText: '2547XXXXXXXX',
-              prefixIcon: Icon(Icons.phone_android),
+              prefixIcon: PhoneCountryButton(controller: _phone),
             ),
             validator: (v) => _required(v, 'Enter the phone that will get the prompt'),
           ),
@@ -418,29 +423,28 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
         return [
           const SizedBox(height: 14),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TextFormField(
-                  controller: _currency,
-                  textCapitalization: TextCapitalization.characters,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'Currency',
-                    hintText: 'GHS',
-                  ),
-                  validator: (v) => _required(v, 'Required'),
+                child: PickerField<String>(
+                  label: 'Currency',
+                  title: 'Choose a currency',
+                  value: _currency.text.trim().toUpperCase(),
+                  items: currencyItems(worldCurrencyNames.keys),
+                  onChanged: (code) => setState(() => _currency.text = code),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: TextFormField(
-                  controller: _country,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Country code',
-                    hintText: '233',
-                  ),
-                  validator: (v) => _required(v, 'Required'),
+                child: PickerField<String>(
+                  label: 'Country',
+                  title: 'Choose the country of the account',
+                  value: _countryIso,
+                  items: countryItems(withDial: true),
+                  onChanged: (iso) => setState(() {
+                    _countryIso = iso;
+                    _country.text = countryByIso(iso)?.dial ?? _country.text;
+                  }),
                 ),
               ),
             ],
@@ -473,9 +477,9 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Mobile money phone number',
-              prefixIcon: Icon(Icons.phone_android),
+              prefixIcon: PhoneCountryButton(controller: _phone),
             ),
             validator: (v) => _required(v, 'Enter the phone number'),
           ),

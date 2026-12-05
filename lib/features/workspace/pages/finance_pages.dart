@@ -132,7 +132,7 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: 'Platform fees',
                     icon: Icons.savings_outlined,
                     tone: p.success,
-                    onTap: () => openPageWithTitle(context, 'Ledger', const FinanceLedgerPage()),
+                    onTap: () => openPageWithTitle(context, 'Garbigo ledger', const FinanceLedgerPage()),
                   ),
                   StatTile(
                     label: 'Frozen wallets',
@@ -187,7 +187,7 @@ class FinanceSummaryPage extends StatelessWidget {
                     caption: 'Platform fees',
                     icon: Icons.savings_outlined,
                     tone: p.success,
-                    onTap: () => openPageWithTitle(context, 'Ledger', const FinanceLedgerPage()),
+                    onTap: () => openPageWithTitle(context, 'Garbigo ledger', const FinanceLedgerPage()),
                   ),
                 ],
               ),
@@ -452,7 +452,7 @@ class FinanceLedgerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ResourceListView(
-      title: 'Company ledger',
+      title: 'Garbigo ledger',
       subtitle: 'Every commission and revenue entry the platform recorded.',
       client: walletDioProvider,
       path: '/admin/finance/ledger',
