@@ -434,7 +434,7 @@ String _roleNote(String role) {
     case 'OPERATIONS':
       return 'Runs pickups, septic services and collectors';
     case 'FINANCE':
-      return 'Money, payouts and reconciliation';
+      return 'Finance, payouts and reconciliation';
     case 'SUPPORT':
       return 'Complaints and customer questions';
     case 'COLLECTOR':

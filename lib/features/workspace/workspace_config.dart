@@ -459,7 +459,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Overview', icon: Icons.dashboard_outlined, pages: [0]),
         const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [1, 2, 3, 4]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
-        const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [5, 6]),
+        const ShellMenu(label: 'Finance', icon: Icons.payments_outlined, pages: [5, 6]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
@@ -472,7 +472,7 @@ class WorkspaceConfig {
   static Workspace finance() {
     final pages = <ShellDestination>[
       ShellDestination(
-        label: 'Money',
+        label: 'Finance overview',
         icon: Icons.account_balance_outlined,
         caption: 'Balances, volumes and commission',
         builder: (context, shell) => const FinanceSummaryPage(),
@@ -570,7 +570,7 @@ class WorkspaceConfig {
     return Workspace(
       pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
-        const ShellMenu(label: 'Money', icon: Icons.account_balance_outlined, pages: [0, 9, 13, 14]),
+        const ShellMenu(label: 'Finance', icon: Icons.account_balance_outlined, pages: [0, 9, 13, 14]),
         const ShellMenu(label: 'Flows', icon: Icons.swap_horiz, pages: [1, 2, 3, 4, 5]),
         const ShellMenu(label: 'Wallets', icon: Icons.wallet_outlined, pages: [6, 7, 8]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [11]),

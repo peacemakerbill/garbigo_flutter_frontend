@@ -40,7 +40,7 @@ class FinanceSummaryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AsyncPage(
-      title: 'Money overview',
+      title: 'Finance overview',
       subtitle: 'Wallet balances, volumes and the platform commission.',
       load: (ref) async {
         final today = _isoDate(DateTime.now());

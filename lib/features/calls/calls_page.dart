@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
+import 'package:garbigo_frontend/core/files/download_url.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
@@ -375,6 +376,14 @@ class CallDetailsPage extends ConsumerWidget {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
+  /// The name offered in the Save dialog, the same one the server gives the video.
+  String _recordingFileName(CallRecording r) {
+    final t = r.createdAt?.toLocal();
+    if (t == null) return 'Call recording.mp4';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'Call recording ${t.year}-${two(t.month)}-${two(t.day)} ${two(t.hour)}.${two(t.minute)}.mp4';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
@@ -462,18 +471,30 @@ class CallDetailsPage extends ConsumerWidget {
                                 style: TextStyle(color: p.textMuted),
                               ),
                               onTap: r.isReady ? () => openFileOutside(r.playUrl) : null,
-                              trailing: r.canDelete
-                                  ? IconButton(
-                                      tooltip: 'Delete recording',
-                                      icon: Icon(Icons.delete_outline, color: p.danger),
-                                      onPressed: () async {
-                                        try {
-                                          await ref.read(callRepositoryProvider).deleteRecording(call.id, r.id);
-                                          ref.invalidate(callDetailsProvider(callId));
-                                        } catch (e) {
-                                          Toaster.error(describeServiceError(e));
-                                        }
-                                      },
+                              trailing: (r.isReady || r.canDelete)
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (r.isReady)
+                                          IconButton(
+                                            tooltip: 'Save recording',
+                                            icon: Icon(Icons.download_outlined, color: p.primary),
+                                            onPressed: () => downloadUrlAs(r.playUrl, _recordingFileName(r), sizeBytes: r.sizeBytes),
+                                          ),
+                                        if (r.canDelete)
+                                          IconButton(
+                                            tooltip: 'Delete recording',
+                                            icon: Icon(Icons.delete_outline, color: p.danger),
+                                            onPressed: () async {
+                                              try {
+                                                await ref.read(callRepositoryProvider).deleteRecording(call.id, r.id);
+                                                ref.invalidate(callDetailsProvider(callId));
+                                              } catch (e) {
+                                                Toaster.error(describeServiceError(e));
+                                              }
+                                            },
+                                          ),
+                                      ],
                                     )
                                   : null,
                             ),

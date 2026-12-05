@@ -20,7 +20,7 @@ class MoneyDisputesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AsyncPage(
-      title: 'Money and disputes',
+      title: 'Finance and disputes',
       subtitle: 'What is waiting for a decision, and how money is moving.',
       load: (ref) async {
         final results = await Future.wait<dynamic>([

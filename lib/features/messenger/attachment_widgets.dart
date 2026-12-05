@@ -1,3 +1,4 @@
+import 'package:garbigo_frontend/core/files/download_url.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_common.dart';
@@ -101,7 +102,14 @@ class MessageFileView extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.open_in_new, size: 17, color: soft),
+            IconButton(
+              tooltip: 'Save',
+              onPressed: () => downloadUrlAs(m.mediaUrl, name, sizeBytes: m.fileSize),
+              icon: Icon(Icons.download_outlined, size: 20, color: soft),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            ),
           ],
         ),
       ),
@@ -184,7 +192,16 @@ class _ImageViewerState extends State<_ImageViewer> {
                       ],
                     ),
                   ),
-                  IconButton(tooltip: 'Open original', onPressed: () => openFileOutside(m.mediaUrl), icon: const Icon(Icons.download_outlined, color: Colors.white)),
+                  IconButton(
+                    tooltip: 'Save',
+                    onPressed: () => downloadUrlAs(
+                      m.mediaUrl,
+                      (m.fileName ?? '').isNotEmpty ? m.fileName! : 'photo.jpg',
+                      sizeBytes: m.fileSize,
+                    ),
+                    icon: const Icon(Icons.download_outlined, color: Colors.white),
+                  ),
+                  IconButton(tooltip: 'Open original', onPressed: () => openFileOutside(m.mediaUrl), icon: const Icon(Icons.open_in_new, color: Colors.white)),
                   IconButton(tooltip: 'Close', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, color: Colors.white)),
                 ],
               ),
