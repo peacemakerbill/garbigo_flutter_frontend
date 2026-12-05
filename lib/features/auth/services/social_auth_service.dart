@@ -139,9 +139,17 @@ class SocialAuthService {
     final id = _idFor(provider);
 
     // GitHub works without a redirect in the request, it then uses the callback saved on the OAuth app.
-    final redirectText = setting.isNotEmpty
+    var redirectText = setting.isNotEmpty
         ? setting
         : (provider == SocialProvider.github ? '' : _defaultRedirect);
+    // Facebook reads a bare address such as http://localhost:3000 as http://localhost:3000/ and then wants the code
+    // traded with that exact spelling. Writing the slash ourselves keeps the dialog and the trade identical.
+    if (provider == SocialProvider.facebook && redirectText.isNotEmpty) {
+      final parsed = Uri.tryParse(redirectText);
+      if (parsed != null && parsed.path.isEmpty && !parsed.hasQuery && !parsed.hasFragment) {
+        redirectText = '$redirectText/';
+      }
+    }
     final captureBase = Uri.parse(redirectText.isNotEmpty ? redirectText : _defaultRedirect);
 
     final onWebPage = kIsWeb && captureBase.path.endsWith('auth.html');
