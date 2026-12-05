@@ -33,7 +33,7 @@ class MessageComposer extends StatefulWidget {
 
   final bool isGroup;
 
-  /// People who can be tagged with @ in a group.
+  /// People who can be tagged with @: the members of a group, or the other person in a direct chat.
   final List<ChatPerson> members;
   final bool sending;
   final String myId;
@@ -83,7 +83,7 @@ class _MessageComposerState extends State<MessageComposer> {
 
   void _changed(String value) {
     widget.onTyping();
-    if (!widget.isGroup) return;
+    if (widget.members.isEmpty) return;
     final cursor = _text.selection.baseOffset;
     if (cursor < 0 || cursor > value.length) return _clearSuggest();
     final before = value.substring(0, cursor);
@@ -102,7 +102,7 @@ class _MessageComposerState extends State<MessageComposer> {
     setState(() {
       _atStart = at;
       _suggest = found;
-      _suggestAll = needle.isEmpty || 'all'.contains(needle) || 'everyone'.contains(needle);
+      _suggestAll = widget.isGroup && (needle.isEmpty || 'all'.contains(needle) || 'everyone'.contains(needle));
       _needle = needle;
     });
   }
@@ -147,8 +147,8 @@ class _MessageComposerState extends State<MessageComposer> {
       for (final entry in _picked.entries)
         if (lower.contains('@${entry.key}')) entry.value.id
     ];
-    // A name typed by hand, such as @jdoe, counts as a tag too, as long as that person is in the group.
-    if (widget.isGroup) {
+    // A name typed by hand, such as @jdoe, counts as a tag too, as long as that person is in the chat.
+    if (widget.members.isNotEmpty) {
       for (final m in widget.members) {
         if (m.id == widget.myId || ids.contains(m.id)) continue;
         for (final alias in m.aliases) {
@@ -220,7 +220,7 @@ class _MessageComposerState extends State<MessageComposer> {
                         textCapitalization: TextCapitalization.sentences,
                         style: TextStyle(color: p.textStrong),
                         decoration: InputDecoration(
-                          hintText: editing != null ? 'Edit your message' : (widget.isGroup ? 'Write a message, @ to tag someone' : 'Write a message'),
+                          hintText: editing != null ? 'Edit your message' : (widget.members.isNotEmpty ? 'Write a message, @ to tag someone' : 'Write a message'),
                           filled: true,
                           fillColor: p.surfaceAlt,
                           isDense: true,

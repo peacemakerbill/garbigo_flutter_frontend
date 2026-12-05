@@ -9,6 +9,7 @@ import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/messenger/chat_launcher.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
+import 'package:garbigo_frontend/features/messenger/messenger_models.dart' show ChatPerson;
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +45,7 @@ class _Person {
 
 enum _Tab { discover, collectors, following, followers }
 
-/// Social: find people, follow them, rate them and open their profiles. Searching starts as soon as you type.
+/// Social: find people, follow them, rate them and open their profiles. Discover lists everyone and narrows as you type.
 class ExplorePage extends ConsumerStatefulWidget {
   const ExplorePage({super.key});
 
@@ -56,6 +57,10 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   final TextEditingController _query = TextEditingController();
   _Tab _tab = _Tab.discover;
   List<_Person> _people = const [];
+
+  /// Everyone on the platform, loaded once for Discover. Typing filters this list on the screen, with no wait.
+  List<ChatPerson> _directory = const [];
+  bool _directoryLoaded = false;
   bool _busy = false;
   String? _problem;
   Timer? _wait;
@@ -76,8 +81,34 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
   void _typed(String value) {
     _wait?.cancel();
+    if (_tab == _Tab.discover && _directoryLoaded) {
+      // Everyone is already here, so the list narrows with every letter.
+      setState(() => _people = _discoverList(value.trim()));
+      return;
+    }
     setState(() {});
     _wait = Timer(const Duration(milliseconds: 280), _load);
+  }
+
+  /// The people in [_directory] who fit [text], best match first. With nothing typed it is everyone, by name.
+  List<_Person> _discoverList(String text) {
+    final me = ref.read(userProvider).user?.id ?? '';
+    final scored = <MapEntry<ChatPerson, int>>[
+      for (final c in _directory)
+        if (c.id.isNotEmpty && c.id != me) MapEntry(c, c.matchScore(text)),
+    ]..removeWhere((e) => e.value == 0);
+    scored.sort((a, b) => b.value != a.value
+        ? b.value.compareTo(a.value)
+        : a.key.tagName.toLowerCase().compareTo(b.key.tagName.toLowerCase()));
+    return [
+      for (final e in scored)
+        _Person(
+          id: e.key.id,
+          name: e.key.tagName,
+          photo: e.key.photo,
+          detail: e.key.username.isEmpty ? null : '@${e.key.username}',
+        ),
+    ];
   }
 
   Future<void> _load() async {
@@ -92,10 +123,11 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
       var list = <_Person>[];
       switch (_tab) {
         case _Tab.discover:
-          if (text.length >= 2) {
-            final found = await ref.read(messengerApiProvider).searchPeople(text);
-            list = [for (final p in found) _Person(id: p.id, name: p.name, photo: p.photo)];
+          if (!_directoryLoaded) {
+            _directory = await ref.read(messengerApiProvider).allPeople();
+            _directoryLoaded = true;
           }
+          list = _discoverList(text);
         case _Tab.collectors:
           final res = await ref.read(usersDioProvider).get('/collectors', queryParameters: {
             if (text.isNotEmpty) 'search': text,
@@ -212,10 +244,10 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           ErrorPane(message: _problem!, onRetry: _load)
         else if (_people.isEmpty && !_busy)
           EmptyPane(
-            title: _tab == _Tab.discover && _query.text.trim().length < 2 ? 'Start typing to find people' : 'Nobody here yet',
-            message: _tab == _Tab.discover && _query.text.trim().length < 2
-                ? 'Type at least two letters of a name, username or email.'
-                : (_tab == _Tab.following ? 'People you follow will show up here.' : 'Try another search.'),
+            title: _query.text.trim().isEmpty ? 'Nobody here yet' : 'No one matches that',
+            message: _query.text.trim().isNotEmpty
+                ? 'Try another spelling, or part of a name, username or email.'
+                : (_tab == _Tab.following ? 'People you follow will show up here.' : 'People will show up here as they join.'),
             icon: Icons.people_outline,
           )
         else

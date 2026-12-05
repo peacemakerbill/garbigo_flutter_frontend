@@ -9,6 +9,7 @@ import 'package:garbigo_frontend/core/export/export_models.dart';
 import 'package:garbigo_frontend/core/export/export_prefs.dart';
 import 'package:garbigo_frontend/core/export/export_theme_preview.dart';
 import 'package:garbigo_frontend/core/export/export_themes.dart';
+import 'package:garbigo_frontend/core/files/pick_files.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/features/applications/file_save.dart';
@@ -290,7 +291,7 @@ class _ExportBodyState extends State<_ExportBody> {
   }
 
   Future<Uint8List?> _pickPicture(int maxSide) async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    final result = await pickFilesAnywhere(type: FileType.image, withData: true);
     final bytes = result?.files.single.bytes;
     if (bytes == null) return null;
     final png = await preparePicture(bytes, maxSide: maxSide);

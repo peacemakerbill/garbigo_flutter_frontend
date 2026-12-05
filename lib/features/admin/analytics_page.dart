@@ -95,7 +95,6 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               label: 'Created',
               value: compact(asInt(totals['created'])),
               icon: Icons.add_box_outlined,
-              spark: [for (final d in daily) asDouble(d['created'])],
               footer: DeltaBadge(current: asDouble(totals['created']), previous: asDouble(before['created'])),
             ),
             KpiCard(
@@ -103,7 +102,6 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               value: compact(asInt(totals['completed'])),
               icon: Icons.task_alt,
               tone: p.success,
-              spark: [for (final d in daily) asDouble(d['completed'])],
               footer: DeltaBadge(current: asDouble(totals['completed']), previous: asDouble(before['completed'])),
             ),
             KpiCard(

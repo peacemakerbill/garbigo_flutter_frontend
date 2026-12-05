@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
-import 'package:garbigo_frontend/features/admin/admin_charts.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
-/// A number with its change, and optionally a small trend line under it.
-class KpiCard extends StatelessWidget {
+/// A number with its icon and one line under it, such as a change since the period before.
+class KpiCard extends StatelessWidget implements StatCardLike {
   const KpiCard({
     super.key,
     required this.label,
@@ -14,7 +13,6 @@ class KpiCard extends StatelessWidget {
     this.tone,
     this.footer,
     this.caption,
-    this.spark,
     this.onTap,
   });
 
@@ -24,7 +22,6 @@ class KpiCard extends StatelessWidget {
   final Color? tone;
   final Widget? footer;
   final String? caption;
-  final List<double>? spark;
   final VoidCallback? onTap;
 
   @override
@@ -33,72 +30,14 @@ class KpiCard extends StatelessWidget {
     final color = tone ?? p.primary;
     return Panel(
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: p.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.9,
-                  ),
-                ),
-              ),
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: tint(color, 0.14),
-                  borderRadius: BorderRadius.circular((p.radius * 0.5).clamp(2.0, 10.0).toDouble()),
-                ),
-                child: Icon(icon, color: color, size: 17),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: p.textStrong,
-              fontFamily: p.displayFont,
-              fontSize: 27,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
-              height: 1.1,
-            ),
-          ),
-          if (caption != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                caption!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: p.textMuted, fontSize: 12),
-              ),
-            ),
-          if (spark != null && spark!.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Sparkline(values: spark!, color: color),
-            ),
-          if (footer != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: footer,
-            ),
-        ],
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: StatCardBody(
+        label: label,
+        value: value,
+        icon: icon,
+        tone: color,
+        caption: caption,
+        footer: footer,
       ),
     );
   }

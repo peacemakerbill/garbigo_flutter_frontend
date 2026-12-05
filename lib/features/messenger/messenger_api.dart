@@ -153,6 +153,12 @@ class MessengerApi {
     return _list(r.data).map(ChatPerson.fromJson).toList();
   }
 
+  /// Everyone who can be messaged, for browsing a list that is then filtered on the screen as the person types.
+  Future<List<ChatPerson>> allPeople() async {
+    final r = await _dio.get('/api/users');
+    return _list(r.data).map(ChatPerson.fromJson).toList();
+  }
+
   /// Makes a group with [memberIds] in it and the caller as its owner.
   Future<GroupDetails> createGroup(String name, {String description = '', List<String> memberIds = const []}) async {
     final r = await _dio.post('/api/groups', queryParameters: {

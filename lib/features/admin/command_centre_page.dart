@@ -148,7 +148,6 @@ class CommandCentrePage extends StatelessWidget {
     final p = context.palette;
     final totals = obj(a['totals']);
     final before = obj(a['previous']);
-    final daily = objs(a['daily']);
     final currency = text(a['primaryCurrency']);
     final paid = numMap(a['paidByCurrency']);
     final paidBefore = numMap(a['previousPaidByCurrency']);
@@ -167,7 +166,6 @@ class CommandCentrePage extends StatelessWidget {
             label: 'Requests',
             value: compact(asInt(totals['created'])),
             icon: Icons.inventory_2_outlined,
-            spark: [for (final d in daily) asDouble(d['created'])],
             footer: DeltaBadge(
               current: asDouble(totals['created']),
               previous: asDouble(before['created']),
@@ -186,7 +184,6 @@ class CommandCentrePage extends StatelessWidget {
             value: currency.isEmpty ? 'None yet' : money(revenue, currency),
             icon: Icons.payments_outlined,
             tone: p.secondary,
-            spark: [for (final d in daily) asDouble(d['paid'])],
             footer: DeltaBadge(current: revenue, previous: revenueBefore),
           ),
           KpiCard(
@@ -374,7 +371,7 @@ class CommandCentrePage extends StatelessWidget {
     };
     final joined = objs(users['joinedPerDay']);
     return ChartPanel(
-      title: 'People',
+      title: 'Users',
       subtitle: '${asInt(users['joinedLast30Days'])} joined in 30 days',
       trailing: TextButton(
         onPressed: () => shell.goTo(AdminLinks.users),

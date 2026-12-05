@@ -7,7 +7,9 @@ class GarbigoTheme {
   static final Map<String, ThemeData> _cache = {};
 
   static ThemeData build(GarbigoPalette palette) {
-    final key = '${palette.id}-${palette.brightness.name}';
+    // The fonts are part of the key: picking another font changes the palette but not its id, and a key without them
+    // handed back the theme built for the old font.
+    final key = '${palette.id}-${palette.brightness.name}-${palette.displayFont}-${palette.bodyFont}';
     final cached = _cache[key];
     if (cached != null) return cached;
     final built = _create(palette);

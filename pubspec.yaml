@@ -31,6 +31,8 @@ dependencies:
   # Image Picker
   image_picker: ^1.1.2
   file_picker: ^8.1.2
+  # The save and open dialogs on Linux. file_picker needs zenity or kdialog there, this one uses the GTK the app already has.
+  file_selector: ^1.0.3
 
   # Storage
   shared_preferences: ^2.3.2

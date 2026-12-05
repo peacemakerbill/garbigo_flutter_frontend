@@ -11,12 +11,13 @@ import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/deposit_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/history_panel.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/rates_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/transfer_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_balance_card.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/withdraw_panel.dart';
 
-enum _Tab { deposit, withdraw, transfer, history }
+enum _Tab { deposit, withdraw, transfer, history, rates }
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key, this.embedded = false});
@@ -246,6 +247,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         return TransferPanel(currency: currency, frozen: frozen, preferredCurrency: wallet.preferredCurrency);
       case _Tab.history:
         return const HistoryPanel();
+      case _Tab.rates:
+        return const RatesPanel(embedded: true);
     }
   }
 }
@@ -264,6 +267,7 @@ class _TabBar extends StatelessWidget {
       _Tab.withdraw: ('Withdraw', Icons.north_east),
       _Tab.transfer: ('Send', Icons.send_outlined),
       _Tab.history: ('Activity', Icons.history),
+      _Tab.rates: ('Rates', Icons.swap_horiz),
     };
     return Container(
       padding: const EdgeInsets.all(5),

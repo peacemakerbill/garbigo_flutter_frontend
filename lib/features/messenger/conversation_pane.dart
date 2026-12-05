@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:garbigo_frontend/core/files/pick_files.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
@@ -244,7 +245,7 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
   Future<void> _pickFiles(FileType type) async {
     FilePickerResult? picked;
     try {
-      picked = await FilePicker.platform.pickFiles(type: type, allowMultiple: true, withData: true);
+      picked = await pickFilesAnywhere(type: type, allowMultiple: true, withData: true);
     } catch (e) {
       Toaster.error('Could not open the file picker.');
       return;
@@ -453,7 +454,26 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
   // ------------------------------------------------------------------ build
 
   /// Everyone in the group by id, so a tag in a message can show the person's picture and full name.
-  Map<String, ChatPerson> _people() => {for (final m in _group?.members ?? const <GroupMember>[]) m.person.id: m.person};
+  Map<String, ChatPerson> _people() {
+    final out = {for (final m in _group?.members ?? const <GroupMember>[]) m.person.id: m.person};
+    final other = _otherPerson();
+    if (other != null) out.putIfAbsent(other.id, () => other);
+    return out;
+  }
+
+  /// The person on the other side of a direct chat, so they can be tagged with @ like a group member.
+  ChatPerson? _otherPerson() {
+    if (widget.chat.groupId != null) return null;
+    final id = widget.chat.otherUserId;
+    if (id == null || id.isEmpty) return null;
+    final summary = ref.read(chatsProvider).chats?.where((c) => c.id == _chatId).firstOrNull;
+    return ChatPerson(
+      id: id,
+      name: summary?.title ?? widget.chat.title,
+      photo: summary?.photo ?? widget.chat.photo,
+      fullName: summary?.title ?? widget.chat.title,
+    );
+  }
 
   Map<String, String> _names() {
     final out = <String, String>{};
@@ -477,7 +497,10 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
     final photo = summary?.photo ?? widget.chat.photo;
     final isGroup = widget.chat.groupId != null;
     final names = _names();
-    final members = [for (final m in _group?.members ?? const <GroupMember>[]) m.person];
+    final other = _otherPerson();
+    final members = isGroup
+        ? [for (final m in _group?.members ?? const <GroupMember>[]) m.person]
+        : (other == null ? const <ChatPerson>[] : [other]);
 
     String subtitle;
     if (typingBy != null && typingBy != _me) {

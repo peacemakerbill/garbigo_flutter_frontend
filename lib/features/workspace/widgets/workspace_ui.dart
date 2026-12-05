@@ -115,7 +115,106 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-class StatTile extends StatelessWidget {
+/// Marks the number cards, so a grid of them can give every card the same size.
+abstract interface class StatCardLike {}
+
+/// What every number card looks like inside: a tinted icon, a small label, the figure, and one line under it. The figure
+/// is kept moderate and shrinks to fit rather than being cut off. Every card has the same least height, so rows line up.
+class StatCardBody extends StatelessWidget {
+  const StatCardBody({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.tone,
+    this.caption,
+    this.footer,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? tone;
+  final String? caption;
+
+  /// A widget for the line under the figure, such as a change badge. It is used instead of [caption] when given.
+  final Widget? footer;
+
+
+  /// Every card is at least this tall, so a row of them lines up even when one has less to say.
+  static const double minHeight = 92;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final color = tone ?? p.primary;
+    final corner = (p.radius * 0.6).clamp(4.0, 12.0).toDouble();
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: minHeight),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: tint(color, 0.14), borderRadius: BorderRadius.circular(corner)),
+            child: Icon(icon, color: color, size: 21),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: p.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: p.textStrong,
+                      fontFamily: p.displayFont,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SizedBox(
+                  height: 16,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: (footer == null ? null : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: footer)) ??
+                        (caption == null
+                            ? const SizedBox.shrink()
+                            : Text(
+                                caption!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: p.textMuted, fontSize: 11.5),
+                              )),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class StatTile extends StatelessWidget implements StatCardLike {
   const StatTile({
     super.key,
     required this.label,
@@ -137,73 +236,16 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final color = tone ?? p.primary;
     return Panel(
-      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       onTap: onTap,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: p.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.9,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: p.textStrong,
-                    fontFamily: p.displayFont,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.6,
-                    height: 1.1,
-                  ),
-                ),
-                if (caption != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      caption!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: p.textMuted, fontSize: 12),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: tint(color, 0.14),
-              borderRadius: BorderRadius.circular((p.radius * 0.5).clamp(2.0, 10.0).toDouble()),
-            ),
-            child: Icon(icon, color: color, size: 19),
-          ),
-        ],
-      ),
+      child: StatCardBody(label: label, value: value, icon: icon, tone: tone, caption: caption),
     );
   }
 }
 
-/// Lays children out in as many equal columns as fit. With [equalHeight] every card in a row is as tall as the tallest, so
+/// Lays children out in as many equal columns as fit. A grid made only of number cards ([StatCardLike]) is always laid out
+/// evenly with equal heights. With [equalHeight] every card in a row is as tall as the tallest, so
 /// the rows line up. Use it for cards made of plain text and icons. A card that holds a chart or another widget that sizes
 /// itself from its space should keep the default.
 class AdaptiveGrid extends StatelessWidget {
@@ -225,8 +267,23 @@ class AdaptiveGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = (width / minTileWidth).floor().clamp(1, 6);
-        if (equalHeight) {
+        var columns = (width / minTileWidth).floor().clamp(1, 6);
+        // A grid of number cards fills its rows evenly: no lone card on the last row when a neighbouring column count
+        // would fill it, and every card in a row is as tall as the tallest.
+        final stats = children.isNotEmpty && children.every((c) => c is StatCardLike);
+        if (stats) {
+          var best = columns;
+          var bestGap = (columns - children.length % columns) % columns;
+          for (var c = columns - 1; c >= 1 && bestGap > 0; c--) {
+            final gap = (c - children.length % c) % c;
+            if (gap < bestGap) {
+              best = c;
+              bestGap = gap;
+            }
+          }
+          columns = best;
+        }
+        if (equalHeight || stats) {
           final rows = <Widget>[];
           for (var start = 0; start < children.length; start += columns) {
             final end = start + columns > children.length ? children.length : start + columns;

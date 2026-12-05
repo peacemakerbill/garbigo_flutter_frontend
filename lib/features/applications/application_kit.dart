@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:garbigo_frontend/core/files/pick_files.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/applications/file_save.dart';
@@ -41,7 +42,7 @@ Future<PickedDoc?> pickFromCamera() async {
 }
 
 Future<PickedDoc?> pickFromFiles({required bool imagesOnly}) async {
-  final result = await FilePicker.platform.pickFiles(
+  final result = await pickFilesAnywhere(
     type: FileType.custom,
     allowedExtensions: imagesOnly ? const ['jpg', 'jpeg', 'png'] : const ['pdf', 'jpg', 'jpeg', 'png'],
     withData: true,

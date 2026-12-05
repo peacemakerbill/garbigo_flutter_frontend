@@ -15,6 +15,7 @@ import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
 import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
 import 'package:garbigo_frontend/features/profile/widgets/profile_body.dart';
 import 'package:garbigo_frontend/features/settings/document_settings_page.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/rates_panel.dart';
 import 'package:garbigo_frontend/features/social/screens/explore_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/account_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/client_collector_pages.dart';
@@ -282,7 +283,7 @@ class WorkspaceConfig {
         builder: (context, shell) => SecurityCentrePage(shell: shell),
       ),
       ShellDestination(
-        label: 'Money and disputes',
+        label: 'Finance and disputes',
         tab: 'Disputes',
         icon: Icons.gavel_outlined,
         caption: 'Decisions waiting, disputes and failed payments',
@@ -290,7 +291,7 @@ class WorkspaceConfig {
         builder: (context, shell) => MoneyDisputesPage(shell: shell),
       ),
       ShellDestination(
-        label: 'Money overview',
+        label: 'Finance overview',
         tab: 'Overview',
         icon: Icons.account_balance_outlined,
         builder: (context, shell) => const FinanceSummaryPage(),
@@ -348,6 +349,14 @@ class WorkspaceConfig {
         maxWidth: 1100,
         builder: (context, shell) => const ServicesPage(),
       ),
+      ShellDestination(
+        label: 'Exchange rates',
+        tab: 'Rates',
+        icon: Icons.swap_horiz,
+        caption: 'The rates that turn other currencies into US dollars',
+        maxWidth: 1000,
+        builder: (context, shell) => const RatesPanel(),
+      ),
     ];
     final explore = pages.length;
     final documents = explore + 1;
@@ -357,10 +366,10 @@ class WorkspaceConfig {
       menus: [
         const ShellMenu(label: 'Pulse', icon: Icons.bolt_outlined, pages: [0, 1, 2]),
         const ShellMenu(label: 'Operations', icon: Icons.local_shipping_outlined, pages: [3, 4, 5, 6]),
-        const ShellMenu(label: 'People', icon: Icons.groups_outlined, pages: [8]),
+        const ShellMenu(label: 'Users', icon: Icons.groups_outlined, pages: [8]),
         const ShellMenu(label: 'Applications', icon: Icons.assignment_ind_outlined, pages: [9]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore, 7]),
-        const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19]),
+        const ShellMenu(label: 'Finance', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19, 21]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [17]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [18]),
         const ShellMenu(label: 'Security', icon: Icons.shield_outlined, pages: [10]),
@@ -546,6 +555,14 @@ class WorkspaceConfig {
         caption: 'Confirm who is behind an M-Pesa number, till or paybill',
         builder: (context, shell) => const NameChecksPage(),
       ),
+      ShellDestination(
+        label: 'Exchange rates',
+        tab: 'Rates',
+        icon: Icons.swap_horiz,
+        caption: 'The rates that turn other currencies into US dollars',
+        maxWidth: 1000,
+        builder: (context, shell) => const RatesPanel(),
+      ),
     ];
     final explore = pages.length;
     final documents = explore + 1;
@@ -553,7 +570,7 @@ class WorkspaceConfig {
     return Workspace(
       pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
-        const ShellMenu(label: 'Money', icon: Icons.account_balance_outlined, pages: [0, 9, 13]),
+        const ShellMenu(label: 'Money', icon: Icons.account_balance_outlined, pages: [0, 9, 13, 14]),
         const ShellMenu(label: 'Flows', icon: Icons.swap_horiz, pages: [1, 2, 3, 4, 5]),
         const ShellMenu(label: 'Wallets', icon: Icons.wallet_outlined, pages: [6, 7, 8]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [11]),

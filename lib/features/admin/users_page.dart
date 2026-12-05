@@ -257,9 +257,9 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   ExportTable _exportTable() {
     final rows = _sorted;
     return ExportTable(
-      title: 'People',
+      title: 'Users',
       subtitle: _search.text.trim().isEmpty ? 'Everyone on the platform' : 'Search: ${_search.text.trim()}',
-      fileStem: 'garbigo-people',
+      fileStem: 'garbigo-users',
       columns: const [
         ExportColumn('name', 'Name'),
         ExportColumn('username', 'Username'),
@@ -309,11 +309,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             children: [
               const Expanded(
                 child: PanelTitle(
-                  title: 'People',
+                  title: 'Users',
                   subtitle: 'Everyone on the platform. Open an account to see its sessions and activity.',
                 ),
               ),
-              ExportButton(compact: true, label: 'Export people', tableBuilder: _exportTable),
+              ExportButton(compact: true, label: 'Export users', tableBuilder: _exportTable),
               IconButton(
                 tooltip: 'Refresh',
                 onPressed: _loading ? null : _reload,
@@ -331,7 +331,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           AdaptiveGrid(
             minTileWidth: 170,
             children: [
-              _tile('People', _count('total'), Icons.groups_outlined, p.primary, 'Everyone', _Chip.all),
+              _tile('Users', _count('total'), Icons.groups_outlined, p.primary, 'Everyone', _Chip.all),
               _tile('Active', _count('active'), Icons.check_circle_outline, p.success, 'Can sign in', _Chip.active),
               _tile('Not verified', _count('unverified'), Icons.gpp_maybe_outlined, p.warning, 'Need a look', _Chip.unverified),
               _tile('Switched off', _count('inactive'), Icons.pause_circle_outline, p.danger, 'Cannot sign in', _Chip.off),
@@ -463,10 +463,13 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   Widget _tile(String label, num value, IconData icon, Color tone, String caption, _Chip target) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(context.palette.radius),
+    return StatTile(
+      label: label,
+      value: '${value.toInt()}',
+      icon: icon,
+      tone: tone,
+      caption: caption,
       onTap: () => _pickChip(target),
-      child: StatTile(label: label, value: '${value.toInt()}', icon: icon, tone: tone, caption: caption),
     );
   }
 
