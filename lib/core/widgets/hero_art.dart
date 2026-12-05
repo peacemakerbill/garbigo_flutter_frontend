@@ -251,7 +251,8 @@ class HeroArtPainter extends CustomPainter {
     for (final wx in wheels) {
       _pen.dot(c, wx, gy - 10 * s, 10 * s, const Color(0xFF0B0B0B));
       _pen.dot(c, wx, gy - 10 * s, 4.2 * s, tint(p.onHero, 0.8));
-      final a = t * 7;
+      // Rolling: the truck covers 26 px a second and the wheel is 10 px in radius, so the spokes turn 2.6 rad a second.
+      final a = t * 2.6;
       _pen.line(
           c,
           wx + math.cos(a) * 3 * s,

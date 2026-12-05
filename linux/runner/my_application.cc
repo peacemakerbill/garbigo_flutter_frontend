@@ -14,9 +14,18 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// Gives the window its icon: the title bar, the task bar and the alt-tab list all use it. The picture is a Flutter
-// asset (assets/icon/garbigo.png), which sits next to the executable in data/flutter_assets.
+// Gives the window its icon: the title bar, the task bar and the alt-tab list all use it.
+//
+// Panels and window managers read the icon in different ways, so it is offered in all of them:
+//   * a list of pictures in several sizes, which become the window's own icon (_NET_WM_ICON). A panel that shows 16 or
+//     24 pixel icons then gets a picture of that size instead of scaling down a huge one.
+//   * the icon name com.garbigo.garbigo_frontend, for panels that look the icon up in the icon theme through the
+//     application id. run.sh installs the picture there (~/.local/share/icons), and the Flatpak does the same.
+// The picture is a Flutter asset (assets/icon/garbigo.png), which sits next to the executable in data/flutter_assets.
 static void set_window_icon(GtkWindow* window) {
+  gtk_window_set_icon_name(window, APPLICATION_ID);
+  gtk_window_set_default_icon_name(APPLICATION_ID);
+
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   if (exe == nullptr) {
     return;
@@ -25,15 +34,26 @@ static void set_window_icon(GtkWindow* window) {
   g_autofree gchar* path =
       g_build_filename(dir, "data", "flutter_assets", "assets", "icon", "garbigo.png", nullptr);
   g_autoptr(GError) error = nullptr;
-  if (!gtk_window_set_icon_from_file(window, path, &error)) {
+  GdkPixbuf* base = gdk_pixbuf_new_from_file(path, &error);
+  if (base == nullptr) {
     g_warning("Could not load the window icon %s: %s", path, error->message);
     return;
   }
-  // Dialogs opened later, such as the file picker, show the same icon.
-  GdkPixbuf* pixbuf = gtk_window_get_icon(window);
-  if (pixbuf != nullptr) {
-    gtk_window_set_default_icon(pixbuf);
+  static const int sizes[] = {16, 24, 32, 48, 64, 128, 256};
+  GList* icons = nullptr;
+  for (int size : sizes) {
+    GdkPixbuf* scaled = gdk_pixbuf_scale_simple(base, size, size, GDK_INTERP_HYPER);
+    if (scaled != nullptr) {
+      icons = g_list_append(icons, scaled);
+    }
   }
+  if (icons != nullptr) {
+    gtk_window_set_icon_list(window, icons);
+    // Dialogs opened later, such as the file picker, show the same icon.
+    gtk_window_set_default_icon_list(icons);
+    g_list_free_full(icons, g_object_unref);
+  }
+  g_object_unref(base);
 }
 
 // Implements GApplication::activate.

@@ -571,7 +571,8 @@ class StreetScenePainter extends CustomPainter {
     final span = w + len * 2 + 120 * u;
     final x0 = ((t * speed + w * 0.15) % span) - len - 60 * u;
     final ground = roadTop + roadH * 0.46;
-    final bob = (math.sin(t * 19) * 0.7 + math.sin(t * 7.3) * 0.5) * u;
+    // A slow, tiny sway of the suspension. A fast bob looks like a rattling tractor, a driving truck glides.
+    final bob = math.sin(t * 1.6) * 0.35 * u;
     final paint = _mix(brand, _hex(0x0B1410), night * 0.55);
     const black = Color(0xFF000000);
     const white = Color(0xFFFFFFFF);

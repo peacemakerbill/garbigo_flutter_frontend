@@ -154,12 +154,14 @@ class _HeroPainter extends CustomPainter {
       ..lineTo(base.dx - bodyW * 0.22, base.dy - s * 0.36)
       ..close();
     canvas.drawPath(window, paint);
+    // The wheels turn exactly as far as the truck drives, so they roll instead of spinning.
+    final roll = base.dx / (s * 0.12);
     for (final dx in [-bodyW * 0.72, -bodyW * 0.1]) {
-      _wheel(canvas, Offset(base.dx + dx + bodyW * 0.1, base.dy - s * 0.08), s * 0.12);
+      _wheel(canvas, Offset(base.dx + dx + bodyW * 0.1, base.dy - s * 0.08), s * 0.12, roll);
     }
   }
 
-  void _wheel(Canvas canvas, Offset c, double r) {
+  void _wheel(Canvas canvas, Offset c, double r, double roll) {
     final paint = Paint()
       ..isAntiAlias = true
       ..color = ink;
@@ -171,7 +173,7 @@ class _HeroPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
-    final a = t * 2 * math.pi * 14;
+    final a = roll;
     for (var i = 0; i < 3; i++) {
       final ang = a + i * math.pi / 3;
       canvas.drawLine(

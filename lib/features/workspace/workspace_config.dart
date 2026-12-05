@@ -15,6 +15,7 @@ import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
 import 'package:garbigo_frontend/features/messenger/chat_list_page.dart';
 import 'package:garbigo_frontend/features/profile/widgets/profile_body.dart';
 import 'package:garbigo_frontend/features/settings/document_settings_page.dart';
+import 'package:garbigo_frontend/features/wallet/screens/wallet_screen.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/rates_panel.dart';
 import 'package:garbigo_frontend/features/social/screens/explore_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/account_pages.dart';
@@ -38,6 +39,7 @@ class WorkspaceConfig {
     const collectors = 5;
     // Appended after the sections above so none of their positions move.
     const becomeCollector = 11;
+    const wallet = 12;
     final pages = <ShellDestination>[
       ShellDestination(
         label: 'Home',
@@ -118,6 +120,14 @@ class WorkspaceConfig {
         caption: 'Apply to collect waste with Garbigo',
         builder: (context, shell) => const MyApplicationPage(),
       ),
+      // Appended last (position 12) so none of the positions above move.
+      ShellDestination(
+        label: 'Wallet',
+        icon: Icons.account_balance_wallet_outlined,
+        caption: 'Add money, pay and send funds',
+        maxWidth: 800,
+        builder: (context, shell) => const WalletScreen(embedded: true, asPage: true),
+      ),
     ];
     final explore = pages.length;
     final account = explore + 1;
@@ -127,6 +137,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
         const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 3, 4, 6, 7]),
         const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [5, 8, becomeCollector]),
+        const ShellMenu(label: 'Wallet', icon: Icons.account_balance_wallet_outlined, pages: [wallet]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [10]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
@@ -191,6 +202,14 @@ class WorkspaceConfig {
         caption: 'Find an address and get directions',
         builder: (context, shell) => const MapLookupPage(),
       ),
+      // Appended last (position 9) so none of the positions above move.
+      ShellDestination(
+        label: 'Wallet',
+        icon: Icons.account_balance_wallet_outlined,
+        caption: 'Your earnings, withdrawals and payments',
+        maxWidth: 800,
+        builder: (context, shell) => const WalletScreen(embedded: true, asPage: true),
+      ),
     ];
     final explore = pages.length;
     final account = explore + 1;
@@ -200,6 +219,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Today', icon: Icons.wb_sunny_outlined, pages: [0]),
         const ShellMenu(label: 'Jobs', icon: Icons.assignment_outlined, pages: [1, 2, 4, 5, 6]),
         const ShellMenu(label: 'Route', icon: Icons.alt_route, pages: [3]),
+        const ShellMenu(label: 'Wallet', icon: Icons.account_balance_wallet_outlined, pages: [9]),
         const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),

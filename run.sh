@@ -752,6 +752,39 @@ check_linux_tools() {
   fi
 }
 
+# A panel or task bar often finds a window's icon through the application id, which needs an icon in the icon theme and
+# a launcher entry. This puts both in the user's own folders (no sudo), once, and again only when the picture changes.
+# The window icon itself is set inside the app, so this is the second route that makes the task bar button show it.
+install_linux_launcher() {
+  local id="com.garbigo.garbigo_frontend" share="${XDG_DATA_HOME:-$HOME/.local/share}" src n changed=0
+  for n in 48 64 128 256 512; do
+    src="$ROOT/linux/icons/hicolor/${n}x${n}/apps/$id.png"
+    [ -f "$src" ] || continue
+    if ! cmp -s "$src" "$share/icons/hicolor/${n}x${n}/apps/$id.png" 2>/dev/null; then
+      mkdir -p "$share/icons/hicolor/${n}x${n}/apps" && cp "$src" "$share/icons/hicolor/${n}x${n}/apps/$id.png" && changed=1
+    fi
+  done
+  local desk="$share/applications/$id.desktop" want
+  want="[Desktop Entry]
+Type=Application
+Name=Garbigo
+Comment=Smart waste collection, tracking and payments
+Exec=\"$ROOT/run.sh\" --platform linux
+Icon=$id
+Terminal=true
+Categories=Utility;Development;
+StartupWMClass=$id"
+  if [ "$(cat "$desk" 2>/dev/null)" != "$want" ]; then
+    mkdir -p "$share/applications" && printf '%s\n' "$want" > "$desk" && changed=1
+  fi
+  if [ "$changed" = 1 ]; then
+    have gtk-update-icon-cache && gtk-update-icon-cache -q -t -f "$share/icons/hicolor" >/dev/null 2>&1
+    have update-desktop-database && update-desktop-database "$share/applications" >/dev/null 2>&1
+    good "Launcher  Garbigo icon installed for your task bar"
+  fi
+  return 0
+}
+
 port_busy() { # bash can open a tcp connection by itself
   ( exec 3<>"/dev/tcp/127.0.0.1/$1" ) >/dev/null 2>&1
 }
@@ -820,6 +853,7 @@ good "Mode      $SEL_MODE"
 
 printf '\n'
 [ "$SEL_PLAT" = linux ] && check_linux_tools
+[ "$SEL_PLAT" = linux ] && install_linux_launcher
 pub_get_if_needed
 
 CMD=(flutter run -d "$SEL_ID" "--dart-define-from-file=$ENV_DIR/$SEL_ENV.json")

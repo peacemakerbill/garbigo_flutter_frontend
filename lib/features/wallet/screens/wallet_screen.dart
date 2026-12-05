@@ -20,10 +20,14 @@ import 'package:garbigo_frontend/features/wallet/widgets/withdraw_panel.dart';
 enum _Tab { deposit, withdraw, transfer, history, rates }
 
 class WalletScreen extends ConsumerStatefulWidget {
-  const WalletScreen({super.key, this.embedded = false});
+  const WalletScreen({super.key, this.embedded = false, this.asPage = false});
 
   /// True when the wallet is shown inside a dashboard, which already has the theme picker and the brand badge.
   final bool embedded;
+
+  /// True when the wallet is a menu page of the dashboard. The page already has its own heading and the menu is the
+  /// way back, so the title row with the back arrow is left out.
+  final bool asPage;
 
   @override
   ConsumerState<WalletScreen> createState() => _WalletScreenState();
@@ -54,7 +58,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
               children: [
-                Row(
+                if (!widget.asPage) Row(
                   children: [
                     IconButton(
                       tooltip: 'Back',
@@ -79,7 +83,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 14),
+                if (!widget.asPage) const SizedBox(height: 14),
                 if (state.loading && state.wallet == null)
                   Padding(
                     padding: const EdgeInsets.all(60),
