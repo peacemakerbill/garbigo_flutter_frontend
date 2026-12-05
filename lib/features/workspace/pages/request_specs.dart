@@ -83,12 +83,6 @@ const List<Choice> complaintStatusChoices = [
   Choice('RESOLVED', 'Resolved'),
 ];
 
-String shortId(dynamic id) {
-  final text = (id ?? '').toString();
-  if (text.length <= 8) return text;
-  return text.substring(text.length - 8);
-}
-
 String _status(Json row) => (row['status'] ?? '').toString().toUpperCase();
 String _payment(Json row) => (row['paymentStatus'] ?? '').toString().toUpperCase();
 
@@ -125,7 +119,7 @@ RecordSpec requestRecord(RequestKind kind) {
       FieldSpec.key('Cancelled because', 'cancellationReason'),
       FieldSpec.key('Disputed because', 'disputeReason'),
       FieldSpec.key('Confirmed', 'confirmedAt'),
-      FieldSpec('Reference', (row) => '...${shortId(row['id'])}'),
+      FieldSpec.key('Reference', 'id'),
     ],
   );
 }
@@ -439,7 +433,7 @@ RecordSpec complaintRecord({void Function(BuildContext, Json)? onOpen}) {
     badgeKeys: const ['status', 'requestType'],
     fields: [
       FieldSpec.key('Description', 'description'),
-      FieldSpec('Request', (row) => '...${shortId(row['collectionRequestId'])}'),
+      FieldSpec.key('Request', 'collectionRequestId'),
       FieldSpec.key('Email', 'reporterEmail'),
     ],
     onOpen: onOpen,

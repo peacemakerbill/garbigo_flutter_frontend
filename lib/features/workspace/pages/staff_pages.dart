@@ -651,9 +651,7 @@ class StaffRatingsPage extends StatelessWidget {
           FieldSpec.key('Comment', 'comment'),
           FieldSpec.user('Collector', 'collectorId'),
           FieldSpec.user('Reviewer', 'reviewerId'),
-          FieldSpec('Request', (row) => row['collectionRequestId'] == null
-              ? ''
-              : '...${shortId(row['collectionRequestId'])}'),
+          FieldSpec.key('Request', 'collectionRequestId'),
         ],
       ),
       actions: [

@@ -128,8 +128,7 @@ Future<void> showDetailsDialog(
               ),
               Divider(height: 1, color: p.outline),
               Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: _DetailsScroll(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -223,6 +222,40 @@ Future<void> showDetailsDialog(
       );
     },
   );
+}
+
+/// The scrolling part of a details window. The scroll bar is always drawn, so it is clear there is more below when the
+/// window is shorter than the record.
+class _DetailsScroll extends StatefulWidget {
+  const _DetailsScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DetailsScroll> createState() => _DetailsScrollState();
+}
+
+class _DetailsScrollState extends State<_DetailsScroll> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _controller,
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 /// Opens [page] as its own screen with a back arrow, for the list behind a card.
