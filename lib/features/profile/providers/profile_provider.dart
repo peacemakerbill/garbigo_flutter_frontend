@@ -72,12 +72,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       );
       Helpers.showToast('Profile picture updated');
     } catch (e) {
-      String msg = 'Failed to update profile picture';
-      if (e is DioException) {
-        msg = e.response?.data?['message']?.toString() ??
-            e.response?.data?['error']?.toString() ??
-            e.message ?? msg;
-      }
+      final msg = _problem(e, 'Failed to update profile picture');
       state = state.copyWith(isLoading: false, error: msg);
       Helpers.showToast(msg, isError: true);
     }
@@ -136,12 +131,34 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
     }
   }
 
+  /// A short sentence for the person. A server can answer with JSON, with plain text or with nothing at all (a
+  /// refusal from the security layer has no body), so the body is checked before it is read. Reading it blindly is
+  /// what used to throw inside the catch block and leave the screen loading for ever.
   String _problem(Object e, String fallback) {
     if (e is DioException) {
-      return e.response?.data?['message']?.toString() ??
-          e.response?.data?['error']?.toString() ??
-          e.message ??
-          fallback;
+      final response = e.response;
+      if (response == null) {
+        return 'Could not reach the server. Check your connection and try again.';
+      }
+      final data = response.data;
+      if (data is Map) {
+        final text = (data['message'] ?? data['error'])?.toString().trim() ?? '';
+        if (text.isNotEmpty) return text;
+      } else if (data is String) {
+        final text = data.trim();
+        if (text.isNotEmpty && text.length <= 200 && !text.startsWith('<')) return text;
+      }
+      switch (response.statusCode) {
+        case 401:
+          return 'Your session has ended. Please sign in again.';
+        case 403:
+          return 'This account is not allowed to do that.';
+        case 413:
+          return 'That file is too large. Please choose a smaller one.';
+        case 415:
+          return 'That file type is not supported. Please choose a JPG or PNG picture.';
+      }
+      return fallback;
     }
     return fallback;
   }
@@ -177,12 +194,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       );
       Helpers.showToast('Profile updated successfully');
     } catch (e) {
-      String msg = 'Update failed';
-      if (e is DioException) {
-        msg = e.response?.data?['message']?.toString() ??
-            e.response?.data?['error']?.toString() ??
-            e.message ?? msg;
-      }
+      final msg = _problem(e, 'Update failed');
       state = state.copyWith(isLoading: false, error: msg);
       Helpers.showToast(msg, isError: true);
     }

@@ -14,6 +14,28 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// Gives the window its icon: the title bar, the task bar and the alt-tab list all use it. The picture is a Flutter
+// asset (assets/icon/garbigo.png), which sits next to the executable in data/flutter_assets.
+static void set_window_icon(GtkWindow* window) {
+  g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe == nullptr) {
+    return;
+  }
+  g_autofree gchar* dir = g_path_get_dirname(exe);
+  g_autofree gchar* path =
+      g_build_filename(dir, "data", "flutter_assets", "assets", "icon", "garbigo.png", nullptr);
+  g_autoptr(GError) error = nullptr;
+  if (!gtk_window_set_icon_from_file(window, path, &error)) {
+    g_warning("Could not load the window icon %s: %s", path, error->message);
+    return;
+  }
+  // Dialogs opened later, such as the file picker, show the same icon.
+  GdkPixbuf* pixbuf = gtk_window_get_icon(window);
+  if (pixbuf != nullptr) {
+    gtk_window_set_default_icon(pixbuf);
+  }
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -47,6 +69,7 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "garbigo_frontend");
   }
 
+  set_window_icon(window);
   gtk_window_set_default_size(window, 1280, 720);
   gtk_widget_show(GTK_WIDGET(window));
 

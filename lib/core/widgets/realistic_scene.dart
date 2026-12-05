@@ -598,11 +598,8 @@ class StreetScenePainter extends CustomPainter {
       );
     }
 
-    // Chassis and back wheels.
+    // Chassis.
     c.drawRect(const Rect.fromLTWH(6, -38, 362, 12), _solid(const Color(0xFF1B1F24)));
-    for (final cx in const [92.0, 312.0]) {
-      c.drawCircle(Offset(cx, -24), 29, _solid(const Color(0xFF0C0E11)));
-    }
 
     // Body.
     final bodyPath = Path()
@@ -636,13 +633,13 @@ class StreetScenePainter extends CustomPainter {
     c.drawLine(const Offset(12, -104), const Offset(-8, -74), _line(const Color(0xFF8A9299), 4));
 
     // Lettering and the tick badge.
-    _label.paint(c, Offset(44, -60 - _label.height / 2));
+    _label.paint(c, Offset(44, -68 - _label.height / 2));
     const ink = Color(0xF5FFFFFF);
-    c.drawCircle(const Offset(24, -60), 10, _line(ink, 3.2));
+    c.drawCircle(const Offset(24, -68), 10, _line(ink, 3.2));
     final tick = Path()
-      ..moveTo(19, -60)
-      ..lineTo(24, -54)
-      ..lineTo(30, -67);
+      ..moveTo(19, -68)
+      ..lineTo(24, -62)
+      ..lineTo(30, -75);
     c.drawPath(tick, _line(ink, 3.2, cap: StrokeCap.round));
 
     // Cab.
@@ -658,6 +655,10 @@ class StreetScenePainter extends CustomPainter {
       cab,
       _shade(_vertical(-124, -34, [_mix(paint, white, 0.18), paint, _mix(paint, black, 0.38)], const [0, 0.6, 1])),
     );
+    // Wheel arches, one over every axle, so the wheels sit in the body instead of in front of it.
+    for (final cx in const [70.0, 124.0, 312.0]) {
+      c.drawCircle(Offset(cx, -24), 28, _solid(const Color(0xFF0C0E11)));
+    }
     final glass = Path()
       ..moveTo(268, -112)
       ..lineTo(318, -113)
@@ -705,7 +706,7 @@ class StreetScenePainter extends CustomPainter {
 
     // Front wheels, turning with the ground speed.
     final rot = x0 / (24 * u);
-    for (final cx in const [92.0, 120.0, 312.0]) {
+    for (final cx in const [70.0, 124.0, 312.0]) {
       c.drawCircle(Offset(cx, -24), 24, _solid(const Color(0xFF14171B)));
       c.drawCircle(Offset(cx, -24), 20, _solid(const Color(0xFF2B3036)));
       c.drawCircle(
