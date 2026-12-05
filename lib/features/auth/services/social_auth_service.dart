@@ -160,7 +160,9 @@ class SocialAuthService {
         });
         break;
       case SocialProvider.facebook:
-        authorize = Uri.https('www.facebook.com', '/v19.0/dialog/oauth', <String, String>{
+        // No version in the path: Facebook then uses the app's own default version, the same one the auth service uses when
+        // it trades the code, so an expired fixed version cannot make the two disagree.
+        authorize = Uri.https('www.facebook.com', '/dialog/oauth', <String, String>{
           'client_id': id,
           'redirect_uri': redirectText,
           'response_type': 'code',
