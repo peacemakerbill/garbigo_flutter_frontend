@@ -4,6 +4,7 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/features/admin/call_server.dart';
 import 'package:garbigo_frontend/features/admin/folder_picker.dart';
 import 'package:garbigo_frontend/features/admin/messenger_storage.dart';
 import 'package:garbigo_frontend/features/admin/services_page.dart';
@@ -63,6 +64,7 @@ class _MessengerAdminPageState extends ConsumerState<MessengerAdminPage> {
     ref.invalidate(serviceSettingsProvider('messenger'));
     ref.invalidate(callSettingsProvider);
     ref.invalidate(storageSettingsProvider);
+    ref.invalidate(callServerProvider);
   }
 
   Future<void> _toggleFeature(SettingItem s, bool on) async {
@@ -187,6 +189,10 @@ class _MessengerAdminPageState extends ConsumerState<MessengerAdminPage> {
                       },
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  const SectionLabel('Call server'),
+                  const SizedBox(height: 6),
+                  const _CallServerCard(),
                   const SizedBox(height: 18),
                   const SectionLabel('Call recording'),
                   const SizedBox(height: 6),
@@ -807,6 +813,126 @@ class _RecordingsCardState extends ConsumerState<_RecordingsCard> {
           if (_outcome != null) _OutcomeLine(_outcome!),
           _Buttons(busy: _busy, canReset: r.fromDashboard, onTry: _check, onSave: _save, onReset: _reset),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- call server
+
+class _CallServerCard extends ConsumerStatefulWidget {
+  const _CallServerCard();
+
+  @override
+  ConsumerState<_CallServerCard> createState() => _CallServerCardState();
+}
+
+class _CallServerCardState extends ConsumerState<_CallServerCard> {
+  bool _busy = false;
+  _Outcome? _outcome;
+
+  Future<void> _run(Future<CallServerStatus> Function(CallServerRepository repo) action) async {
+    setState(() {
+      _busy = true;
+      _outcome = null;
+    });
+    try {
+      final status = await action(ref.read(callServerRepositoryProvider));
+      ref.invalidate(callServerProvider);
+      if (!mounted) return;
+      setState(() => _outcome = _Outcome(status.ok, status.message.isEmpty ? status.state : status.message));
+    } catch (e) {
+      if (mounted) setState(() => _outcome = _Outcome(false, describeServiceError(e)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _label(String state) {
+    switch (state) {
+      case 'HEALTHY':
+        return 'Running';
+      case 'STARTING':
+        return 'Starting';
+      case 'KEY_MISMATCH':
+        return 'Wrong key';
+      case 'DOCKER_UNAVAILABLE':
+        return 'Docker problem';
+      case 'NOT_CONFIGURED':
+        return 'Not set up';
+      case 'UNMANAGED':
+        return 'Not managed';
+      default:
+        return 'Not running';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final server = ref.watch(callServerProvider);
+    return Panel(
+      child: server.when(
+        skipLoadingOnReload: true,
+        loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+        error: (e, _) => _Failed(message: describeServiceError(e), onRetry: () => ref.invalidate(callServerProvider)),
+        data: (s) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _Pill(_label(s.state), s.ok ? p.success : p.danger),
+                _Pill(s.managed ? 'Started by Messenger' : 'You run it', s.managed ? p.primary : p.textMuted),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              s.ok
+                  ? 'The media server for calls is up. If it ever stops, Messenger starts it again by itself.'
+                  : s.message,
+              style: TextStyle(color: s.ok ? p.textStrong : p.danger, height: 1.4, fontSize: 13),
+            ),
+            if (s.url.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Apps connect to', style: TextStyle(color: p.textMuted, fontSize: 12)),
+              SelectableText(s.url, style: TextStyle(color: p.textStrong, fontSize: 13, fontFamily: 'monospace')),
+            ],
+            if (s.lastAction.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Last action: ${s.lastAction}', style: TextStyle(color: p.textMuted, fontSize: 12)),
+            ],
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => ref.invalidate(callServerProvider),
+                    child: const Text('Check now'),
+                  ),
+                  if (s.managed && !s.ok)
+                    ElevatedButton(
+                      onPressed: _busy ? null : () => _run((repo) => repo.start()),
+                      child: _busy
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Text('Start'),
+                    ),
+                  if (s.managed)
+                    TextButton(
+                      onPressed: _busy ? null : () => _run((repo) => repo.repair()),
+                      child: const Text('Repair'),
+                    ),
+                ],
+              ),
+            ),
+            if (_outcome != null) _OutcomeLine(_outcome!),
+          ],
+        ),
       ),
     );
   }
