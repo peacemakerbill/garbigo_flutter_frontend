@@ -1,7 +1,7 @@
+import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
@@ -319,7 +319,7 @@ class _PersonCardState extends ConsumerState<_PersonCard> {
     final cover = person.cover;
     return Panel(
       padding: EdgeInsets.zero,
-      onTap: () => context.push('/profile/${person.id}'),
+      onTap: () => openProfile(context, person.id),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

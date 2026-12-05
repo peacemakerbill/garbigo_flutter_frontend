@@ -1,6 +1,6 @@
+import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
@@ -194,7 +194,7 @@ class ClientOverviewPage extends StatelessWidget {
                   context,
                   icon: Icons.account_balance_wallet_outlined,
                   label: 'Top up wallet',
-                  onTap: () => context.push('/wallet'),
+                  onTap: () => openWallet(context),
                 ),
                 _quickAction(
                   context,
@@ -274,7 +274,7 @@ class CollectorsPage extends StatelessWidget {
         ],
         onOpen: (context, row) {
           final id = (row['id'] ?? '').toString();
-          if (id.isNotEmpty) context.push('/profile/$id');
+          if (id.isNotEmpty) openProfile(context, id);
         },
       ),
     );
@@ -350,7 +350,7 @@ RecordSpec scheduleRecord() {
       }),
       FieldSpec.key('Where', 'location'),
       FieldSpec('Status', (row) => row['active'] == true ? 'Active' : 'Paused'),
-      FieldSpec('Client', (row) => row['clientId'] == null ? '' : '...${shortId(row['clientId'])}'),
+      FieldSpec.user('Client', 'clientId'),
     ],
   );
 }
@@ -521,7 +521,7 @@ class CollectorOverviewPage extends StatelessWidget {
                   context,
                   icon: Icons.account_balance_wallet_outlined,
                   label: 'Open wallet',
-                  onTap: () => context.push('/wallet'),
+                  onTap: () => openWallet(context),
                 ),
               ],
             ),

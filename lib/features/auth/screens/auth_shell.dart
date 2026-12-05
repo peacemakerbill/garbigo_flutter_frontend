@@ -9,7 +9,6 @@ import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/social_logos.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
 import 'package:garbigo_frontend/features/auth/widgets/browser_sign_in.dart';
-import 'package:garbigo_frontend/features/auth/widgets/github_flow.dart';
 
 /// The frame shared by every account screen. On wide screens it is a split card with the street scene on the left and
 /// the form on the right. On narrow screens the scene becomes a banner above the form. It scrolls, so nothing here can

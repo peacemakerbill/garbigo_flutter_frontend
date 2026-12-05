@@ -101,6 +101,7 @@ class WorkspaceConfig {
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
+        maxWidth: 1500,
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(
@@ -179,6 +180,7 @@ class WorkspaceConfig {
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
+        maxWidth: 1500,
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(
@@ -321,6 +323,7 @@ class WorkspaceConfig {
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
+        maxWidth: 1500,
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(
@@ -412,6 +415,7 @@ class WorkspaceConfig {
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
+        maxWidth: 1500,
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(
@@ -517,6 +521,7 @@ class WorkspaceConfig {
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
+        maxWidth: 1500,
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(
@@ -591,6 +596,7 @@ class WorkspaceConfig {
         label: 'Messages',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
+        maxWidth: 1500,
         builder: (context, shell) => const ChatListPage(),
       ),
       ShellDestination(

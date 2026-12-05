@@ -8,6 +8,7 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/admin/admin_data.dart';
 import 'package:garbigo_frontend/features/admin/admin_widgets.dart';
 import 'package:garbigo_frontend/features/applications/application_kit.dart';
@@ -547,7 +548,9 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
     final notes = objs(d['internalNotes']);
     final details = obj(d['details']);
     final assigned = text(d['assignedToName']);
-    final canDecide = d['canDecide'] == true;
+    // A finished application is read only. Nothing can be picked up, reassigned, decided or noted on it any more.
+    final closed = const {'ACCEPTED', 'REJECTED', 'WITHDRAWN'}.contains(code);
+    final canDecide = d['canDecide'] == true && !closed;
     final flags = (d['flags'] is List) ? (d['flags'] as List).map(text).where((f) => f.isNotEmpty).toList() : <String>[];
     final corrections = (d['corrections'] is List) ? (d['corrections'] as List).map(text).toList() : <String>[];
     return [
@@ -572,7 +575,7 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
               icon: const Icon(Icons.assignment_ind_outlined, size: 18),
               label: const Text('Pick up'),
             ),
-          if (d['canAssign'] == true)
+          if (d['canAssign'] == true && !closed)
             OutlinedButton.icon(
               onPressed: _busy ? null : _assign,
               icon: const Icon(Icons.switch_account_outlined, size: 18),
@@ -599,7 +602,18 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
         const SizedBox(height: 12),
         InfoBanner(message: 'Before approval: ${blockers.join(' ')}', icon: Icons.info_outline, tone: p.warning),
       ],
-      if (!canDecide) ...[
+      if (closed) ...[
+        const SizedBox(height: 12),
+        InfoBanner(
+          message: switch (code) {
+            'ACCEPTED' => 'Approved. ${text(account['fullName']).isEmpty ? 'The applicant' : text(account['fullName'])} is now a ${prettyEnum(text(account['role'])).toLowerCase()} and can use the collector tools. Nothing more to do here.',
+            'REJECTED' => 'Rejected. The applicant was told. This application is closed.',
+            _ => 'Withdrawn by the applicant. This application is closed.',
+          },
+          icon: code == 'ACCEPTED' ? Icons.check_circle_outline : Icons.lock_outline,
+          tone: code == 'ACCEPTED' ? p.success : (code == 'REJECTED' ? p.danger : p.textMuted),
+        ),
+      ] else if (!canDecide) ...[
         const SizedBox(height: 12),
         const InfoBanner(message: 'You can read this application but not decide on it.', icon: Icons.visibility_outlined),
       ],
@@ -620,6 +634,20 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
         onChanged: (fresh) => setState(() => _d = fresh),
       ),
       const SizedBox(height: 16),
+      if (text(account['userId']).isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: UserChip(
+              userId: text(account['userId']),
+              name: text(account['fullName']).isEmpty ? null : text(account['fullName']),
+              photo: text(account['profilePictureUrl']).isEmpty ? null : text(account['profilePictureUrl']),
+              subtitle: 'Applicant, tap to see their profile',
+              radius: 20,
+            ),
+          ),
+        ),
       _group(context, 'Applicant', [
         FactRow(label: 'Email', value: text(account['email'])),
         FactRow(label: 'Phone', value: text(account['phoneNumber']).isEmpty ? 'Not given' : text(account['phoneNumber'])),
@@ -693,6 +721,7 @@ class _ApplicationDetailViewState extends ConsumerState<ApplicationDetailView> {
     final shown = switch (code) {
       'MORE_INFO_NEEDED' => 'Return for changes',
       'REJECTED' => 'Reject',
+      'VERIFIED' => 'Verify and approve',
       _ => 'Move to $label',
     };
     final danger = code == 'REJECTED';

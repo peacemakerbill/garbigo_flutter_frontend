@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
+import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 import 'package:flutter/services.dart';
@@ -18,14 +19,24 @@ String humanKey(String key) {
 
 /// One line of a details window.
 class DetailLine {
-  const DetailLine(this.label, this.value);
+  const DetailLine(this.label, this.value, {this.userId});
 
   final String label;
   final String value;
+
+  /// When set, the value is a person and is drawn as their picture and name.
+  final String? userId;
 }
 
 /// Every readable value in a record, for the "all details" part of a details window. Empty values and long nested lists are
 /// left out.
+/// Keys that hold a person's id. Their lines are drawn as a picture and name that open the person's card.
+const personKeys = <String>{
+  'userId', 'clientId', 'collectorId', 'reviewerId', 'applicantId', 'assignedTo', 'assignedToId', 'assignedStaffId',
+  'senderId', 'recipientId', 'ownerId', 'staffId', 'createdBy', 'approvedBy', 'verifiedBy', 'reviewedBy', 'decidedBy',
+  'customerId', 'raterId', 'ratedUserId', 'authorId', 'actorId',
+};
+
 List<DetailLine> detailLinesFor(Json row, {Set<String> skip = const {}}) {
   final out = <DetailLine>[];
   row.forEach((key, value) {
@@ -34,7 +45,8 @@ List<DetailLine> detailLinesFor(Json row, {Set<String> skip = const {}}) {
     final text = displayValue(value).trim();
     if (text.isEmpty || text == '[]' || text == '{}') return;
     if (text.length > 600) return;
-    out.add(DetailLine(humanKey(key), text));
+    final isPerson = personKeys.contains(key) && value is String && value.length >= 12;
+    out.add(DetailLine(humanKey(key), text, userId: isPerson ? value : null));
   });
   return out;
 }
@@ -169,10 +181,15 @@ Future<void> showDetailsDialog(
                                   child: Text(lines[i].label, style: TextStyle(color: p.textMuted, fontSize: 13)),
                                 ),
                                 Expanded(
-                                  child: Text(
-                                    lines[i].value,
-                                    style: TextStyle(color: p.textStrong, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.35),
-                                  ),
+                                  child: (lines[i].userId ?? '').isNotEmpty
+                                      ? Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: UserChip(userId: lines[i].userId!, radius: 13),
+                                        )
+                                      : Text(
+                                          lines[i].value,
+                                          style: TextStyle(color: p.textStrong, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.35),
+                                        ),
                                 ),
                                 InkResponse(
                                   onTap: () async {

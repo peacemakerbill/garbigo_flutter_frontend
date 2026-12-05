@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
-import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/features/messenger/chat_launcher.dart';
-import 'package:garbigo_frontend/features/messenger/chat_thread_page.dart';
+import 'package:garbigo_frontend/features/messenger/messenger_state.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/shell_navigation.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_models.dart';
 import 'package:garbigo_frontend/features/messenger/people_picker.dart';
@@ -97,14 +98,12 @@ Future<void> _newGroup(BuildContext context, WidgetRef ref) async {
           description: description,
           memberIds: people.map((e) => e.id).toList(),
         );
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatThreadPage(chatId: group.chatId, title: group.name, photo: group.photo, groupId: group.id),
-      ),
-    );
+    ref.read(openChatProvider.notifier).state = OpenChat(id: group.chatId, title: group.name, photo: group.photo, groupId: group.id);
+    ref.read(chatInfoOpenProvider.notifier).state = false;
+    ref.read(shellRequestProvider.notifier).state = 'Messages';
+    ref.read(chatsProvider.notifier).load(quiet: true);
   } catch (e) {
-    Helpers.showToast(describeServiceError(e), isError: true);
+    Toaster.error(describeServiceError(e));
   }
 }
 

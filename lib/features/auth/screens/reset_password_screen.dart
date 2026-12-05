@@ -43,7 +43,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     // Go back to sign in once the password has changed.
     ref.listen<AuthState>(authProvider, (previous, next) {
       if (next.passwordResetSuccess && !next.isLoading) {
-        context.go('/signin');
+        context.go('/signin?notice=password-changed');
       }
     });
 

@@ -8,13 +8,27 @@ import 'package:garbigo_frontend/core/export/export_models.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/record_details.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
 /// One labelled value shown on a record card. Empty values are skipped.
 class FieldSpec {
-  const FieldSpec(this.label, this.read);
+  const FieldSpec(this.label, this.read, {this.userKey});
+
+  /// A person kept on the row only as an id. Shown as their picture and name, opens their profile card when pressed.
+  /// Exports and search fall back to the name the row carries, or the end of the id.
+  factory FieldSpec.user(String label, String key, {String? nameKey}) => FieldSpec(
+        label,
+        (row) {
+          final id = (row[key] ?? '').toString();
+          if (id.isEmpty) return '';
+          final name = nameKey == null ? '' : (row[nameKey] ?? '').toString();
+          return name.isNotEmpty ? name : '...${id.length <= 6 ? id : id.substring(id.length - 6)}';
+        },
+        userKey: key,
+      );
 
   factory FieldSpec.key(String label, String key) =>
       FieldSpec(label, (row) => displayValue(row[key]));
@@ -29,6 +43,7 @@ class FieldSpec {
 
   final String label;
   final String Function(Json row) read;
+  final String? userKey;
 }
 
 /// How a row from the server is drawn.
@@ -465,13 +480,20 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
       final value = field.read(row).trim();
       if (value.isEmpty) continue;
       seen.add(value);
-      if (highlights.length < 3 && value.length <= 18) {
+      final uid = field.userKey == null ? null : (row[field.userKey!] ?? '').toString();
+      if (uid != null && uid.isNotEmpty) {
+        lines.add(DetailLine(field.label, value, userId: uid));
+      } else if (highlights.length < 3 && value.length <= 18) {
         highlights.add(DetailLine(field.label, value));
       } else {
         lines.add(DetailLine(field.label, value));
       }
     }
-    for (final line in detailLinesFor(row)) {
+    final covered = <String>{
+      for (final field in spec.fields)
+        if (field.userKey != null) field.userKey!,
+    };
+    for (final line in detailLinesFor(row, skip: covered)) {
       if (seen.contains(line.value)) continue;
       seen.add(line.value);
       lines.add(line);
@@ -832,10 +854,12 @@ class _RecordCard extends StatelessWidget {
     final visibleActions = actions
         .where((a) => a.visible == null || a.visible!(row))
         .toList(growable: false);
-    final details = <MapEntry<String, String>>[];
+    final details = <_CardField>[];
     for (final field in spec.fields) {
       final value = field.read(row);
-      if (value.trim().isNotEmpty) details.add(MapEntry(field.label, value));
+      if (value.trim().isEmpty) continue;
+      final uid = field.userKey == null ? '' : (row[field.userKey!] ?? '').toString();
+      details.add(_CardField(field.label, value, uid));
     }
 
     return Panel(
@@ -912,17 +936,23 @@ class _RecordCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          entry.key,
+                          entry.label,
                           style: TextStyle(color: p.textMuted, fontSize: 11.5),
                         ),
-                        Text(
-                          entry.value,
-                          style: TextStyle(
-                            color: p.textStrong,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                        if (entry.userId.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: UserChip(userId: entry.userId, radius: 12),
+                          )
+                        else
+                          Text(
+                            entry.value,
+                            style: TextStyle(
+                              color: p.textStrong,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -954,6 +984,13 @@ class _RecordCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CardField {
+  const _CardField(this.label, this.value, this.userId);
+  final String label;
+  final String value;
+  final String userId;
 }
 
 Future<bool> confirmDialog(

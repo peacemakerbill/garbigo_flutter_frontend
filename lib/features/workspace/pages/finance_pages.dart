@@ -3,7 +3,6 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
-import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/gateway_card.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/record_details.dart';
@@ -18,7 +17,6 @@ Map<String, double> _numbers(dynamic value) {
   return value.map((k, v) => MapEntry(k.toString(), asDouble(v)));
 }
 
-String _tail(dynamic id) => id == null ? '' : '...${shortId(id)}';
 
 const List<Choice> _depositStatuses = [
   Choice('PENDING', 'Pending'),
@@ -329,7 +327,7 @@ class FinanceDepositsPage extends StatelessWidget {
             '${row['provider'] ?? ''} ${row['channel'] ?? ''}  -  ${displayValue(row['createdAt'])}',
         badgeKeys: const ['status'],
         fields: [
-          FieldSpec('User', (row) => _tail(row['userId'])),
+          FieldSpec.user('User', 'userId', nameKey: 'userEmail'),
           FieldSpec.key('Reference', 'reference'),
           FieldSpec.key('Gateway reference', 'providerReference'),
           FieldSpec.key('Why it failed', 'failureReason'),
@@ -372,7 +370,7 @@ class FinanceDisbursementsPage extends StatelessWidget {
             '${row['provider'] ?? ''} to ${row['destination'] ?? ''}  -  ${displayValue(row['createdAt'])}',
         badgeKeys: const ['status'],
         fields: [
-          FieldSpec('User', (row) => _tail(row['userId'])),
+          FieldSpec.user('User', 'userId', nameKey: 'userEmail'),
           FieldSpec('Debited', (row) => row['totalDebited'] == null
               ? ''
               : money(row['totalDebited'], (row['currency'] ?? 'KES').toString())),
@@ -401,11 +399,12 @@ class FinanceTransfersPage extends StatelessWidget {
       record: RecordSpec(
         icon: Icons.swap_horiz,
         title: (row) => money(row['amount'], (row['currency'] ?? 'KES').toString()),
-        subtitle: (row) =>
-            '${row['senderEmail'] ?? _tail(row['senderId'])} to ${row['recipientEmail'] ?? _tail(row['recipientId'])}',
+        subtitle: (row) => 'Wallet to wallet transfer',
         badgeKeys: const ['status'],
         fields: [
           FieldSpec.key('When', 'createdAt'),
+          FieldSpec.user('From', 'senderId', nameKey: 'senderEmail'),
+          FieldSpec.user('To', 'recipientId', nameKey: 'recipientEmail'),
           FieldSpec('Total debited', (row) => row['totalDebited'] == null
               ? ''
               : money(row['totalDebited'], (row['currency'] ?? 'KES').toString())),
@@ -477,7 +476,7 @@ class FinanceLedgerPage extends StatelessWidget {
           FieldSpec('Rate', (row) => row['rateApplied'] == null
               ? ''
               : '${(asDouble(row['rateApplied']) * 100).toStringAsFixed(2)}%'),
-          FieldSpec('User', (row) => _tail(row['userId'])),
+          FieldSpec.user('User', 'userId', nameKey: 'userEmail'),
           FieldSpec.key('Source', 'sourceReference'),
         ],
       ),
@@ -515,8 +514,9 @@ class FinanceWalletsPage extends StatelessWidget {
       record: RecordSpec(
         icon: Icons.wallet_outlined,
         title: (row) => (row['accountNumber'] ?? 'Wallet').toString(),
-        subtitle: (row) => 'User ${_tail(row['userId'])}',
+        subtitle: (row) => (row['userEmail'] ?? '').toString(),
         fields: [
+          FieldSpec.user('Owner', 'userId', nameKey: 'userEmail'),
           FieldSpec('Balance', (row) =>
               money(row['balance'], (row['currency'] ?? 'KES').toString())),
           FieldSpec('State', (row) => (row['isFrozen'] == true || row['frozen'] == true)
@@ -596,7 +596,7 @@ class ReconciliationPage extends StatelessWidget {
             '${row['provider'] ?? ''}  -  pending ${asInt(row['minutesPending'])} min',
         fields: [
           FieldSpec.key('What to do', 'resolutionMessage'),
-          FieldSpec('User', (row) => _tail(row['userId'])),
+          FieldSpec.user('User', 'userId', nameKey: 'userEmail'),
           FieldSpec.key('Reference', 'reference'),
           FieldSpec.key('Since', 'createdAt'),
         ],

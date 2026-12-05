@@ -35,6 +35,21 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
     }
   }
 
+  /// The calm message shown above the form after another screen sent the person here.
+  String? _noticeFor(String? key) {
+    switch (key) {
+      case 'reset-sent':
+        return 'We sent a password reset link to your email. Open it, choose a new password, then sign in here. '
+            'If it does not arrive in a few minutes, check your spam folder.';
+      case 'verification-sent':
+        return 'We sent a new verification link to your email. Open it, then sign in here.';
+      case 'password-changed':
+        return 'Your password was changed. Sign in with the new one.';
+      default:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<AuthState>(authProvider, (previous, next) {
@@ -43,6 +58,7 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
       }
     });
     final authState = ref.watch(authProvider);
+    final notice = _noticeFor(GoRouterState.of(context).uri.queryParameters['notice']);
 
     return AuthShell(
       heading: 'Pickups, payments and your neighbourhood in one place.',
@@ -57,6 +73,10 @@ class _SigninScreenState extends ConsumerState<SigninScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (notice != null) ...[
+              AuthNotice(message: notice, good: true),
+              const SizedBox(height: 14),
+            ],
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,

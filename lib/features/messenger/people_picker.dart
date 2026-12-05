@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
-import 'package:garbigo_frontend/features/messenger/chat_list_page.dart' show ChatAvatar;
+import 'package:garbigo_frontend/features/messenger/messenger_common.dart' show ChatAvatar;
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_models.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,10 +18,18 @@ Future<List<ChatPerson>?> pickPeople(
   bool single = false,
   Set<String> exclude = const {},
 }) {
-  return Navigator.of(context).push<List<ChatPerson>>(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => _PeoplePicker(title: title, action: action, single: single, exclude: exclude),
+  return showDialog<List<ChatPerson>>(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: context.palette.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.palette.radius + 4)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 620),
+        child: _PeoplePicker(title: title, action: action, single: single, exclude: exclude),
+      ),
     ),
   );
 }
@@ -91,6 +99,8 @@ class _PeoplePickerState extends ConsumerState<_PeoplePicker> {
         backgroundColor: p.surface,
         foregroundColor: p.textStrong,
         elevation: 0,
+        automaticallyImplyLeading: false,
+        leading: IconButton(tooltip: 'Close', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
         title: Text(widget.title),
         actions: [
           if (!widget.single)

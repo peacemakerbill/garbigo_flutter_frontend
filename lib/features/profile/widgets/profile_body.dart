@@ -1,6 +1,6 @@
+import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
@@ -819,7 +819,7 @@ class _Group extends StatelessWidget {
         else
           for (final person in shown)
             InkWell(
-              onTap: () => context.push('/profile/${person.id}'),
+              onTap: () => openProfile(context, person.id),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
@@ -905,7 +905,7 @@ class _Shortcuts extends ConsumerWidget {
             runSpacing: 10,
             children: [
               action(Icons.palette_outlined, 'Appearance', () => showThemePicker(context)),
-              if (!staff) action(Icons.account_balance_wallet_outlined, 'Wallet', () => context.push('/wallet')),
+              if (!staff) action(Icons.account_balance_wallet_outlined, 'Wallet', () => openWallet(context)),
               action(
                 Icons.logout,
                 'Sign out',

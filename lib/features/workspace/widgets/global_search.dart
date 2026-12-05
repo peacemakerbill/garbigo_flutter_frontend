@@ -1,3 +1,4 @@
+import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -139,7 +140,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
               open: (context) {
                 final router = GoRouter.of(context);
                 Navigator.of(context).pop();
-                router.push('/profile/${person.id}');
+                openProfile(context, person.id, router: router);
               },
             ),
         ];

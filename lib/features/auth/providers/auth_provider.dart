@@ -167,17 +167,49 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Drops a message left over from another screen, so a form opens clean.
+  void clearError() {
+    if (state.error != null) state = state.copyWith(error: null);
+  }
+
   // ==================== PASSWORD MANAGEMENT ====================
-  Future<void> forgotPassword(String email) async {
+  /// A message a person can act on: the one the auth service wrote when it sent one, otherwise a plain sentence for
+  /// the kind of failure (no connection, too many tries, a fault on the server).
+  String _apiMessage(Object error, String fallback) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map) {
+        final text = (data['message'] ?? data['error'])?.toString().trim() ?? '';
+        if (text.isNotEmpty) return text;
+      }
+      if (data is String && data.trim().isNotEmpty && data.length < 300 && !data.trimLeft().startsWith('<')) {
+        return data.trim();
+      }
+      final code = error.response?.statusCode ?? 0;
+      if (error.response == null) {
+        return 'We could not reach Garbigo. Please check your internet connection and try again.';
+      }
+      if (code == 429) return 'Too many tries. Please wait a minute and try again.';
+      if (code >= 500) return 'Something went wrong on our side. Please try again in a few minutes.';
+    }
+    return fallback;
+  }
+
+  /// Asks for a reset link. Returns true when the email was sent, so the screen can go to sign in. On false the reason
+  /// is in [AuthState.error] in words the person can act on.
+  Future<bool> forgotPassword(String email) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final dio = Dio(BaseOptions(baseUrl: AppConfig.authBase));
       await dio.post('/reset-password/request', data: {'email': email});
       state = state.copyWith(isLoading: false);
-      Helpers.showToast('Password reset link sent to your email');
+      return true;
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
-      Helpers.showToast('Failed to send reset link', isError: true);
+      state = state.copyWith(
+        isLoading: false,
+        error: _apiMessage(e, 'We could not send the reset link. Please try again in a few minutes.'),
+      );
+      return false;
     }
   }
 
@@ -256,31 +288,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> resendVerification(String email) async {
+  /// Asks for a new verification link. Returns true when the email was sent.
+  Future<bool> resendVerification(String email) async {
     if (email.isEmpty) {
-      state = state.copyWith(isLoading: false, error: 'Email is required');
-      return;
+      state = state.copyWith(isLoading: false, error: 'Please enter your email address.');
+      return false;
     }
 
     state = state.copyWith(isLoading: true, error: null);
     try {
       final dio = Dio(BaseOptions(baseUrl: AppConfig.authBase));
       await dio.post('/resend-verification', data: {'email': email});
-
       state = state.copyWith(isLoading: false);
-      Helpers.showToast('Verification email resent successfully');
+      return true;
     } catch (e) {
-      String errorMsg = 'Failed to resend verification';
-      if (e is DioException) {
-        final responseData = e.response?.data;
-        if (responseData is Map) {
-          errorMsg = responseData['message'] ?? responseData['error'] ?? 'Failed to resend';
-        } else if (responseData is String) {
-          errorMsg = responseData;
-        }
-      }
-      state = state.copyWith(isLoading: false, error: errorMsg);
-      Helpers.showToast(errorMsg, isError: true);
+      state = state.copyWith(
+        isLoading: false,
+        error: _apiMessage(e, 'We could not send a new link. Please try again in a few minutes.'),
+      );
+      return false;
     }
   }
 

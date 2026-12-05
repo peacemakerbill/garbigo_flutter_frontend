@@ -32,10 +32,89 @@ class MessengerApi {
     return list;
   }
 
-  Future<ChatMessageModel> sendText(String chatId, String text) async {
-    final r = await _dio.post('/api/messages', data: {'chatId': chatId, 'content': text, 'messageType': 'TEXT'});
+  /// Sends text. [replyTo] quotes another message, [mentions] are the people tagged with @, and [mentionAll] tags a whole group.
+  Future<ChatMessageModel> sendText(
+    String chatId,
+    String text, {
+    String? replyTo,
+    List<String> mentions = const [],
+    bool mentionAll = false,
+  }) async {
+    final body = {
+      'chatId': chatId,
+      'content': text,
+      'messageType': 'TEXT',
+      if (mentions.isNotEmpty) 'mentionedUserIds': mentions,
+      if (mentionAll) 'mentionAll': true,
+    };
+    final r = replyTo == null
+        ? await _dio.post('/api/messages', data: body)
+        : await _dio.post('/api/messages/$replyTo/reply', data: body);
     return ChatMessageModel.fromJson(Map<String, dynamic>.from(r.data as Map));
   }
+
+  /// Sends a file with an optional caption. The server works out whether it is a photo, video, voice note or document.
+  Future<ChatMessageModel> sendFile(
+    String chatId,
+    List<int> bytes,
+    String fileName, {
+    String caption = '',
+    String? replyTo,
+    List<String> mentions = const [],
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    final form = FormData.fromMap({
+      'chatId': chatId,
+      if (caption.trim().isNotEmpty) 'content': caption.trim(),
+      for (var i = 0; i < mentions.length; i++) 'mentionedUserIds[$i]': mentions[i],
+      'file': MultipartFile.fromBytes(bytes, filename: fileName),
+    });
+    final r = replyTo == null
+        ? await _dio.post('/api/messages', data: form, onSendProgress: onProgress)
+        : await _dio.post('/api/messages/$replyTo/reply', data: form, onSendProgress: onProgress);
+    return ChatMessageModel.fromJson(Map<String, dynamic>.from(r.data as Map));
+  }
+
+  /// Changes the text of your own message while the edit window is open.
+  Future<ChatMessageModel> edit(String messageId, String text, {List<String> mentions = const [], bool mentionAll = false}) async {
+    final r = await _dio.put('/api/messages/$messageId', data: {
+      'content': text,
+      'mentionedUserIds': mentions,
+      'mentionAll': mentionAll,
+    });
+    return ChatMessageModel.fromJson(Map<String, dynamic>.from(r.data as Map));
+  }
+
+  /// Your emoji on a message. It replaces the one you had. The answer is everyone's reactions on that message.
+  Future<Map<String, List<String>>> react(String messageId, String emoji) async {
+    final r = await _dio.put('/api/messages/$messageId/reaction', data: {'emoji': emoji});
+    return _reactions(r.data);
+  }
+
+  Future<Map<String, List<String>>> removeReaction(String messageId) async {
+    final r = await _dio.delete('/api/messages/$messageId/reaction');
+    return _reactions(r.data);
+  }
+
+  Map<String, List<String>> _reactions(dynamic data) {
+    final out = <String, List<String>>{};
+    final raw = data is Map ? data['reactions'] : null;
+    if (raw is Map) {
+      raw.forEach((k, v) {
+        if (v is List && v.isNotEmpty) out[k.toString()] = v.map((e) => e.toString()).toList();
+      });
+    }
+    return out;
+  }
+
+  Future<void> deleteForEveryone(String messageId) => _dio.delete('/api/messages/$messageId');
+
+  Future<void> deleteForMe(String messageId) => _dio.delete('/api/messages/$messageId/me');
+
+  /// Removes a one to one chat from this person's list. The other person keeps it.
+  Future<void> deleteChat(String chatId) => _dio.delete('/api/chats/$chatId');
+
+  Future<void> markUnread(String chatId) => _dio.post('/api/chats/$chatId/unread');
 
   /// Sends a pin, or a live location when [liveMinutes] is more than zero.
   Future<ChatMessageModel> sendLocation(

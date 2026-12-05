@@ -47,7 +47,7 @@ Every environment file lists these, empty until you fill them. Google, Facebook 
 | `GITHUB_REDIRECT_URI` | GitHub | Optional. Leave empty to use the callback registered for the OAuth app |
 | `GOOGLE_MAPS_ANDROID_KEY`, `GOOGLE_MAPS_IOS_KEY`, `GOOGLE_MAPS_WEB_KEY` | Maps | See the Google Maps keys section above |
 
-On Android and iOS, Google and Facebook use their own SDK. On web and Linux, Windows and macOS desktop the app opens the provider in the browser and you paste the address you land on (the page may say it cannot be reached, which is fine). A provider whose key is empty shows a message that says which key to add. In `staging.json` and `production.json` the redirect addresses are placeholders: set them to the address your web app is served from.
+On Android and iOS, Google and Facebook use their own SDK. On Linux and Windows the app opens the provider in the browser and catches the answer itself on `http://localhost:3000`, so there is nothing to paste. Stop the web version first, it uses the same port. On the web, set the redirect to `http://localhost:3000/auth.html` (the app ships that page) and list it in the provider console. On macOS, and if the browser does not come back within three minutes, the app shows a box where you paste the address you land on (the page may say it cannot be reached, which is fine). A provider whose key is empty shows a message that says which key to add. In `staging.json` and `production.json` the redirect addresses are placeholders: set them to the address your web app is served from.
 
 **A Flutter app ships inside the download, so anything in these files can be read by users.** Only addresses belong here. Never put a password, a secret or a private key in a file in this folder.
 

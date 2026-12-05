@@ -61,6 +61,42 @@ class SharedLocation {
   final int? updatedSecondsAgo;
 }
 
+/// The message a reply points at, shown as a small quote above the reply.
+class ReplyRef {
+  const ReplyRef({required this.messageId, required this.senderId, required this.senderName, required this.content, required this.type});
+
+  factory ReplyRef.fromJson(Map<String, dynamic> j) => ReplyRef(
+        messageId: _s(j['messageId']),
+        senderId: _s(j['senderId']),
+        senderName: _s(j['senderName']),
+        content: _s(j['content']),
+        type: _s(j['messageType']).isEmpty ? 'TEXT' : _s(j['messageType']),
+      );
+
+  final String messageId;
+  final String senderId;
+  final String senderName;
+  final String content;
+  final String type;
+}
+
+/// The line a call leaves in a chat.
+class CallLine {
+  const CallLine({required this.video, required this.status, required this.seconds, required this.initiatorId});
+
+  factory CallLine.fromJson(Map<String, dynamic> j) => CallLine(
+        video: _s(j['type']).toUpperCase().contains('VIDEO'),
+        status: _s(j['status']),
+        seconds: (j['durationSeconds'] as num?)?.toInt() ?? 0,
+        initiatorId: _s(j['initiatorId']),
+      );
+
+  final bool video;
+  final String status;
+  final int seconds;
+  final String initiatorId;
+}
+
 class ChatMessageModel {
   const ChatMessageModel({
     required this.id,
@@ -70,53 +106,144 @@ class ChatMessageModel {
     required this.type,
     required this.content,
     required this.createdAt,
+    this.senderPhoto,
     this.mediaUrl,
+    this.fileName,
+    this.fileSize,
+    this.mimeType,
+    this.attachmentId,
     this.location,
+    this.call,
     this.deleted = false,
     this.readBy = const [],
+    this.status = 'SENT',
+    this.replyTo,
+    this.mentionedUserIds = const [],
+    this.mentionAll = false,
+    this.reactions = const {},
+    this.editedAt,
+    this.editableUntil,
   });
 
-  factory ChatMessageModel.fromJson(Map<String, dynamic> j) => ChatMessageModel(
-        id: _s(j['id']),
-        chatId: _s(j['chatId']),
-        senderId: _s(j['senderId']),
-        senderName: _s(j['senderName']),
-        type: _s(j['messageType']).isEmpty ? 'TEXT' : _s(j['messageType']),
-        content: _s(j['content']),
-        mediaUrl: _s(j['mediaUrl']).isEmpty ? null : _s(j['mediaUrl']),
-        createdAt: _t(j['createdAt']) ?? DateTime.now(),
-        location: j['location'] is Map ? SharedLocation.fromJson(Map<String, dynamic>.from(j['location'] as Map)) : null,
-        deleted: j['isDeleted'] == true || j['deleted'] == true || j['isDeletedForEveryone'] == true || j['deletedForEveryone'] == true,
-        readBy: (j['readBy'] as List? ?? const []).map((e) => e.toString()).toList(),
-      );
+  factory ChatMessageModel.fromJson(Map<String, dynamic> j) {
+    final reactions = <String, List<String>>{};
+    if (j['reactions'] is Map) {
+      (j['reactions'] as Map).forEach((k, v) {
+        if (v is List && v.isNotEmpty) reactions[k.toString()] = v.map((e) => e.toString()).toList();
+      });
+    }
+    return ChatMessageModel(
+      id: _s(j['id']),
+      chatId: _s(j['chatId']),
+      senderId: _s(j['senderId']),
+      senderName: _s(j['senderName']),
+      senderPhoto: _s(j['senderProfilePic']).isEmpty ? null : _s(j['senderProfilePic']),
+      type: _s(j['messageType']).isEmpty ? 'TEXT' : _s(j['messageType']),
+      content: _s(j['content']),
+      mediaUrl: _s(j['mediaUrl']).isEmpty ? null : _s(j['mediaUrl']),
+      fileName: _s(j['fileName']).isEmpty ? null : _s(j['fileName']),
+      fileSize: (j['fileSize'] as num?)?.toInt(),
+      mimeType: _s(j['mimeType']).isEmpty ? null : _s(j['mimeType']),
+      attachmentId: _s(j['attachmentId']).isEmpty ? null : _s(j['attachmentId']),
+      createdAt: _t(j['createdAt']) ?? DateTime.now(),
+      location: j['location'] is Map ? SharedLocation.fromJson(Map<String, dynamic>.from(j['location'] as Map)) : null,
+      call: j['call'] is Map ? CallLine.fromJson(Map<String, dynamic>.from(j['call'] as Map)) : null,
+      deleted: j['isDeleted'] == true || j['deleted'] == true || j['isDeletedForEveryone'] == true || j['deletedForEveryone'] == true,
+      readBy: (j['readBy'] as List? ?? const []).map((e) => e.toString()).toList(),
+      status: _s(j['status']).isEmpty ? 'SENT' : _s(j['status']),
+      replyTo: j['replyPreview'] is Map ? ReplyRef.fromJson(Map<String, dynamic>.from(j['replyPreview'] as Map)) : null,
+      mentionedUserIds: (j['mentionedUserIds'] as List? ?? const []).map((e) => e.toString()).toList(),
+      mentionAll: j['mentionAll'] == true,
+      reactions: reactions,
+      editedAt: _t(j['editedAt']),
+      editableUntil: _t(j['editableUntil']),
+    );
+  }
 
   final String id;
   final String chatId;
   final String senderId;
   final String senderName;
+  final String? senderPhoto;
   final String type;
   final String content;
   final String? mediaUrl;
+  final String? fileName;
+  final int? fileSize;
+  final String? mimeType;
+  final String? attachmentId;
   final DateTime createdAt;
   final SharedLocation? location;
+  final CallLine? call;
   final bool deleted;
   final List<String> readBy;
 
-  bool get isLocation => type == 'LOCATION' && location != null;
+  /// SENDING, SENT, DELIVERED, READ or FAILED.
+  final String status;
+  final ReplyRef? replyTo;
+  final List<String> mentionedUserIds;
+  final bool mentionAll;
 
-  ChatMessageModel withLocation(SharedLocation next) => ChatMessageModel(
+  /// Emoji to the ids of the people who used it.
+  final Map<String, List<String>> reactions;
+  final DateTime? editedAt;
+  final DateTime? editableUntil;
+
+  bool get isLocation => type == 'LOCATION' && location != null;
+  bool get isCall => type == 'CALL';
+  bool get isFile => !deleted && (attachmentId != null || mediaUrl != null) && const {'IMAGE', 'VIDEO', 'DOCUMENT', 'VOICE'}.contains(type);
+  bool get canEditNow => editableUntil != null && editableUntil!.isAfter(DateTime.now()) && !deleted && type == 'TEXT';
+
+  ChatMessageModel copyWith({
+    SharedLocation? location,
+    Map<String, List<String>>? reactions,
+    String? status,
+    List<String>? readBy,
+    bool? deleted,
+    String? content,
+  }) =>
+      ChatMessageModel(
         id: id,
         chatId: chatId,
         senderId: senderId,
         senderName: senderName,
+        senderPhoto: senderPhoto,
         type: type,
-        content: content,
+        content: content ?? this.content,
         createdAt: createdAt,
         mediaUrl: mediaUrl,
-        location: next,
-        deleted: deleted,
-        readBy: readBy,
+        fileName: fileName,
+        fileSize: fileSize,
+        mimeType: mimeType,
+        attachmentId: attachmentId,
+        location: location ?? this.location,
+        call: call,
+        deleted: deleted ?? this.deleted,
+        readBy: readBy ?? this.readBy,
+        status: status ?? this.status,
+        replyTo: replyTo,
+        mentionedUserIds: mentionedUserIds,
+        mentionAll: mentionAll,
+        reactions: reactions ?? this.reactions,
+        editedAt: editedAt,
+        editableUntil: editableUntil,
       );
+
+  ChatMessageModel withLocation(SharedLocation next) => copyWith(location: next);
+
+  /// A short line for a chat list row or a reply quote.
+  String get preview {
+    if (deleted) return 'This message was deleted';
+    return switch (type) {
+      'LOCATION' => 'Shared a location',
+      'IMAGE' => content.isEmpty ? 'Photo' : 'Photo: $content',
+      'VIDEO' => content.isEmpty ? 'Video' : 'Video: $content',
+      'VOICE' => 'Voice note',
+      'DOCUMENT' => (fileName ?? '').isNotEmpty ? fileName! : (content.isEmpty ? 'Document' : content),
+      'CALL' => (call?.video ?? false) ? 'Video call' : 'Voice call',
+      _ => content,
+    };
+  }
 }
 
 class ChatSummary {
@@ -132,26 +259,17 @@ class ChatSummary {
     this.isGroup = false,
     this.groupId,
     this.memberCount = 0,
+    this.markedUnread = false,
+    this.lastSenderId = '',
+    this.lastSenderName = '',
+    this.lastStatus = '',
+    this.lastSeen,
   });
 
   factory ChatSummary.fromJson(Map<String, dynamic> j) {
     final group = _s(j['chatType']) == 'GROUP';
     final other = j['otherUser'] is Map ? ChatPerson.fromJson(Map<String, dynamic>.from(j['otherUser'] as Map)) : null;
     final last = j['lastMessage'] is Map ? ChatMessageModel.fromJson(Map<String, dynamic>.from(j['lastMessage'] as Map)) : null;
-    var preview = '';
-    if (last != null) {
-      preview = last.deleted
-          ? 'This message was deleted'
-          : switch (last.type) {
-              'LOCATION' => 'Shared a location',
-              'IMAGE' => 'Photo',
-              'VIDEO' => 'Video',
-              'VOICE' => 'Voice note',
-              'DOCUMENT' => 'Document',
-              'CALL' => 'Call',
-              _ => last.content,
-            };
-    }
     return ChatSummary(
       id: _s(j['id']),
       title: group ? (_s(j['groupName']).isEmpty ? 'Group' : _s(j['groupName'])) : (other?.name ?? 'Chat'),
@@ -159,11 +277,16 @@ class ChatSummary {
       otherUserId: other?.id,
       online: other?.online ?? false,
       unread: (j['unreadCount'] as num?)?.toInt() ?? 0,
-      preview: preview,
+      preview: last?.preview ?? '',
       at: _t(j['lastMessageAt']) ?? last?.createdAt,
       isGroup: group,
       groupId: _s(j['groupId']).isEmpty ? null : _s(j['groupId']),
       memberCount: (j['memberCount'] as num?)?.toInt() ?? 0,
+      markedUnread: j['markedUnread'] == true,
+      lastSenderId: last?.senderId ?? '',
+      lastSenderName: last?.senderName ?? '',
+      lastStatus: last?.status ?? '',
+      lastSeen: other?.lastSeen,
     );
   }
 
@@ -178,6 +301,34 @@ class ChatSummary {
   final bool isGroup;
   final String? groupId;
   final int memberCount;
+  final bool markedUnread;
+  final String lastSenderId;
+  final String lastSenderName;
+  final String lastStatus;
+  final DateTime? lastSeen;
+
+  /// True when the row should show the unread badge, either from real unread messages or a hand set flag.
+  bool get isUnread => unread > 0 || markedUnread;
+
+  ChatSummary copyWith({int? unread, bool? markedUnread, String? preview, DateTime? at, String? lastSenderId, String? lastSenderName, String? lastStatus}) =>
+      ChatSummary(
+        id: id,
+        title: title,
+        photo: photo,
+        otherUserId: otherUserId,
+        online: online,
+        unread: unread ?? this.unread,
+        preview: preview ?? this.preview,
+        at: at ?? this.at,
+        isGroup: isGroup,
+        groupId: groupId,
+        memberCount: memberCount,
+        markedUnread: markedUnread ?? this.markedUnread,
+        lastSenderId: lastSenderId ?? this.lastSenderId,
+        lastSenderName: lastSenderName ?? this.lastSenderName,
+        lastStatus: lastStatus ?? this.lastStatus,
+        lastSeen: lastSeen,
+      );
 }
 
 

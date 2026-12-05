@@ -117,12 +117,8 @@ RecordSpec requestRecord(RequestKind kind) {
       FieldSpec.key('Where', 'location'),
       if (kind.isSewage) FieldSpec.key('Urgency', 'urgency'),
       FieldSpec.money('Price', 'quotedPrice'),
-      FieldSpec('Collector', (row) => row['collectorId'] == null
-          ? ''
-          : '...${shortId(row['collectorId'])}'),
-      FieldSpec('Client', (row) => row['clientId'] == null
-          ? ''
-          : '...${shortId(row['clientId'])}'),
+      FieldSpec.user('Collector', 'collectorId'),
+      FieldSpec.user('Client', 'clientId'),
       FieldSpec.key('Notes', 'notes'),
       FieldSpec.key('Access notes', 'accessNotes'),
       FieldSpec.key('Declined because', 'lastDeclineReason'),

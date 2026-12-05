@@ -25,6 +25,8 @@ dependencies:
   google_sign_in: ^6.2.1
   flutter_facebook_auth: ^7.0.0
   sign_in_with_apple: ^6.1.0
+  # Opens Google, Facebook or GitHub in the browser on desktop and web and catches the answer, as Premisave does.
+  flutter_web_auth_2: ^5.1.0
 
   # Image Picker
   image_picker: ^1.1.2

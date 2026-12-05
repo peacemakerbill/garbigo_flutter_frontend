@@ -16,7 +16,10 @@ import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 enum _Tab { deposit, transfer, history }
 
 class WalletScreen extends ConsumerStatefulWidget {
-  const WalletScreen({super.key});
+  const WalletScreen({super.key, this.embedded = false});
+
+  /// True when the wallet is shown inside a dashboard, which already has the theme picker and the brand badge.
+  final bool embedded;
 
   @override
   ConsumerState<WalletScreen> createState() => _WalletScreenState();
@@ -26,8 +29,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   _Tab _tab = _Tab.deposit;
 
   void _goBack() {
-    if (context.canPop()) {
-      context.pop();
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
     } else {
       context.go('/');
     }
@@ -64,9 +68,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         ),
                       ),
                     ),
-                    const ThemePickerButton(),
-                    const SizedBox(width: 6),
-                    const BrandBadge(),
+                    if (!widget.embedded) ...[
+                      const ThemePickerButton(),
+                      const SizedBox(width: 6),
+                      const BrandBadge(),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 14),

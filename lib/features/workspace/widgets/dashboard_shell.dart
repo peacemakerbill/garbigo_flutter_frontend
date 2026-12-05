@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:garbigo_frontend/core/widgets/brand_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/global_search.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/hub_tabs.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/shell_navigation.dart';
 
 /// Lets a page ask the shell to open another section.
 class ShellController {
@@ -99,11 +101,21 @@ class DashboardShell extends ConsumerStatefulWidget {
   ConsumerState<DashboardShell> createState() => _DashboardShellState();
 }
 
+/// Tells the page area to draw again when the section or the More page changes, because that area lives in its own
+/// page stack and does not rebuild with the dashboard.
+class _PageAreaRefresh extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
+
 class _DashboardShellState extends ConsumerState<DashboardShell> {
   int _index = 0;
   bool _more = false;
   final Map<int, int> _lastPage = <int, int>{};
   late final ShellController _controller = ShellController(_select);
+
+  /// Pages opened from a card, a person or a map stack up here, inside the content area. The menus stay on screen.
+  final GlobalKey<NavigatorState> _pageStack = GlobalKey<NavigatorState>(debugLabel: 'garbigo-shell-pages');
+  final _PageAreaRefresh _refresh = _PageAreaRefresh();
 
   int _menuOf(int page) {
     for (var m = 0; m < widget.menus.length; m++) {
@@ -119,6 +131,40 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       _more = false;
       final menu = _menuOf(index);
       if (menu >= 0) _lastPage[menu] = index;
+    });
+    // Choosing a section closes the pages that were opened on top of the previous one.
+    _pageStack.currentState?.popUntil((route) => route.isFirst);
+    _refresh.ping();
+  }
+
+  void _setMore(bool value) {
+    setState(() => _more = value);
+    _pageStack.currentState?.popUntil((route) => route.isFirst);
+    _refresh.ping();
+  }
+
+  /// Opens the section another page asked for by label, then clears the request.
+  void _answerRequest(String? label) {
+    if (label == null) return;
+    final index = widget.destinations.indexWhere((d) => d.label == label);
+    if (index >= 0) _select(index);
+    ref.read(shellRequestProvider.notifier).state = null;
+  }
+
+  @override
+  void dispose() {
+    ShellNavigator.detach(_pageStack);
+    _refresh.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ShellNavigator.attach(_pageStack);
+    // A request made while this dashboard was not on screen, such as "open this chat" from a profile page.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _answerRequest(ref.read(shellRequestProvider));
     });
   }
 
@@ -162,6 +208,12 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    ref.listen<String?>(shellRequestProvider, (previous, next) {
+      if (next == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _answerRequest(next);
+      });
+    });
     final user = ref.watch(userProvider).user;
     final style = ref.watch(appearanceProvider).navStyle;
     final width = MediaQuery.of(context).size.width;
@@ -197,34 +249,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             selected: tabs.indexOf(_index),
             onSelect: (i) => _select(tabs[i]),
           ),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
-            switchInCurve: Curves.easeOutCubic,
-            child: _more
-                ? KeyedSubtree(
-                    key: const ValueKey<String>('more'),
-                    child: _MorePage(
-                      menus: menus,
-                      from: _bottomSlots,
-                      onOpen: _openMenu,
-                      user: user,
-                      roleLabel: widget.roleLabel,
-                      onLogout: _logout,
-                    ),
-                  )
-                : KeyedSubtree(
-                    key: ValueKey<int>(_index),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: destination.maxWidth),
-                        child: destination.builder(context, _controller),
-                      ),
-                    ),
-                  ),
-          ),
-        ),
+        Expanded(child: _pageArea()),
       ],
     );
 
@@ -245,6 +270,59 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         autofocus: true,
         child: _frame(context, p, side, extended, content, menus, user, bottomMenus, hasMore, bottomSelected),
       ),
+    );
+  }
+
+  /// The area under the top bar. It is a page stack of its own, so a page opened from a card slides in here with the
+  /// side menu or the bottom bar still on screen, and the back arrow (or the system back) returns to the section.
+  Widget _pageArea() {
+    return NavigatorPopHandler(
+      onPopWithResult: (Object? result) => _pageStack.currentState?.maybePop(result),
+      child: Navigator(
+        key: _pageStack,
+        onGenerateRoute: (settings) => PageRouteBuilder<void>(
+          settings: settings,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (context, animation, secondary) => ListenableBuilder(
+            listenable: _refresh,
+            builder: (context, _) => _sectionContent(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The section the person chose, or the More page.
+  Widget _sectionContent(BuildContext context) {
+    final destination = widget.destinations[_index];
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      child: _more
+          ? KeyedSubtree(
+              key: const ValueKey<String>('more'),
+              child: Consumer(
+                builder: (context, ref, _) => _MorePage(
+                  menus: widget.menus,
+                  from: _bottomSlots,
+                  onOpen: _openMenu,
+                  user: ref.watch(userProvider).user,
+                  roleLabel: widget.roleLabel,
+                  onLogout: _logout,
+                ),
+              ),
+            )
+          : KeyedSubtree(
+              key: ValueKey<int>(_index),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: destination.maxWidth),
+                  child: destination.builder(context, _controller),
+                ),
+              ),
+            ),
     );
   }
 
@@ -301,7 +379,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                     if (i < bottomMenus) {
                       _openMenu(i);
                     } else {
-                      setState(() => _more = true);
+                      _setMore(true);
                     }
                   },
                   destinations: [
@@ -386,7 +464,7 @@ class _TopBar extends StatelessWidget {
           if (showWallet)
             IconButton(
               tooltip: 'Wallet',
-              onPressed: () => context.push('/wallet'),
+              onPressed: () => openWallet(context),
               icon: Icon(Icons.account_balance_wallet_outlined, color: p.textStrong),
             ),
           if (!compact) ...[

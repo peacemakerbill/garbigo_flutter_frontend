@@ -3,18 +3,22 @@ import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
-import 'package:garbigo_frontend/features/messenger/chat_list_page.dart' show ChatAvatar;
+import 'package:garbigo_frontend/core/widgets/user_chip.dart';
+import 'package:garbigo_frontend/features/messenger/messenger_common.dart' show ChatAvatar;
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_models.dart';
 import 'package:garbigo_frontend/features/messenger/new_chat.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Everything about a group: who is in it, who runs it and what the person can do about it. Returns true when the person
-/// left the group, so the chat behind it can close.
+/// Everything about a group: who is in it, who runs it and what the person can do about it. It is shown inside the
+/// messenger in place of the conversation. [onClose] goes back to the conversation, and [onLeft] is called after the
+/// person leaves the group so the chat can close.
 class GroupInfoPage extends ConsumerStatefulWidget {
-  const GroupInfoPage({super.key, required this.groupId});
+  const GroupInfoPage({super.key, required this.groupId, required this.onClose, required this.onLeft});
 
   final String groupId;
+  final VoidCallback onClose;
+  final VoidCallback onLeft;
 
   @override
   ConsumerState<GroupInfoPage> createState() => _GroupInfoPageState();
@@ -117,7 +121,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
     }
     try {
       await ref.read(messengerApiProvider).leave(g.id, newOwnerId: newOwner);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) widget.onLeft();
     } catch (e) {
       Helpers.showToast(describeServiceError(e), isError: true);
     }
@@ -135,6 +139,8 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
         backgroundColor: p.surface,
         foregroundColor: p.textStrong,
         elevation: 0,
+        automaticallyImplyLeading: false,
+        leading: IconButton(tooltip: 'Back to the chat', onPressed: widget.onClose, icon: const Icon(Icons.arrow_back)),
         title: const Text('Group info'),
       ),
       body: g == null
@@ -229,6 +235,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
     final canRemove = iAdmin && !isMe && !m.isOwner && (iOwn || !m.isAdmin);
     final canPromote = iOwn && !isMe && !m.isOwner;
     return ListTile(
+      onTap: () => showPersonPreview(context, m.person.id),
       leading: ChatAvatar(name: m.person.name, photo: m.person.photo, online: m.person.online),
       title: Text(isMe ? '${m.person.name} (you)' : m.person.name, style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w600)),
       subtitle: m.isAdmin ? Text(m.isOwner ? 'Owner' : 'Admin', style: TextStyle(color: p.primary, fontSize: 12)) : null,
