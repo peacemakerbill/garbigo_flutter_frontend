@@ -112,12 +112,15 @@ class LiveLocationNotifier extends StateNotifier<LiveLocationState> {
 
 final liveLocationProvider = StateNotifierProvider<LiveLocationNotifier, LiveLocationState>((ref) {
   final notifier = LiveLocationNotifier(ref);
-  // Auto-start if user is Collector
-  final role = ref.watch(authProvider).role;
-  if (role == 'COLLECTOR') {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      notifier.requestPermissionAndStart();
-    });
-  }
+  // This provider follows the sign in, and the sign in code never reads this provider. If it did, Riverpod would
+  // reject the pair as a circular dependency, which is what broke every logout before.
+  ref.listen<AuthState>(authProvider, (previous, next) {
+    final signedOut = next.token == null || next.token!.isEmpty;
+    if (signedOut) {
+      notifier.stopTracking();
+    } else if (next.role == 'COLLECTOR' && !notifier.state.isTracking) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => notifier.requestPermissionAndStart());
+    }
+  }, fireImmediately: true);
   return notifier;
 });

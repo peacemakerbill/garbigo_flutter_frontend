@@ -14,10 +14,13 @@ class AuthResponseModel {
   });
 
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) {
+    final token = (json['token'] ?? '').toString();
     return AuthResponseModel(
-      token: json['token'] ?? '',
+      token: token,
       role: json['role'] ?? 'CLIENT',
-      verified: json['verified'] ?? false,
+      // The auth service only hands a token to a verified account and no longer repeats that in the answer, so a
+      // token with no flag means verified. Reading the missing flag as false kept people on the sign in page.
+      verified: json['verified'] ?? token.isNotEmpty,
       user: json['user'] != null ? UserModel.fromJson(json['user']) : null,
     );
   }

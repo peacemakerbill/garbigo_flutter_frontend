@@ -4,15 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/constants/app_strings.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/garbigo_mark.dart';
-import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/realistic_scene.dart';
 import 'package:garbigo_frontend/core/widgets/social_logos.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
 import 'package:garbigo_frontend/features/auth/widgets/browser_sign_in.dart';
 
-/// The frame shared by every account screen. On wide screens it is a split card with the street scene on the left and
-/// the form on the right. On narrow screens the scene becomes a banner above the form. It scrolls, so nothing here can
-/// overflow however small the window is.
+/// The frame shared by every account screen. A full screen, animated street scene fills the background. On wide
+/// screens the form sits in a split card with the scene showing through on the left, on narrow screens the scene shows
+/// above the form. It scrolls, so nothing here can overflow however small the window is.
 class AuthShell extends StatelessWidget {
   const AuthShell({
     super.key,
@@ -36,23 +36,30 @@ class AuthShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = MediaQuery.of(context).size.width >= 900;
     return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final pad = wide ? 28.0 : 14.0;
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(pad),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: (box.maxHeight - pad * 2).clamp(0.0, 4000.0).toDouble(),
-                ),
-                child: Center(
-                  child: wide ? _wide(context, box.maxHeight - pad * 2) : _narrow(context),
-                ),
-              ),
-            );
-          },
-        ),
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          RealisticScene(brand: context.palette.primary),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final pad = wide ? 28.0 : 14.0;
+                return SingleChildScrollView(
+                  padding: EdgeInsets.all(pad),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (box.maxHeight - pad * 2).clamp(0.0, 4000.0).toDouble(),
+                    ),
+                    child: Center(
+                      child: wide ? _wide(context, box.maxHeight - pad * 2) : _narrow(context),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -79,16 +86,18 @@ class AuthShell extends StatelessWidget {
           height: height,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: p.surface,
             borderRadius: BorderRadius.circular(p.radius),
-            border: Border.all(color: p.outline),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), blurRadius: 40, offset: Offset(0, 18)),
+            ],
           ),
           child: Stack(
             children: [
               Row(
                 children: [
                   Expanded(flex: 5, child: _sceneSide(context)),
-                  Expanded(flex: 6, child: _formSide(context)),
+                  Expanded(flex: 6, child: ColoredBox(color: p.surface, child: _formSide(context))),
                 ],
               ),
               const Positioned(top: 12, right: 12, child: BrandBadge(size: 30)),
@@ -99,34 +108,45 @@ class AuthShell extends StatelessWidget {
     );
   }
 
+  /// The left half of the wide card. The street shows through, with a soft dark fade behind the words so they stay
+  /// readable at every time of day.
   Widget _sceneSide(BuildContext context) {
-    final p = context.palette;
-    return HeroPanel(
-      radius: 0,
-      scene: true,
-      padding: const EdgeInsets.fromLTRB(40, 38, 40, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const GarbigoMark(size: 42),
-              const SizedBox(width: 12),
-              Text(AppStrings.appName, style: _display(context, 22, p.onHero)),
-            ],
-          ),
-          const SizedBox(height: 34),
-          Text(heading, style: _display(context, 30, p.onHero)),
-          const SizedBox(height: 12),
-          Text(
-            blurb,
-            style: TextStyle(
-              color: tint(p.onHero, 0.82),
-              fontSize: 15,
-              height: 1.5,
+    const ink = Colors.white;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xA6000000), Color(0x66000000), Color(0x00000000)],
+          stops: [0, 0.38, 0.72],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(40, 38, 40, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const GarbigoMark(size: 42),
+                const SizedBox(width: 12),
+                Text(AppStrings.appName, style: _display(context, 22, ink)),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 34),
+            Text(heading, style: _display(context, 30, ink)),
+            const SizedBox(height: 12),
+            Text(
+              blurb,
+              style: const TextStyle(
+                color: Color(0xE6FFFFFF),
+                fontSize: 15,
+                height: 1.5,
+                shadows: [Shadow(color: Color(0x80000000), blurRadius: 8)],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -158,42 +178,50 @@ class AuthShell extends StatelessWidget {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: p.surface,
             borderRadius: BorderRadius.circular(p.radius),
-            border: Border.all(color: p.outline),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), blurRadius: 32, offset: Offset(0, 14)),
+            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 190,
-                child: HeroPanel(
-                  radius: 0,
-                  scene: true,
-                  padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            AppStrings.appName,
-                            style: _display(context, 24, p.onHero),
-                          ),
-                        ),
-                      ),
-                      const ThemePickerButton(),
-                      const SizedBox(width: 4),
-                      const BrandBadge(size: 36),
-                    ],
+              Container(
+                height: 150,
+                padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x99000000), Color(0x00000000)],
                   ),
                 ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          AppStrings.appName,
+                          style: _display(context, 24, Colors.white),
+                        ),
+                      ),
+                    ),
+                    const ThemePickerButton(),
+                    const SizedBox(width: 4),
+                    const BrandBadge(size: 36),
+                  ],
+                ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-                child: _formBody(context, withThemeButton: false),
+              ColoredBox(
+                color: p.surface,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+                  child: _formBody(context, withThemeButton: false),
+                ),
               ),
             ],
           ),

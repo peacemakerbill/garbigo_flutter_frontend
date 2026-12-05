@@ -343,11 +343,15 @@ class _Wordmark extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < name.length; i++) _letter(p.displayFont, name[i], i),
-          ],
+        // The window can be a pixel wide for a moment while it opens, so the name scales down instead of overflowing.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < name.length; i++) _letter(p.displayFont, name[i], i),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Opacity(

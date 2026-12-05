@@ -177,6 +177,12 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
     if (menu >= 0) _openMenu(menu);
   }
 
+  /// The person's own profile, the first page of the Account menu, whichever account tab was open last.
+  void _openProfile() {
+    final menu = widget.menus.indexWhere((m) => m.isAccount);
+    if (menu >= 0) _select(widget.menus[menu].pages.first);
+  }
+
   void _search() {
     showGlobalSearch(
       context,
@@ -308,6 +314,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                   onOpen: _openMenu,
                   user: ref.watch(userProvider).user,
                   roleLabel: widget.roleLabel,
+                  onProfile: _openProfile,
                   onLogout: _logout,
                 ),
               ),
@@ -351,6 +358,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                     extended: extended,
                     onSelect: _openMenu,
                     user: user,
+                    onProfile: _openProfile,
                     onLogout: _logout,
                   ),
                   Expanded(child: content),
@@ -525,6 +533,7 @@ class _Rail extends StatelessWidget {
     required this.extended,
     required this.onSelect,
     required this.user,
+    required this.onProfile,
     required this.onLogout,
   });
 
@@ -534,6 +543,7 @@ class _Rail extends StatelessWidget {
   final bool extended;
   final ValueChanged<int> onSelect;
   final UserModel? user;
+  final VoidCallback onProfile;
   final VoidCallback onLogout;
 
   @override
@@ -662,25 +672,42 @@ class _Rail extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  _Avatar(user: user),
-                  const SizedBox(width: 10),
+                  // The picture and name open the profile.
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name.isEmpty ? (user?.username ?? 'Signed in') : name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700, fontSize: 13.5),
+                    child: Tooltip(
+                      message: 'Open your profile',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(corner),
+                        onTap: onProfile,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Row(
+                            children: [
+                              _Avatar(user: user),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name.isEmpty ? (user?.username ?? 'Signed in') : name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w700, fontSize: 13.5),
+                                    ),
+                                    Text(
+                                      user?.email ?? '',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: p.textMuted, fontSize: 11.5),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        Text(
-                          user?.email ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: p.textMuted, fontSize: 11.5),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   IconButton(
@@ -694,10 +721,23 @@ class _Rail extends StatelessWidget {
           else
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: IconButton(
-                tooltip: 'Sign out',
-                onPressed: onLogout,
-                icon: Icon(Icons.logout, color: p.textMuted, size: 21),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Tooltip(
+                    message: 'Open your profile',
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onProfile,
+                      child: Padding(padding: const EdgeInsets.all(4), child: _Avatar(user: user)),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Sign out',
+                    onPressed: onLogout,
+                    icon: Icon(Icons.logout, color: p.textMuted, size: 21),
+                  ),
+                ],
               ),
             ),
         ],
@@ -714,6 +754,7 @@ class _MorePage extends ConsumerWidget {
     required this.onOpen,
     required this.user,
     required this.roleLabel,
+    required this.onProfile,
     required this.onLogout,
   });
 
@@ -722,6 +763,7 @@ class _MorePage extends ConsumerWidget {
   final ValueChanged<int> onOpen;
   final UserModel? user;
   final String roleLabel;
+  final VoidCallback onProfile;
   final VoidCallback onLogout;
 
   @override
@@ -806,6 +848,8 @@ class _MorePage extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
+        row(Icons.account_circle_outlined, 'My profile', onProfile),
+        const SizedBox(height: 10),
         for (var i = from; i < menus.length; i++) ...[
           row(menus[i].icon, menus[i].label, () => onOpen(i)),
           const SizedBox(height: 10),

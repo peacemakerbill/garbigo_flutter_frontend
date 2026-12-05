@@ -10,7 +10,6 @@ import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import '../../location/providers/live_location_provider.dart';
 
 /// Google's phone sign in has to be set up once, before the first use, and not again.
 Future<void>? _googleSignInReady;
@@ -474,7 +473,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     state = AuthState(isRestoring: false);
     ref.read(userProvider.notifier).clear();
-    ref.read(liveLocationProvider.notifier).stopTracking();
+    // Location tracking stops by itself: the live location provider listens for the token going away.
 
     Helpers.showToast('Logged out successfully');
   }
