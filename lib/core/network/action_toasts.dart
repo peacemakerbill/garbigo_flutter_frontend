@@ -11,6 +11,8 @@ class ActionToasts extends Interceptor {
 
   static final List<RegExp> _quietPaths = <RegExp>[
     RegExp(r'/messages(/|$)'),
+    RegExp(r'/api/calls'),
+    RegExp(r'/api/call-settings'),
     RegExp(r'/location'),
     RegExp(r'/read(/|$)'),
     RegExp(r'/typing'),

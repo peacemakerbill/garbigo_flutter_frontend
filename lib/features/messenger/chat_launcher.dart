@@ -7,7 +7,7 @@ import 'package:garbigo_frontend/features/messenger/messenger_state.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/shell_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens the one to one chat with [userId], creating it when it does not exist yet, and takes the person to the Messages
+/// Opens the one to one chat with [userId], creating it when it does not exist yet, and takes the person to the Messenger
 /// section of their dashboard with that conversation open. It works from any page, including profiles.
 Future<void> openChatWith(BuildContext context, WidgetRef ref, {required String userId, String? title}) async {
   if (userId.isEmpty) return;
@@ -22,7 +22,7 @@ Future<void> openChatWith(BuildContext context, WidgetRef ref, {required String 
     final chatId = await api.openPrivate(userId);
     open.state = OpenChat(id: chatId, title: title ?? 'Chat', otherUserId: userId);
     info.state = false;
-    request.state = 'Messages';
+    request.state = 'Messenger';
     chats.load(quiet: true);
     final path = router.routeInformationProvider.value.uri.path;
     final inDashboard = path.startsWith('/dashboard/') || path == '/admin/dashboard';

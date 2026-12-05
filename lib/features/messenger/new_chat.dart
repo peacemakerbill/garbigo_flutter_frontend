@@ -100,7 +100,7 @@ Future<void> _newGroup(BuildContext context, WidgetRef ref) async {
         );
     ref.read(openChatProvider.notifier).state = OpenChat(id: group.chatId, title: group.name, photo: group.photo, groupId: group.id);
     ref.read(chatInfoOpenProvider.notifier).state = false;
-    ref.read(shellRequestProvider.notifier).state = 'Messages';
+    ref.read(shellRequestProvider.notifier).state = 'Messenger';
     ref.read(chatsProvider.notifier).load(quiet: true);
   } catch (e) {
     Toaster.error(describeServiceError(e));

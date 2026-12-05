@@ -10,7 +10,16 @@ DateTime? _t(dynamic v) {
 }
 
 class ChatPerson {
-  const ChatPerson({required this.id, required this.name, this.photo, this.online = false, this.lastSeen});
+  const ChatPerson({
+    required this.id,
+    required this.name,
+    this.photo,
+    this.online = false,
+    this.lastSeen,
+    this.fullName = '',
+    this.username = '',
+    this.email = '',
+  });
 
   factory ChatPerson.fromJson(Map<String, dynamic> j) {
     final display = _s(j['displayName']);
@@ -21,6 +30,9 @@ class ChatPerson {
       photo: _s(j['profilePictureUrl']).isEmpty ? null : _s(j['profilePictureUrl']),
       online: j['online'] == true,
       lastSeen: _t(j['lastSeen']),
+      fullName: full,
+      username: _s(j['username']),
+      email: _s(j['email']),
     );
   }
 
@@ -29,6 +41,51 @@ class ChatPerson {
   final String? photo;
   final bool online;
   final DateTime? lastSeen;
+  final String fullName;
+  final String username;
+  final String email;
+
+  /// The name written after the @ when this person is tagged: the full name when there is one.
+  String get tagName => fullName.isNotEmpty ? fullName : name;
+
+  /// Every spelling a tag of this person could have in a message, so older messages still show as tags.
+  List<String> get aliases => <String>{tagName, name, fullName, username}.where((e) => e.isNotEmpty).toList();
+
+  /// How well [needle] fits this person while someone types a tag: 0 is no match, higher is better. It looks at the
+  /// name, the full name, each word of the name, the username and the email.
+  int matchScore(String needle) {
+    final n = needle.trim().toLowerCase();
+    if (n.isEmpty) return 1;
+    final names = <String>{tagName.toLowerCase(), name.toLowerCase(), fullName.toLowerCase()}..remove('');
+    final user = username.toLowerCase();
+    final mail = email.toLowerCase();
+    var best = 0;
+    for (final x in names) {
+      if (x.startsWith(n)) best = best < 6 ? 6 : best;
+      if (x.split(RegExp(r'\s+')).any((w) => w.startsWith(n))) best = best < 5 ? 5 : best;
+      if (x.contains(n)) best = best < 2 ? 2 : best;
+    }
+    if (user.isNotEmpty) {
+      if (user == n) best = 7;
+      if (user.startsWith(n)) best = best < 6 ? 6 : best;
+      if (user.contains(n)) best = best < 3 ? 3 : best;
+    }
+    if (mail.isNotEmpty) {
+      if (mail.startsWith(n)) best = best < 4 ? 4 : best;
+      if (mail.contains(n)) best = best < 1 ? 1 : best;
+    }
+    return best;
+  }
+
+  /// The grey line under the name in the tag list: the @username, and the email when that is what was typed.
+  String hint(String needle) {
+    final n = needle.trim().toLowerCase();
+    final parts = <String>[
+      if (username.isNotEmpty) '@$username',
+      if (email.isNotEmpty && n.isNotEmpty && email.toLowerCase().contains(n) && !username.toLowerCase().contains(n)) email,
+    ];
+    return parts.join('  ·  ');
+  }
 }
 
 class SharedLocation {
@@ -82,19 +139,36 @@ class ReplyRef {
 
 /// The line a call leaves in a chat.
 class CallLine {
-  const CallLine({required this.video, required this.status, required this.seconds, required this.initiatorId});
+  const CallLine({
+    required this.video,
+    required this.status,
+    required this.seconds,
+    required this.initiatorId,
+    this.callId = '',
+    this.initiatorName = '',
+    this.participants = 0,
+  });
 
   factory CallLine.fromJson(Map<String, dynamic> j) => CallLine(
         video: _s(j['type']).toUpperCase().contains('VIDEO'),
         status: _s(j['status']),
         seconds: (j['durationSeconds'] as num?)?.toInt() ?? 0,
         initiatorId: _s(j['initiatorId']),
+        callId: _s(j['callId']),
+        initiatorName: _s(j['initiatorName']),
+        participants: (j['participantCount'] as num?)?.toInt() ?? 0,
       );
 
   final bool video;
   final String status;
   final int seconds;
   final String initiatorId;
+  final String callId;
+  final String initiatorName;
+  final int participants;
+
+  /// True while the call can still be joined.
+  bool get isOpen => const {'RINGING', 'ACTIVE', 'WAITING'}.contains(status.toUpperCase());
 }
 
 class ChatMessageModel {

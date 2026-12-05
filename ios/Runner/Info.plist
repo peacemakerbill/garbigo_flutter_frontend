@@ -49,5 +49,13 @@
 	<string>$(GOOGLE_MAPS_IOS_KEY)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Garbigo uses your location to fill in pickup addresses, find collectors near you, show routes and share your position in chats when you choose to.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Garbigo uses the camera for profile pictures and for video calls.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Garbigo uses the microphone for voice and video calls and for voice messages.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 </dict>
 </plist>

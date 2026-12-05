@@ -10,6 +10,7 @@ import 'package:garbigo_frontend/core/theme/theme_controller.dart';
 import 'package:garbigo_frontend/core/ui/app_scope.dart';
 import 'package:garbigo_frontend/core/widgets/animated_backdrop.dart';
 import 'package:garbigo_frontend/core/widgets/garbigo_splash.dart';
+import 'package:garbigo_frontend/features/calls/call_host.dart';
 import 'package:garbigo_frontend/routing/app_router.dart';
 import 'package:garbigo_frontend/routing/router_notifier.dart';
 import 'package:garbigo_frontend/features/auth/providers/auth_provider.dart';
@@ -95,9 +96,12 @@ class _MyAppState extends ConsumerState<MyApp> {
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
         return AppScope(
-          child: AnimatedBackdrop(
-            palette: palette,
-            child: child ?? const SizedBox.shrink(),
+          // Calls ring and open over whatever the person is looking at, so the host sits above the whole app.
+          child: CallHost(
+            child: AnimatedBackdrop(
+              palette: palette,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

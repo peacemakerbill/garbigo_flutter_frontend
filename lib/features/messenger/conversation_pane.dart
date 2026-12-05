@@ -7,6 +7,9 @@ import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
+import 'package:garbigo_frontend/features/calls/call_controller.dart';
+import 'package:garbigo_frontend/features/calls/call_models.dart' show CallMedia;
+import 'package:garbigo_frontend/features/calls/calls_page.dart' show ActiveCallBanner;
 import 'package:garbigo_frontend/features/maps/device_location.dart';
 import 'package:garbigo_frontend/features/maps/garbigo_map.dart' show DevicePosition;
 import 'package:garbigo_frontend/features/maps/maps_api.dart';
@@ -449,10 +452,13 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
 
   // ------------------------------------------------------------------ build
 
+  /// Everyone in the group by id, so a tag in a message can show the person's picture and full name.
+  Map<String, ChatPerson> _people() => {for (final m in _group?.members ?? const <GroupMember>[]) m.person.id: m.person};
+
   Map<String, String> _names() {
     final out = <String, String>{};
     for (final m in _group?.members ?? const <GroupMember>[]) {
-      out[m.person.id] = m.person.name;
+      out[m.person.id] = m.person.tagName;
     }
     final other = widget.chat.otherUserId;
     if (other != null) out[other] = widget.chat.title;
@@ -512,6 +518,16 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
                     ),
                   ),
                   IconButton(
+                    tooltip: isGroup ? 'Start a group voice call' : 'Voice call',
+                    onPressed: () => ref.read(callProvider.notifier).startCall(widget.chat.id, CallMedia.audio),
+                    icon: Icon(Icons.call_outlined, color: p.textMuted),
+                  ),
+                  IconButton(
+                    tooltip: isGroup ? 'Start a group video call' : 'Video call',
+                    onPressed: () => ref.read(callProvider.notifier).startCall(widget.chat.id, CallMedia.video),
+                    icon: Icon(Icons.videocam_outlined, color: p.textMuted),
+                  ),
+                  IconButton(
                     tooltip: isGroup ? 'Group info' : 'View profile',
                     onPressed: _openInfo,
                     icon: Icon(isGroup ? Icons.info_outline : Icons.person_outline, color: p.textMuted),
@@ -531,6 +547,7 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
               trailing: TextButton(onPressed: _endLive, child: const Text('Stop')),
             ),
           ),
+        ActiveCallBanner(chatId: widget.chat.id),
         Expanded(child: Container(color: p.background, child: _body(p, names))),
         if (_uploadLabel != null)
           Container(
@@ -631,6 +648,7 @@ class _ConversationPaneState extends ConsumerState<ConversationPane> {
               showSender: isGroup && !mine,
               gallery: gallery,
               names: names,
+              people: _people(),
               onOpenPerson: _openPerson,
               onJumpTo: _jumpTo,
               onReply: () => setState(() {

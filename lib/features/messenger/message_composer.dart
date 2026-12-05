@@ -59,6 +59,7 @@ class _MessageComposerState extends State<MessageComposer> {
   List<ChatPerson> _suggest = const [];
   bool _suggestAll = false;
   int _atStart = -1;
+  String _needle = '';
 
   @override
   void didUpdateWidget(covariant MessageComposer old) {
@@ -91,11 +92,18 @@ class _MessageComposerState extends State<MessageComposer> {
     final query = before.substring(at + 1);
     if (query.contains('\n') || query.length > 30) return _clearSuggest();
     final needle = query.toLowerCase();
-    final found = widget.members.where((m) => m.id != widget.myId && m.name.toLowerCase().contains(needle)).take(6).toList();
+    // Search by name, full name, username or email. Best matches first.
+    final scored = <MapEntry<ChatPerson, int>>[
+      for (final m in widget.members)
+        if (m.id != widget.myId) MapEntry(m, m.matchScore(needle)),
+    ]..removeWhere((e) => e.value == 0);
+    scored.sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.tagName.toLowerCase().compareTo(b.key.tagName.toLowerCase()));
+    final found = scored.take(8).map((e) => e.key).toList();
     setState(() {
       _atStart = at;
       _suggest = found;
-      _suggestAll = 'all'.contains(needle) || 'everyone'.contains(needle);
+      _suggestAll = needle.isEmpty || 'all'.contains(needle) || 'everyone'.contains(needle);
+      _needle = needle;
     });
   }
 
@@ -139,6 +147,19 @@ class _MessageComposerState extends State<MessageComposer> {
       for (final entry in _picked.entries)
         if (lower.contains('@${entry.key}')) entry.value.id
     ];
+    // A name typed by hand, such as @jdoe, counts as a tag too, as long as that person is in the group.
+    if (widget.isGroup) {
+      for (final m in widget.members) {
+        if (m.id == widget.myId || ids.contains(m.id)) continue;
+        for (final alias in m.aliases) {
+          final found = RegExp('@${RegExp.escape(alias)}(?![\\p{L}\\p{N}_])', caseSensitive: false, unicode: true).hasMatch(value);
+          if (found) {
+            ids.add(m.id);
+            break;
+          }
+        }
+      }
+    }
     final all = widget.isGroup && RegExp(r'(^|\s)@(all|everyone)\b', caseSensitive: false).hasMatch(value);
     final ok = await widget.onSubmit(value, ids, all);
     if (!mounted || !ok) return;
@@ -314,9 +335,10 @@ class _MessageComposerState extends State<MessageComposer> {
           for (final person in _suggest)
             ListTile(
               dense: true,
-              leading: ChatAvatar(name: person.name, photo: person.photo, radius: 16),
-              title: Text(person.name, style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w600)),
-              onTap: () => _insertMention(person.name, person: person),
+              leading: ChatAvatar(name: person.tagName, photo: person.photo, radius: 16),
+              title: Text(person.tagName, style: TextStyle(color: p.textStrong, fontWeight: FontWeight.w600)),
+              subtitle: person.hint(_needle).isEmpty ? null : Text(person.hint(_needle), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textMuted, fontSize: 12)),
+              onTap: () => _insertMention(person.tagName, person: person),
             ),
         ],
       ),

@@ -23,8 +23,9 @@ class AdminLinks {
   static const int messages = 17;
   static const int mapLookup = 18;
   static const int nameChecks = 19;
-  static const int explore = 20;
-  static const int documents = 21;
-  static const int profile = 22;
-  static const int appearance = 23;
+  static const int services = 20;
+  static const int explore = 21;
+  static const int documents = 22;
+  static const int profile = 23;
+  static const int appearance = 24;
 }

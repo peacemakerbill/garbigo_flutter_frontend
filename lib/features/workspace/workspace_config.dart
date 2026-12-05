@@ -6,6 +6,7 @@ import 'package:garbigo_frontend/features/admin/command_centre_page.dart';
 import 'package:garbigo_frontend/features/admin/live_ops_page.dart';
 import 'package:garbigo_frontend/features/admin/money_disputes_page.dart';
 import 'package:garbigo_frontend/features/admin/security_centre_page.dart';
+import 'package:garbigo_frontend/features/admin/services_page.dart';
 import 'package:garbigo_frontend/features/admin/system_page.dart';
 import 'package:garbigo_frontend/features/admin/users_page.dart';
 import 'package:garbigo_frontend/features/applications/my_application_page.dart';
@@ -98,7 +99,7 @@ class WorkspaceConfig {
         builder: (context, shell) => const MyComplaintsPage(),
       ),
       ShellDestination(
-        label: 'Messages',
+        label: 'Messenger',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         maxWidth: 1500,
@@ -125,7 +126,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
         const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 3, 4, 6, 7]),
         const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [5, 8, becomeCollector]),
-        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [9]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [10]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
@@ -177,7 +178,7 @@ class WorkspaceConfig {
         builder: (context, shell) => const MyComplaintsPage(),
       ),
       ShellDestination(
-        label: 'Messages',
+        label: 'Messenger',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         maxWidth: 1500,
@@ -198,7 +199,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Today', icon: Icons.wb_sunny_outlined, pages: [0]),
         const ShellMenu(label: 'Jobs', icon: Icons.assignment_outlined, pages: [1, 2, 4, 5, 6]),
         const ShellMenu(label: 'Route', icon: Icons.alt_route, pages: [3]),
-        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [7]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
@@ -320,7 +321,7 @@ class WorkspaceConfig {
         builder: (context, shell) => const SystemPage(),
       ),
       ShellDestination(
-        label: 'Messages',
+        label: 'Messenger',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         maxWidth: 1500,
@@ -339,6 +340,14 @@ class WorkspaceConfig {
         caption: 'Confirm who is behind an M-Pesa number, till or paybill',
         builder: (context, shell) => const NameChecksPage(),
       ),
+      ShellDestination(
+        label: 'Services and settings',
+        tab: 'Services',
+        icon: Icons.tune_outlined,
+        caption: 'Change any service setting, including email, with no restart',
+        maxWidth: 1100,
+        builder: (context, shell) => const ServicesPage(),
+      ),
     ];
     final explore = pages.length;
     final documents = explore + 1;
@@ -352,10 +361,10 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Applications', icon: Icons.assignment_ind_outlined, pages: [9]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore, 7]),
         const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [11, 12, 13, 14, 15, 19]),
-        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [17]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [17]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [18]),
         const ShellMenu(label: 'Security', icon: Icons.shield_outlined, pages: [10]),
-        const ShellMenu(label: 'System', icon: Icons.monitor_heart_outlined, pages: [16]),
+        const ShellMenu(label: 'System', icon: Icons.monitor_heart_outlined, pages: [16, 20]),
         ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
@@ -412,7 +421,7 @@ class WorkspaceConfig {
         builder: (context, shell) => const FinanceWalletsPage(canAdjust: true),
       ),
       ShellDestination(
-        label: 'Messages',
+        label: 'Messenger',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         maxWidth: 1500,
@@ -440,7 +449,7 @@ class WorkspaceConfig {
       menus: [
         const ShellMenu(label: 'Overview', icon: Icons.dashboard_outlined, pages: [0]),
         const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [1, 2, 3, 4]),
-        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [7]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
         const ShellMenu(label: 'Money', icon: Icons.payments_outlined, pages: [5, 6]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [9]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
@@ -518,7 +527,7 @@ class WorkspaceConfig {
         builder: (context, shell) => const ApplicationsPage(),
       ),
       ShellDestination(
-        label: 'Messages',
+        label: 'Messenger',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         maxWidth: 1500,
@@ -547,7 +556,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Money', icon: Icons.account_balance_outlined, pages: [0, 9, 13]),
         const ShellMenu(label: 'Flows', icon: Icons.swap_horiz, pages: [1, 2, 3, 4, 5]),
         const ShellMenu(label: 'Wallets', icon: Icons.wallet_outlined, pages: [6, 7, 8]),
-        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [11]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [11]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [10]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [12]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
@@ -593,7 +602,7 @@ class WorkspaceConfig {
             const StaffRequestsPage(kind: sewageKind, canEdit: false),
       ),
       ShellDestination(
-        label: 'Messages',
+        label: 'Messenger',
         icon: Icons.chat_bubble_outline,
         caption: 'Chat with collectors and clients',
         maxWidth: 1500,
@@ -622,7 +631,7 @@ class WorkspaceConfig {
         const ShellMenu(label: 'Support', icon: Icons.support_agent_outlined, pages: [0, 1]),
         const ShellMenu(label: 'Customers', icon: Icons.groups_outlined, pages: [2]),
         const ShellMenu(label: 'Requests', icon: Icons.delete_outline, pages: [3, 4]),
-        const ShellMenu(label: 'Messages', icon: Icons.chat_bubble_outline, pages: [5]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [5]),
         const ShellMenu(label: 'Collectors', icon: Icons.assignment_ind_outlined, pages: [6]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [7]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),

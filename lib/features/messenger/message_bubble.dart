@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
+import 'package:garbigo_frontend/features/calls/call_controller.dart';
+import 'package:garbigo_frontend/features/calls/call_models.dart' show CallMedia;
 import 'package:garbigo_frontend/features/messenger/attachment_widgets.dart';
 import 'package:garbigo_frontend/features/messenger/location_bubble.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_common.dart';
@@ -20,6 +23,7 @@ class MessageBubble extends StatefulWidget {
     required this.showSender,
     required this.gallery,
     required this.names,
+    this.people = const {},
     required this.onOpenPerson,
     required this.onReply,
     required this.onReact,
@@ -41,6 +45,9 @@ class MessageBubble extends StatefulWidget {
 
   /// Person id to name, used for @mentions and the reaction tooltips.
   final Map<String, String> names;
+
+  /// Person id to the person, when known: tags then show the picture and the full name.
+  final Map<String, ChatPerson> people;
   final void Function(String userId) onOpenPerson;
   final VoidCallback onReply;
   final void Function(String emoji) onReact;
@@ -295,35 +302,44 @@ class _MessageBubbleState extends State<MessageBubble> {
     return _text(p, ink, m.content);
   }
 
-  /// The text, with each @name that was tagged shown in bold. Tapping a name opens that person.
+  /// The text, with each person who was tagged shown as a small chip: their picture and full name. Tapping a chip opens
+  /// that person. A tag of you stands out.
   Widget _text(GarbigoPalette p, Color ink, String text) {
     final style = TextStyle(color: ink, height: 1.38, fontSize: 14.5);
-    final tagged = <String, String>{}; // lower case name to id, empty id for @all
+    final tagged = <String, String>{}; // lower case spelling to id, empty id for @all
     for (final id in m.mentionedUserIds) {
+      final person = widget.people[id];
+      for (final alias in person?.aliases ?? const <String>[]) {
+        tagged[alias.toLowerCase()] = id;
+      }
       final name = widget.names[id];
       if (name != null && name.isNotEmpty) tagged[name.toLowerCase()] = id;
     }
-    if (m.mentionAll) tagged['all'] = '';
+    if (m.mentionAll) {
+      tagged['all'] = '';
+      tagged['everyone'] = '';
+    }
     if (tagged.isEmpty || !text.contains('@')) return Text(text, style: style);
     final keys = tagged.keys.toList()..sort((a, b) => b.length.compareTo(a.length));
-    final pattern = RegExp('@(${keys.map(RegExp.escape).join('|')})', caseSensitive: false);
+    final pattern = RegExp('@(${keys.map(RegExp.escape).join('|')})(?![\\p{L}\\p{N}_])', caseSensitive: false, unicode: true);
     final spans = <InlineSpan>[];
     var from = 0;
     for (final match in pattern.allMatches(text)) {
       if (match.start > from) spans.add(TextSpan(text: text.substring(from, match.start)));
       final id = tagged[match.group(1)!.toLowerCase()] ?? '';
-      final label = match.group(0)!;
-      final color = widget.mine ? p.onPrimary : p.primary;
+      final person = id.isEmpty ? null : widget.people[id];
+      final label = id.isEmpty ? '@${match.group(1)!.toLowerCase()}' : '@${person?.tagName ?? widget.names[id] ?? match.group(1)!}';
       spans.add(
         WidgetSpan(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: GestureDetector(
+          alignment: PlaceholderAlignment.middle,
+          child: _TagChip(
+            label: label,
+            person: person,
+            everyone: id.isEmpty,
+            onMine: widget.mine,
+            you: id.isNotEmpty && id == widget.myId,
+            style: style,
             onTap: id.isEmpty ? null : () => widget.onOpenPerson(id),
-            child: MouseRegion(
-              cursor: id.isEmpty ? MouseCursor.defer : SystemMouseCursors.click,
-              child: Text(label, style: style.copyWith(color: color, fontWeight: FontWeight.w800)),
-            ),
           ),
         ),
       );
@@ -362,23 +378,104 @@ class _MessageBubbleState extends State<MessageBubble> {
     final call = m.call;
     final video = call?.video ?? false;
     final missed = const {'MISSED', 'DECLINED', 'CANCELLED', 'NO_ANSWER'}.contains((call?.status ?? '').toUpperCase());
+    final open = call?.isOpen ?? false;
     final secs = call?.seconds ?? 0;
     final length = secs <= 0 ? '' : (secs >= 60 ? ' · ${secs ~/ 60} min ${secs % 60} s' : ' · $secs s');
-    return Center(
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(20), border: Border.all(color: p.outline)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(missed ? (video ? Icons.videocam_off_outlined : Icons.phone_missed) : (video ? Icons.videocam_outlined : Icons.call_outlined), size: 16, color: missed ? p.danger : p.textMuted),
-            const SizedBox(width: 6),
-            Text(
-              '${missed ? 'Missed ' : ''}${video ? 'video' : 'voice'} call$length  ·  ${hm(m.createdAt)}',
-              style: TextStyle(color: p.textMuted, fontSize: 12.5),
+    return Consumer(
+      builder: (context, ref, _) {
+        final ctl = ref.read(callProvider.notifier);
+        final callId = call?.callId ?? '';
+        // An open call can be joined from its line. A finished one can be rung again.
+        final VoidCallback? onTap = open && callId.isNotEmpty
+            ? () => ctl.joinCall(callId)
+            : (m.chatId.isNotEmpty ? () => ctl.startCall(m.chatId, video ? CallMedia.video : CallMedia.audio) : null);
+        final hint = open ? 'Tap to join' : 'Tap to call back';
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Material(
+              color: p.surfaceAlt,
+              shape: StadiumBorder(side: BorderSide(color: open ? p.success : p.outline)),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        open
+                            ? (video ? Icons.videocam : Icons.call)
+                            : (missed ? (video ? Icons.videocam_off_outlined : Icons.phone_missed) : (video ? Icons.videocam_outlined : Icons.call_outlined)),
+                        size: 16,
+                        color: open ? p.success : (missed ? p.danger : p.textMuted),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          open
+                              ? '${video ? 'Video' : 'Voice'} call in progress  ·  $hint'
+                              : '${missed ? 'Missed ' : ''}${video ? 'video' : 'voice'} call$length  ·  ${hm(m.createdAt)}${onTap == null ? '' : '  ·  $hint'}',
+                          style: TextStyle(color: p.textMuted, fontSize: 12.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A tagged person inside a message: a small round picture and the full name, tappable.
+class _TagChip extends StatelessWidget {
+  const _TagChip({
+    required this.label,
+    required this.person,
+    required this.everyone,
+    required this.onMine,
+    required this.you,
+    required this.style,
+    required this.onTap,
+  });
+
+  final String label;
+  final ChatPerson? person;
+  final bool everyone;
+  final bool onMine;
+  final bool you;
+  final TextStyle style;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final Color back = you ? tint(p.warning, 0.32) : (onMine ? Colors.white.withValues(alpha: 0.22) : p.primarySoft);
+    final Color ink = you ? p.textStrong : (onMine ? p.onPrimary : p.primary);
+    return MouseRegion(
+      cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          padding: const EdgeInsets.fromLTRB(3, 2, 8, 2),
+          decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(999)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (everyone)
+                CircleAvatar(radius: 9, backgroundColor: p.primary, child: Icon(Icons.groups_2_outlined, size: 11, color: p.onPrimary))
+              else
+                ChatAvatar(name: person?.tagName ?? label.replaceFirst('@', ''), photo: person?.photo, radius: 9),
+              const SizedBox(width: 5),
+              Flexible(child: Text(label, style: style.copyWith(color: ink, fontWeight: FontWeight.w800, fontSize: 13.5, height: 1.2))),
+            ],
+          ),
         ),
       ),
     );

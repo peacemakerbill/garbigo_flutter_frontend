@@ -4,6 +4,7 @@ import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
+import 'package:garbigo_frontend/features/calls/calls_page.dart';
 import 'package:garbigo_frontend/features/messenger/conversation_pane.dart';
 import 'package:garbigo_frontend/features/messenger/group_info_page.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_common.dart';
@@ -259,7 +260,12 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 6),
             child: Row(
               children: [
-                Expanded(child: Text('Messages', style: TextStyle(color: p.textStrong, fontFamily: p.displayFont, fontSize: 20, fontWeight: FontWeight.w800))),
+                Expanded(child: Text('Messenger', style: TextStyle(color: p.textStrong, fontFamily: p.displayFont, fontSize: 20, fontWeight: FontWeight.w800))),
+                IconButton(
+                  tooltip: 'Calls',
+                  onPressed: () => openCalls(context),
+                  icon: Icon(Icons.call_outlined, color: p.textMuted),
+                ),
                 FilledButton.icon(
                   onPressed: () async {
                     await startNewChat(context, ref);

@@ -46,6 +46,13 @@ class ReactionsChanged extends ChatEvent {
   final Map<String, List<String>> reactions;
 }
 
+/// A live call event from /user/queue/calls: someone is calling, joined, left, the call ended and so on. The calls feature
+/// reads the JSON itself, see features/calls/call_controller.dart.
+class CallEventArrived extends ChatEvent {
+  const CallEventArrived(this.json);
+  final Map<String, dynamic> json;
+}
+
 /// A group was renamed, or people joined or left it.
 class GroupsChanged extends ChatEvent {
   const GroupsChanged();
@@ -72,6 +79,7 @@ class MessengerRealtime {
         '/user/queue/read-receipts',
         '/user/queue/reactions',
         '/user/queue/groups',
+        '/user/queue/calls',
       ],
     );
     _sub = _stomp.frames.listen(_onFrame);
@@ -90,13 +98,18 @@ class MessengerRealtime {
 
   void typing(String chatId) => _stomp.sendJson('/app/chat.typing', {'chatId': chatId});
 
+  /// Tells the caller this phone is ringing, so their screen changes from Calling to Ringing.
+  void callRinging(String callId) => _stomp.sendJson('/app/call.ringing', {'callId': callId});
+
   void _onFrame(StompFrame f) {
     try {
       final data = jsonDecode(f.body);
       if (data is! Map) return;
       final json = Map<String, dynamic>.from(data);
       final dest = f.headers['destination'] ?? '';
-      if (dest.endsWith('/queue/messages')) {
+      if (dest.endsWith('/queue/calls')) {
+        _events.add(CallEventArrived(json));
+      } else if (dest.endsWith('/queue/messages')) {
         _events.add(MessageArrived(ChatMessageModel.fromJson(json)));
       } else if (dest.endsWith('/queue/locations')) {
         final loc = json['location'];
