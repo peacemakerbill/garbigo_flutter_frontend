@@ -5,6 +5,20 @@ import 'package:garbigo_frontend/core/config/app_config.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 
+/// What the wallet service found when it checked a pending deposit or withdrawal with its payment service.
+class ReconcileOutcome {
+  const ReconcileOutcome({required this.status, required this.message, this.changed = false});
+
+  /// SUCCESS, FAILED or PENDING.
+  final String status;
+  final String message;
+
+  /// True when this check settled the record, so the lists and balance should be reloaded.
+  final bool changed;
+
+  bool get settled => status == 'SUCCESS' || status == 'FAILED';
+}
+
 String? _toStringOrNull(dynamic value) {
   if (value == null) return null;
   final text = value.toString();
@@ -269,6 +283,44 @@ class WalletNotifier extends StateNotifier<WalletState> {
       return null;
     } catch (error) {
       return describeServiceError(error);
+    }
+  }
+
+  /// Removes a saved payout number (M-Pesa or Pochi). Returns an error message, or null when it was removed.
+  Future<String?> removePayoutDestination(String path) async {
+    try {
+      final response = await _dio.delete(path);
+      final data = _payload(response);
+      if (mounted && data is Map) {
+        state = state.copyWith(wallet: WalletInfo.fromJson(Map<String, dynamic>.from(data)));
+      } else {
+        await refreshBalance();
+      }
+      return null;
+    } catch (error) {
+      return describeServiceError(error);
+    }
+  }
+
+  /// Checks a pending deposit or withdrawal with its payment service. The wallet service settles it when the service
+  /// gives a clear answer, and reports why when it cannot. [kind] is deposit or withdrawal.
+  Future<ReconcileOutcome> reconcile(String kind, String id) async {
+    try {
+      final response = await _dio.post('/wallet/reconcile/$kind/$id');
+      final data = _payload(response);
+      final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+      final outcome = ReconcileOutcome(
+        status: (map['status'] ?? 'PENDING').toString().toUpperCase(),
+        message: (map['message'] ?? 'Checked.').toString(),
+        changed: map['changed'] == true,
+      );
+      if (outcome.changed) {
+        unawaited(loadHistory());
+        unawaited(refreshBalance());
+      }
+      return outcome;
+    } catch (error) {
+      return ReconcileOutcome(status: 'PENDING', message: describeServiceError(error));
     }
   }
 

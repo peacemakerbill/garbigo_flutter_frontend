@@ -95,8 +95,31 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
       _say('Enter the full $name number', error: true);
       return;
     }
+    // A Pochi number only works if it already has a Pochi la Biashara wallet, so say so before saving it.
+    if (name == 'Pochi') {
+      await showPochiNotice(context);
+      if (!mounted) return;
+    }
     final error = await ref.read(walletProvider.notifier).savePayoutDestination(path, field, internationalPhone(text));
     error == null ? _say('$name number saved') : _say(error, error: true);
+  }
+
+  Future<void> _removeNumber(String path, TextEditingController controller, String name) async {
+    final sure = await confirmRemoval(
+      context,
+      title: 'Unlink your $name number?',
+      message: name == 'Pochi'
+          ? 'Pochi withdrawals stop until you link a Pochi la Biashara number again. Your M-Pesa number is not touched.'
+          : 'M-Pesa deposits keep working, but M-Pesa withdrawals stop until you link a number again. Your Pochi number is not touched.',
+    );
+    if (!sure || !mounted) return;
+    final error = await ref.read(walletProvider.notifier).removePayoutDestination(path);
+    if (error != null) {
+      _say(error, error: true);
+      return;
+    }
+    controller.clear();
+    _say('$name number unlinked');
   }
 
   Future<void> _savePaypalEmail() async {
@@ -418,46 +441,73 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _SubHeading(text: 'M-Pesa'),
         TextFormField(
           controller: _mpesa,
           keyboardType: TextInputType.phone,
           decoration: InputDecoration(
             labelText: 'M-Pesa number',
             hintText: '7XXXXXXXX',
+            helperText: 'Used for M-Pesa deposits and withdrawals.',
             prefixIcon: PhoneCountryButton(controller: _mpesa),
           ),
         ),
         SafaricomNameCheck(controller: _mpesa, ownerIs: OwnerIs.you),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            style: compactButton(context),
-            onPressed: () => _saveNumber('/wallet/mpesa-phone', 'mpesaPhoneNumber', _mpesa, 'M-Pesa'),
-            icon: const Icon(Icons.check, size: 16),
-            label: Text(hasMpesa ? 'Update M-Pesa number' : 'Save M-Pesa number'),
-          ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ElevatedButton.icon(
+              style: compactButton(context),
+              onPressed: () => _saveNumber('/wallet/mpesa-phone', 'mpesaPhoneNumber', _mpesa, 'M-Pesa'),
+              icon: const Icon(Icons.check, size: 16),
+              label: Text(hasMpesa ? 'Update M-Pesa number' : 'Save M-Pesa number'),
+            ),
+            if (hasMpesa)
+              OutlinedButton.icon(
+                style: compactButton(context),
+                onPressed: () => _removeNumber('/wallet/mpesa-phone', _mpesa, 'M-Pesa'),
+                icon: Icon(Icons.link_off, size: 16, color: context.palette.danger),
+                label: Text('Unlink', style: TextStyle(color: context.palette.danger)),
+              ),
+          ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
+        const _SubHeading(text: 'Pochi la Biashara'),
         TextFormField(
           controller: _pochi,
           keyboardType: TextInputType.phone,
           decoration: InputDecoration(
             labelText: 'Pochi la Biashara number',
             hintText: '7XXXXXXXX',
-            helperText: 'Leave it empty and Pochi payouts go to your M-Pesa number.',
+            helperText: 'Must already have a Pochi la Biashara wallet. Pochi payouts go only to this number.',
+            helperMaxLines: 2,
             prefixIcon: PhoneCountryButton(controller: _pochi),
           ),
         ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            style: compactButton(context),
-            onPressed: () => _saveNumber('/wallet/pochi-phone', 'pochiPhoneNumber', _pochi, 'Pochi'),
-            icon: const Icon(Icons.check, size: 16),
-            label: Text(hasPochi ? 'Update Pochi number' : 'Save Pochi number'),
-          ),
+        // A Pochi wallet is often registered to a business name, so the name found is shown without being judged
+        // against the account holder's own name.
+        SafaricomNameCheck(controller: _pochi),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ElevatedButton.icon(
+              style: compactButton(context),
+              onPressed: () => _saveNumber('/wallet/pochi-phone', 'pochiPhoneNumber', _pochi, 'Pochi'),
+              icon: const Icon(Icons.check, size: 16),
+              label: Text(hasPochi ? 'Update Pochi number' : 'Save Pochi number'),
+            ),
+            if (hasPochi)
+              OutlinedButton.icon(
+                style: compactButton(context),
+                onPressed: () => _removeNumber('/wallet/pochi-phone', _pochi, 'Pochi'),
+                icon: Icon(Icons.link_off, size: 16, color: context.palette.danger),
+                label: Text('Unlink', style: TextStyle(color: context.palette.danger)),
+              ),
+          ],
         ),
       ],
     );

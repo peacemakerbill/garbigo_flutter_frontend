@@ -103,9 +103,8 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
   String? _savedDestination() {
     switch (_gateway) {
       case _Gateway.mpesa:
-        return phoneForBox(_safaricom == _Safaricom.mpesa
-            ? widget.wallet.mpesaPhone
-            : (widget.wallet.pochiPhone ?? widget.wallet.mpesaPhone));
+        // A Pochi payout goes only to the Pochi number. It never falls back to the M-Pesa number.
+        return phoneForBox(_safaricom == _Safaricom.mpesa ? widget.wallet.mpesaPhone : widget.wallet.pochiPhone);
       case _Gateway.paypal:
         return widget.wallet.paypalEmail;
       case _Gateway.flutterwave:
@@ -178,9 +177,8 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
           return 'No M-Pesa number is linked yet. Type it below and it is saved with this withdrawal, or link it on the Accounts tab.';
         }
         if (_safaricom == _Safaricom.pochi && !hasPochi) {
-          return hasMpesa
-              ? 'No Pochi la Biashara number is linked yet, so the number below starts as your M-Pesa number. Change it if the money should go to Pochi.'
-              : 'No Pochi la Biashara number is linked yet. Type it below and it is saved with this withdrawal, or link it on the Accounts tab.';
+          return 'No Pochi la Biashara number is linked yet. Type it below and it is saved with this withdrawal, or link it '
+              'on the Accounts tab. The number must already have a Pochi la Biashara wallet.';
         }
         return null;
       case _Gateway.paypal:
@@ -263,6 +261,10 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
       final saved = isPhone ? internationalPhone(_savedDestination() ?? '') : (_savedDestination() ?? '');
       // The wallet service only ever pays a destination saved on the wallet, so a new or changed one is saved first.
       if (typed != saved || _gateway == _Gateway.paypal) {
+        if (_gateway == _Gateway.mpesa && _safaricom == _Safaricom.pochi) {
+          await showPochiNotice(context);
+          if (!mounted) return;
+        }
         final error = switch (_gateway) {
           _Gateway.paypal => await notifier.savePayoutDestination('/wallet/paypal-email', 'paypalEmail', typed),
           _ when _safaricom == _Safaricom.pochi =>

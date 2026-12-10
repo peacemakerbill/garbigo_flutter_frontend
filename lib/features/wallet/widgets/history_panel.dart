@@ -84,6 +84,12 @@ class _Entry {
 
   /// done, failed or pending, whatever the status is called by the part of the wallet it came from.
   String get bucket => _bucketOf(status);
+
+  /// Only a deposit or withdrawal that is still waiting can be checked with its payment service.
+  bool get canReconcile => (kind == _Kind.deposit || kind == _Kind.withdrawal) && bucket == 'pending' && id.isNotEmpty;
+
+  /// The word the wallet service uses in its address for this kind of record.
+  String get reconcileKind => kind == _Kind.deposit ? 'deposit' : 'withdrawal';
 }
 
 String _bucketOf(String status) {
@@ -133,6 +139,7 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
   _Kind? _kind;
   String? _bucket;
   String? _gateway;
+  final Set<String> _checking = {};
   final _search = TextEditingController();
 
   @override
@@ -411,13 +418,29 @@ class _HistoryPanelState extends ConsumerState<HistoryPanel> {
             ),
           )
         else
-          for (final entry in rows) _EntryTile(entry: entry, onTap: () => _showDetail(context, entry)),
+          for (final entry in rows)
+            _EntryTile(
+              entry: entry,
+              onTap: () => _showDetail(context, entry),
+              checking: _checking.contains(entry.id),
+              onReconcile: entry.canReconcile ? () => _reconcile(entry) : null,
+            ),
       ],
     );
   }
 
   void _showDetail(BuildContext context, _Entry entry) {
     showDialog<void>(context: context, builder: (_) => _DetailDialog(entry: entry));
+  }
+
+  /// Checks one pending row with its payment service and says what came of it.
+  Future<void> _reconcile(_Entry entry) async {
+    if (_checking.contains(entry.id)) return;
+    setState(() => _checking.add(entry.id));
+    final outcome = await ref.read(walletProvider.notifier).reconcile(entry.reconcileKind, entry.id);
+    if (!mounted) return;
+    setState(() => _checking.remove(entry.id));
+    Helpers.showToast(outcome.message, isError: outcome.status == 'FAILED');
   }
 }
 
@@ -498,10 +521,14 @@ class _FilterMenu<T> extends StatelessWidget {
 }
 
 class _EntryTile extends StatelessWidget {
-  const _EntryTile({required this.entry, required this.onTap});
+  const _EntryTile({required this.entry, required this.onTap, this.onReconcile, this.checking = false});
 
   final _Entry entry;
   final VoidCallback onTap;
+
+  /// Set on a pending deposit or withdrawal, which gets a Reconcile button.
+  final VoidCallback? onReconcile;
+  final bool checking;
 
   @override
   Widget build(BuildContext context) {
@@ -549,6 +576,24 @@ class _EntryTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textMuted, fontSize: 12)),
+                    if (onReconcile != null) ...[
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 30,
+                        child: OutlinedButton.icon(
+                          style: compactButton(context).merge(OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 30),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                            textStyle: TextStyle(fontFamily: p.bodyFont, fontWeight: FontWeight.w600, fontSize: 12.5),
+                          )),
+                          onPressed: checking ? null : onReconcile,
+                          icon: checking
+                              ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.sync, size: 14),
+                          label: Text(checking ? 'Checking' : 'Reconcile'),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -575,10 +620,34 @@ class _EntryTile extends StatelessWidget {
 }
 
 /// The full record of one row: who, what, which service, every reference, and why it failed if it did.
-class _DetailDialog extends StatelessWidget {
+class _DetailDialog extends ConsumerStatefulWidget {
   const _DetailDialog({required this.entry});
 
   final _Entry entry;
+
+  @override
+  ConsumerState<_DetailDialog> createState() => _DetailDialogState();
+}
+
+class _DetailDialogState extends ConsumerState<_DetailDialog> {
+  bool _checking = false;
+  ReconcileOutcome? _outcome;
+
+  _Entry get entry => widget.entry;
+
+  /// The status shown: what the check settled it as, or what the list had.
+  String get _status => (_outcome != null && _outcome!.settled) ? _outcome!.status : entry.status;
+  bool get _stillPending => _outcome == null || !_outcome!.settled;
+
+  Future<void> _reconcile() async {
+    setState(() => _checking = true);
+    final outcome = await ref.read(walletProvider.notifier).reconcile(entry.reconcileKind, entry.id);
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _outcome = outcome;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -649,7 +718,7 @@ class _DetailDialog extends StatelessWidget {
                       ),
                     ),
                   ),
-                  StatusChip(status: entry.status),
+                  StatusChip(status: _status),
                 ],
               ),
               if (entry.otherPersonId != null && entry.otherPersonId!.isNotEmpty) ...[
@@ -677,15 +746,41 @@ class _DetailDialog extends StatelessWidget {
                   ),
                 ),
               ],
-              if (entry.failureReason != null) ...[
+              if (entry.failureReason != null && _outcome?.status != 'SUCCESS') ...[
                 const SizedBox(height: 14),
                 InfoBanner(message: entry.failureReason!, icon: Icons.error_outline, tone: p.danger),
-              ] else if (entry.bucket == 'pending') ...[
+              ] else if (entry.bucket == 'pending' && _stillPending) ...[
                 const SizedBox(height: 14),
                 const InfoBanner(
-                  message: 'This is still waiting for the payment service to confirm it. It updates by itself, and you '
-                      'can reload Activity to see the latest.',
+                  message: 'This is still waiting for the payment service to confirm it. Press Reconcile to ask the '
+                      'service now, and the status is corrected if it has already finished or failed.',
                   icon: Icons.hourglass_empty,
+                ),
+              ],
+              if (_outcome != null) ...[
+                const SizedBox(height: 12),
+                InfoBanner(
+                  message: _outcome!.message,
+                  icon: _outcome!.status == 'SUCCESS'
+                      ? Icons.check_circle_outline
+                      : (_outcome!.status == 'FAILED' ? Icons.error_outline : Icons.info_outline),
+                  tone: _outcome!.status == 'SUCCESS'
+                      ? p.success
+                      : (_outcome!.status == 'FAILED' ? p.danger : p.warning),
+                ),
+              ],
+              if (entry.canReconcile && _stillPending) ...[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ElevatedButton.icon(
+                    style: compactButton(context),
+                    onPressed: _checking ? null : _reconcile,
+                    icon: _checking
+                        ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: p.onPrimary))
+                        : const Icon(Icons.sync, size: 16),
+                    label: Text(_checking ? 'Checking with ${_gatewayLabel(entry.gateway).isEmpty ? 'the service' : _gatewayLabel(entry.gateway)}' : 'Reconcile'),
+                  ),
                 ),
               ],
               const SizedBox(height: 16),

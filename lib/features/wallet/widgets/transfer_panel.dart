@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/core/widgets/person_search_field.dart';
+import 'package:garbigo_frontend/features/messenger/messenger_models.dart' show ChatPerson;
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
@@ -28,7 +30,8 @@ class TransferPanel extends ConsumerStatefulWidget {
 
 class _TransferPanelState extends ConsumerState<TransferPanel> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  ChatPerson? _recipient;
+  String? _recipientError;
   final _amount = TextEditingController();
   final _note = TextEditingController();
   String? _outcome;
@@ -36,16 +39,23 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
 
   @override
   void dispose() {
-    _email.dispose();
     _amount.dispose();
     _note.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
-    if (!_formKey.currentState!.validate()) return;
+    final formOk = _formKey.currentState!.validate();
+    final recipient = _recipient;
+    if (recipient == null || recipient.email.trim().isEmpty) {
+      setState(() => _recipientError = recipient == null
+          ? 'Choose who to pay'
+          : '${recipient.name} has no email the wallet can use. Ask them for it, or pick someone else.');
+      return;
+    }
+    if (!formOk) return;
     final result = await ref.read(walletProvider.notifier).transfer(
-          recipientEmail: _email.text.trim(),
+          recipientEmail: recipient.email.trim(),
           amount: double.parse(_amount.text.trim()),
           description: _note.text.trim(),
         );
@@ -60,6 +70,7 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
     if (result.success) {
       _amount.clear();
       _note.clear();
+      setState(() => _recipient = null);
     }
   }
 
@@ -74,7 +85,7 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
       children: [
         const PanelTitle(
           title: 'Send to another wallet',
-          subtitle: 'Use the email of the person you are paying',
+          subtitle: 'Search for the person you are paying by name, username or email',
         ),
         const SizedBox(height: 18),
         if (widget.frozen)
@@ -89,20 +100,15 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
           key: _formKey,
           child: Column(
             children: [
-              TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Recipient email',
-                  prefixIcon: Icon(Icons.alternate_email),
-                ),
-                validator: (value) {
-                  final text = (value ?? '').trim();
-                  if (text.isEmpty || !text.contains('@')) {
-                    return 'Enter a valid email';
-                  }
-                  return null;
-                },
+              PersonSearchField(
+                label: 'Pay to',
+                selected: _recipient,
+                allowEmail: true,
+                errorText: _recipientError,
+                onSelected: (person) => setState(() {
+                  _recipient = person;
+                  _recipientError = null;
+                }),
               ),
               const SizedBox(height: 14),
               TextFormField(

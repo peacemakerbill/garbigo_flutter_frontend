@@ -154,8 +154,8 @@ class MessengerApi {
   }
 
   /// Everyone who can be messaged, for browsing a list that is then filtered on the screen as the person types.
-  Future<List<ChatPerson>> allPeople() async {
-    final r = await _dio.get('/api/users');
+  Future<List<ChatPerson>> allPeople({int size = 50}) async {
+    final r = await _dio.get('/api/users', queryParameters: {'size': size});
     return _list(r.data).map(ChatPerson.fromJson).toList();
   }
 

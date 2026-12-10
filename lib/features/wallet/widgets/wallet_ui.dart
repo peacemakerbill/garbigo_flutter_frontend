@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
-/// Buttons that stay small: about 36 px tall with 13.5 px text. Pass it as `style:` to any button.
+/// Rounded buttons in the same shape as the tab pills: 40 px tall with 14 px text. Pass it as `style:` to any button.
 ButtonStyle compactButton(BuildContext context) {
   final p = context.palette;
   return ElevatedButton.styleFrom(
-    minimumSize: const Size(0, 36),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-    textStyle: TextStyle(fontFamily: p.bodyFont, fontWeight: FontWeight.w600, fontSize: 13.5),
+    minimumSize: const Size(0, 40),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+    shape: const StadiumBorder(),
+    textStyle: TextStyle(fontFamily: p.bodyFont, fontWeight: FontWeight.w600, fontSize: 14),
     visualDensity: VisualDensity.compact,
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
@@ -296,7 +297,7 @@ class FieldGroupLabel extends StatelessWidget {
   }
 }
 
-/// The main action of a form. It sits at the right edge, 40 px high, instead of stretching across the whole panel.
+/// The main action of a form. It sits at the right edge, a rounded pill 46 px high, instead of stretching across the whole panel.
 class FormSubmit extends StatelessWidget {
   const FormSubmit({super.key, required this.label, required this.icon, required this.onPressed, this.busy = false});
 
@@ -312,8 +313,9 @@ class FormSubmit extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: ElevatedButton.icon(
         style: compactButton(context).merge(ElevatedButton.styleFrom(
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+          textStyle: TextStyle(fontFamily: p.bodyFont, fontWeight: FontWeight.w700, fontSize: 14.5),
         )),
         onPressed: onPressed,
         icon: busy
@@ -323,4 +325,77 @@ class FormSubmit extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Tells the person, before a Pochi la Biashara number is saved, that the number has to be a Pochi wallet already. The
+/// single OK button carries on with the save. Returns when the person has read it.
+Future<void> showPochiNotice(BuildContext context) {
+  final p = context.palette;
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(p.radius + 4)),
+      icon: Icon(Icons.storefront_outlined, color: p.primary, size: 30),
+      title: Text(
+        'You need a Pochi la Biashara wallet',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: p.textStrong, fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Text(
+          'Pochi payouts only reach a number that already has a Pochi la Biashara wallet. If you do not have one yet, '
+          'create it with Safaricom first, through the M-PESA menu or app or at a Safaricom shop. It is a separate wallet '
+          'from your normal M-Pesa, and a payout to a number without it will fail.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: p.textMuted, fontSize: 13.5, height: 1.45),
+        ),
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+      actions: [
+        ElevatedButton(
+          style: compactButton(dialogContext).merge(ElevatedButton.styleFrom(minimumSize: const Size(120, 42))),
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Asks before something is taken away, such as a linked number. True when the person confirms.
+Future<bool> confirmRemoval(BuildContext context, {required String title, required String message, String action = 'Unlink'}) async {
+  final p = context.palette;
+  final answer = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(p.radius + 4)),
+      title: Text(title, style: TextStyle(color: p.textStrong, fontSize: 17, fontWeight: FontWeight.w700)),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Text(message, style: TextStyle(color: p.textMuted, fontSize: 13.5, height: 1.45)),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      actions: [
+        TextButton(
+          style: compactButton(dialogContext),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Keep it'),
+        ),
+        ElevatedButton(
+          style: compactButton(dialogContext).merge(ElevatedButton.styleFrom(backgroundColor: p.danger, foregroundColor: p.onPrimary)),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return answer ?? false;
 }
