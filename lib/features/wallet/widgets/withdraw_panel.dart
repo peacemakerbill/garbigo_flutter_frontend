@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/countries.dart';
 import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
@@ -102,13 +103,13 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
   String? _savedDestination() {
     switch (_gateway) {
       case _Gateway.mpesa:
-        return _safaricom == _Safaricom.mpesa
+        return phoneForBox(_safaricom == _Safaricom.mpesa
             ? widget.wallet.mpesaPhone
-            : (widget.wallet.pochiPhone ?? widget.wallet.mpesaPhone);
+            : (widget.wallet.pochiPhone ?? widget.wallet.mpesaPhone));
       case _Gateway.paypal:
         return widget.wallet.paypalEmail;
       case _Gateway.flutterwave:
-        return ref.read(linkedProvider).flutterwave.phone;
+        return phoneForBox(ref.read(linkedProvider).flutterwave.phone);
       case _Gateway.stripe:
       case _Gateway.nowpayments:
         return null;
@@ -167,6 +168,35 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
     }
   }
 
+  /// Why the chosen service has nothing linked yet, or null when it has. Stripe says so in its own banner below.
+  String? _notLinkedMessage(WalletInfo wallet, LinkedState linked) {
+    switch (_gateway) {
+      case _Gateway.mpesa:
+        final hasMpesa = (wallet.mpesaPhone ?? '').isNotEmpty;
+        final hasPochi = (wallet.pochiPhone ?? '').isNotEmpty;
+        if (_safaricom == _Safaricom.mpesa && !hasMpesa) {
+          return 'No M-Pesa number is linked yet. Type it below and it is saved with this withdrawal, or link it on the Accounts tab.';
+        }
+        if (_safaricom == _Safaricom.pochi && !hasPochi) {
+          return hasMpesa
+              ? 'No Pochi la Biashara number is linked yet, so the number below starts as your M-Pesa number. Change it if the money should go to Pochi.'
+              : 'No Pochi la Biashara number is linked yet. Type it below and it is saved with this withdrawal, or link it on the Accounts tab.';
+        }
+        return null;
+      case _Gateway.paypal:
+        return (wallet.paypalEmail ?? '').isEmpty
+            ? 'No PayPal email is linked yet. Type it below and it is saved with this withdrawal, or link it on the Accounts tab.'
+            : null;
+      case _Gateway.flutterwave:
+        return !linked.loading && !linked.flutterwave.linked
+            ? 'No Flutterwave mobile money number is linked yet. Type the details below, or link them on the Accounts tab so they fill in by themselves.'
+            : null;
+      case _Gateway.stripe:
+      case _Gateway.nowpayments:
+        return null;
+    }
+  }
+
   String get _hint {
     switch (_gateway) {
       case _Gateway.mpesa:
@@ -205,7 +235,7 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
         final name = _beneficiary.text.trim();
         return {
           'flutterwaveAccountBank': _network,
-          'flutterwaveAccountNumber': _destination.text.trim(),
+          'flutterwaveAccountNumber': internationalPhone(_destination.text),
           'flutterwaveTransferType': 'MOBILE_MONEY',
           if (name.isNotEmpty) 'flutterwaveBeneficiaryName': name,
         };
@@ -228,8 +258,9 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
     }
 
     if (_gateway == _Gateway.mpesa || _gateway == _Gateway.paypal) {
-      final typed = _destination.text.trim();
-      final saved = _savedDestination() ?? '';
+      final isPhone = _gateway == _Gateway.mpesa;
+      final typed = isPhone ? internationalPhone(_destination.text) : _destination.text.trim();
+      final saved = isPhone ? internationalPhone(_savedDestination() ?? '') : (_savedDestination() ?? '');
       // The wallet service only ever pays a destination saved on the wallet, so a new or changed one is saved first.
       if (typed != saved || _gateway == _Gateway.paypal) {
         final error = switch (_gateway) {
@@ -321,7 +352,7 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
     ref.listen<LinkedState>(linkedProvider, (previous, next) {
       if (_gateway != _Gateway.flutterwave || _destination.text.isNotEmpty || !next.flutterwave.linked) return;
       setState(() {
-        _destination.text = next.flutterwave.phone ?? '';
+        _destination.text = phoneForBox(next.flutterwave.phone);
         final network = next.flutterwave.network;
         if (network != null && kFlutterwaveNetworks.contains(network)) _network = network;
       });
@@ -387,6 +418,20 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
             ),
           const SizedBox(height: 10),
         ],
+        if (_notLinkedMessage(wallet, linked) != null) ...[
+          InfoBanner(message: _notLinkedMessage(wallet, linked)!, icon: Icons.link_off, tone: p.warning),
+          if (widget.onOpenLinked != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: compactButton(context),
+                onPressed: widget.onOpenLinked,
+                icon: const Icon(Icons.link, size: 16),
+                label: const Text('Open Accounts'),
+              ),
+            ),
+          const SizedBox(height: 8),
+        ],
         if (_gateway == _Gateway.stripe && linked.bank.ready) ...[
           InfoBanner(
             message: 'Paying out to ${linked.bank.description}.',
@@ -439,7 +484,7 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
                         : (_gateway == _Gateway.nowpayments ? 'Wallet address' : 'Phone number that receives the money'),
                     hintText: _gateway == _Gateway.paypal
                         ? 'you@example.com'
-                        : (_gateway == _Gateway.nowpayments ? 'Paste the full address' : '2547XXXXXXXX'),
+                        : (_gateway == _Gateway.nowpayments ? 'Paste the full address' : '7XXXXXXXX'),
                     prefixIcon: _isPhone
                         ? PhoneCountryButton(controller: _destination)
                         : Icon(_gateway == _Gateway.paypal ? Icons.alternate_email : Icons.account_balance_wallet_outlined),

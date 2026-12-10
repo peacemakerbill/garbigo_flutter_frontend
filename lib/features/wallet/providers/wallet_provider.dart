@@ -22,6 +22,8 @@ class WalletState {
     this.deposits = const [],
     this.transfers = const [],
     this.transactions = const [],
+    this.withdrawals = const [],
+    this.withdrawalsLoaded = false,
   });
 
   final bool loading;
@@ -33,6 +35,10 @@ class WalletState {
   final List<DepositRecord> deposits;
   final List<TransferRecord> transfers;
   final List<TransactionItem> transactions;
+  final List<DisbursementRecord> withdrawals;
+
+  /// True once the withdrawal list was read, so the generic ledger rows for withdrawals can be left out as duplicates.
+  final bool withdrawalsLoaded;
 
   WalletState copyWith({
     bool? loading,
@@ -45,6 +51,8 @@ class WalletState {
     List<DepositRecord>? deposits,
     List<TransferRecord>? transfers,
     List<TransactionItem>? transactions,
+    List<DisbursementRecord>? withdrawals,
+    bool? withdrawalsLoaded,
   }) {
     return WalletState(
       loading: loading ?? this.loading,
@@ -56,6 +64,8 @@ class WalletState {
       deposits: deposits ?? this.deposits,
       transfers: transfers ?? this.transfers,
       transactions: transactions ?? this.transactions,
+      withdrawals: withdrawals ?? this.withdrawals,
+      withdrawalsLoaded: withdrawalsLoaded ?? this.withdrawalsLoaded,
     );
   }
 }
@@ -138,12 +148,21 @@ class WalletNotifier extends StateNotifier<WalletState> {
         _dio.get('/wallet/transfer/history'),
         _dio.get('/transactions/history'),
       ]);
+      // Withdrawals are read on their own, so a problem there never hides the rest of the activity.
+      Response<dynamic>? withdrawals;
+      try {
+        withdrawals = await _dio.get('/disbursements/history');
+      } catch (_) {
+        withdrawals = null;
+      }
       if (!mounted) return;
       state = state.copyWith(
         historyLoading: false,
         deposits: _list(results[0]).map(DepositRecord.fromJson).toList(),
         transfers: _list(results[1]).map(TransferRecord.fromJson).toList(),
         transactions: _list(results[2]).map(TransactionItem.fromJson).toList(),
+        withdrawals: withdrawals == null ? null : _list(withdrawals).map(DisbursementRecord.fromJson).toList(),
+        withdrawalsLoaded: withdrawals != null,
       );
     } catch (error) {
       if (!mounted) return;

@@ -341,6 +341,32 @@ void applyCountryToPhone(TextEditingController controller, Country country) {
   controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
 }
 
+/// The number the way the wallet service wants it: digits only, with the country code in front. A number typed without
+/// a code, such as 790613916 or 0790613916, gets the default country's code, because the box shows that code beside it.
+String internationalPhone(String text) {
+  final t = text.trim();
+  if (t.isEmpty) return '';
+  var digits = _digits(t);
+  if (countryForPhone(t) != null) {
+    if (t.startsWith('00')) digits = digits.substring(2);
+    return digits;
+  }
+  if (digits.startsWith('0')) digits = digits.substring(1);
+  return '${defaultCountry.dial}$digits';
+}
+
+/// What to put in a phone box for a number that was saved in full. The default country's code is already shown beside
+/// the box, so a number from that country appears without it and typing can start at 7. Other countries keep their code.
+String phoneForBox(String? saved) {
+  final t = (saved ?? '').trim();
+  if (t.isEmpty) return '';
+  final country = countryForPhone(t);
+  if (country == null || country.iso != defaultCountry.iso) return t;
+  var digits = _digits(t);
+  if (t.startsWith('00')) digits = digits.substring(2);
+  return digits.substring(country.dial.length);
+}
+
 /// True for a complete Kenyan mobile number in any usual writing: 0712 345 678, 712345678, 254712345678 or +254 712 345 678.
 /// These are the numbers M-Pesa (Safaricom) can name, so the name check is offered only for them.
 bool isKenyanMobile(String text) {

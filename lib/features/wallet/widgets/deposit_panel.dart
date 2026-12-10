@@ -12,6 +12,8 @@ import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/phone_owner_check.dart';
+import 'package:garbigo_frontend/features/wallet/models/linked_models.dart';
+import 'package:garbigo_frontend/features/wallet/providers/linked_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
 enum _FlowKind { none, waiting, openLink, crypto, done, failed }
@@ -36,9 +38,18 @@ const List<String> _flutterwaveNetworks = ['MTN', 'VODAFONE', 'AIRTELTIGO', 'AIR
 const List<String> _cryptoChoices = ['usdttrc20', 'usdtbsc', 'btc', 'eth', 'ltc'];
 
 class DepositPanel extends ConsumerStatefulWidget {
-  const DepositPanel({super.key, required this.defaultPhone, this.savedCard, this.onOpenLinked});
+  const DepositPanel({
+    super.key,
+    required this.defaultPhone,
+    this.savedCard,
+    this.paypalLinked = true,
+    this.onOpenLinked,
+  });
 
   final String? defaultPhone;
+
+  /// Whether a PayPal account is linked to the wallet.
+  final bool paypalLinked;
 
   /// A description of the card saved with Stripe, such as "Visa ending 4242", or null when none is saved.
   final String? savedCard;
@@ -69,7 +80,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
   void initState() {
     super.initState();
     final saved = widget.defaultPhone;
-    if (saved != null) _phone.text = saved;
+    if (saved != null) _phone.text = phoneForBox(saved);
   }
 
   @override
@@ -100,7 +111,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
         return DepositDraft(
           provider: _provider,
           amount: amount,
-          phoneNumber: _phone.text.trim(),
+          phoneNumber: internationalPhone(_phone.text),
         );
       case DepositProvider.stripe:
       case DepositProvider.paypal:
@@ -111,7 +122,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
           amount: amount,
           currency: _currency.text.trim().toUpperCase(),
           customerName: _name.text.trim(),
-          customerPhone: _phone.text.trim(),
+          customerPhone: internationalPhone(_phone.text),
           countryCode: _country.text.trim(),
           mobileNetwork: _network,
         );
@@ -323,6 +334,31 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
     return null;
   }
 
+  /// Why the chosen service has nothing linked yet, or null when it has. Nothing here stops a deposit, it only says what
+  /// is missing and what the person will be asked for instead.
+  String? _notLinkedMessage(LinkedState linked) {
+    switch (_provider) {
+      case DepositProvider.mpesa:
+        return (widget.defaultPhone ?? '').isEmpty
+            ? 'No M-Pesa number is linked yet. Type the number that gets the prompt below, or link it on the Accounts tab so it fills in by itself.'
+            : null;
+      case DepositProvider.stripe:
+        return widget.savedCard == null
+            ? 'No card is saved with Stripe yet. Save one on the Accounts tab to pay in a single tap.'
+            : null;
+      case DepositProvider.paypal:
+        return widget.paypalLinked
+            ? null
+            : 'No PayPal account is linked yet. You can still pay by approving the payment on PayPal, or link it on the Accounts tab.';
+      case DepositProvider.flutterwave:
+        return !linked.loading && !linked.flutterwave.linked
+            ? 'No Flutterwave mobile money number is linked yet. Type the details below, or link them on the Accounts tab.'
+            : null;
+      case DepositProvider.nowpayments:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -348,26 +384,39 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
         ),
         const SizedBox(height: 10),
         Text(_provider.hint, style: TextStyle(color: p.textMuted, fontSize: 12.5, height: 1.4)),
-        if (_provider == DepositProvider.stripe && widget.onOpenLinked != null) ...[
-          const SizedBox(height: 6),
+        if (_provider == DepositProvider.stripe && widget.savedCard != null && widget.onOpenLinked != null) ...[
+          const SizedBox(height: 8),
           Row(
             children: [
               Icon(Icons.credit_card, size: 18, color: p.textMuted),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  widget.savedCard != null
-                      ? 'Your ${widget.savedCard} is charged straight away.'
-                      : 'No card saved yet. Save one to pay in a single tap.',
+                  'Your ${widget.savedCard} is charged straight away.',
                   style: TextStyle(color: p.textMuted, fontSize: 13),
                 ),
               ),
               TextButton(
+                style: compactButton(context),
                 onPressed: widget.onOpenLinked,
-                child: Text(widget.savedCard != null ? 'Manage cards' : 'Save a card'),
+                child: const Text('Manage cards'),
               ),
             ],
           ),
+        ],
+        if (_notLinkedMessage(ref.watch(linkedProvider)) != null) ...[
+          const SizedBox(height: 12),
+          InfoBanner(message: _notLinkedMessage(ref.watch(linkedProvider))!, icon: Icons.link_off, tone: p.warning),
+          if (widget.onOpenLinked != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: compactButton(context),
+                onPressed: widget.onOpenLinked,
+                icon: const Icon(Icons.link, size: 16),
+                label: const Text('Open Accounts'),
+              ),
+            ),
         ],
         const SizedBox(height: 20),
         const FieldGroupLabel('Details'),
@@ -426,7 +475,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(
               labelText: 'M-Pesa phone number',
-              hintText: '2547XXXXXXXX',
+              hintText: '7XXXXXXXX',
               prefixIcon: PhoneCountryButton(controller: _phone),
             ),
             validator: (v) => _required(v, 'Enter the phone that will get the prompt'),

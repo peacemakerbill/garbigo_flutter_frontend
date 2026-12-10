@@ -138,7 +138,7 @@ class _PhoneOwnerCheckState extends ConsumerState<PhoneOwnerCheck> {
     });
     try {
       final known = widget.ownerIs == OwnerIs.you ? _accountName() : _expected.text;
-      final answer = await checkPhoneOwner(ref, number, expectedName: known);
+      final answer = await checkPhoneOwner(ref, internationalPhone(number), expectedName: known);
       if (!mounted) return;
       setState(() {
         if (answer.found) {

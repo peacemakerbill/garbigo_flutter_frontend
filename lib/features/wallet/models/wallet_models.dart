@@ -168,6 +168,64 @@ class DepositRecord {
   }
 }
 
+/// A withdrawal: money that left the wallet for a payment service.
+class DisbursementRecord {
+  const DisbursementRecord({
+    required this.id,
+    required this.amount,
+    required this.currency,
+    required this.provider,
+    required this.status,
+    this.totalDebited,
+    this.nativeAmount,
+    this.nativeCurrency,
+    this.destination,
+    this.channel,
+    this.reference,
+    this.providerReference,
+    this.failureReason,
+    this.createdAt,
+  });
+
+  final String id;
+  final double amount;
+  final String currency;
+  final String provider;
+  final String status;
+
+  /// What the wallet was charged, which is the amount plus the fee.
+  final double? totalDebited;
+
+  /// The figure that really went out in the payment service's own currency, such as Kenyan shillings.
+  final double? nativeAmount;
+  final String? nativeCurrency;
+  final String? destination;
+  final String? channel;
+  final String? reference;
+  final String? providerReference;
+  final String? failureReason;
+  final DateTime? createdAt;
+
+  factory DisbursementRecord.fromJson(Map<String, dynamic> json) {
+    return DisbursementRecord(
+      id: (json['id'] ?? '').toString(),
+      amount: _toDouble(json['amount']),
+      currency: (json['currency'] ?? 'USD').toString(),
+      provider: (json['provider'] ?? '').toString(),
+      status: (json['status'] ?? '').toString(),
+      totalDebited: json['totalDebited'] == null ? null : _toDouble(json['totalDebited']),
+      nativeAmount: json['nativeAmount'] == null ? null : _toDouble(json['nativeAmount']),
+      nativeCurrency: _toStringOrNull(json['nativeCurrency']),
+      destination: _toStringOrNull(json['destination']),
+      channel: _toStringOrNull(json['channel']),
+      reference: _toStringOrNull(json['reference']),
+      providerReference: _toStringOrNull(json['providerReference']),
+      failureReason: _toStringOrNull(json['failureReason']),
+      createdAt: _toDate(json['createdAt']),
+    );
+  }
+}
+
 class TransferRecord {
   const TransferRecord({
     required this.id,
@@ -175,8 +233,11 @@ class TransferRecord {
     required this.amount,
     required this.currency,
     required this.status,
+    this.senderId,
+    this.recipientId,
     this.senderEmail,
     this.recipientEmail,
+    this.reference,
     this.description,
     this.failureReason,
     this.createdAt,
@@ -187,8 +248,11 @@ class TransferRecord {
   final double amount;
   final String currency;
   final String status;
+  final String? senderId;
+  final String? recipientId;
   final String? senderEmail;
   final String? recipientEmail;
+  final String? reference;
   final String? description;
   final String? failureReason;
   final DateTime? createdAt;
@@ -202,8 +266,11 @@ class TransferRecord {
       amount: _toDouble(json['amount']),
       currency: (json['currency'] ?? 'USD').toString(),
       status: (json['status'] ?? '').toString(),
+      senderId: _toStringOrNull(json['senderId']),
+      recipientId: _toStringOrNull(json['recipientId']),
       senderEmail: _toStringOrNull(json['senderEmail']),
       recipientEmail: _toStringOrNull(json['recipientEmail']),
+      reference: _toStringOrNull(json['reference']),
       description: _toStringOrNull(json['description']),
       failureReason: _toStringOrNull(json['failureReason']),
       createdAt: _toDate(json['createdAt']),

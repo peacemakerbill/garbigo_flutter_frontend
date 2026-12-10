@@ -282,7 +282,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           final name = brand.isEmpty ? 'Card' : brand[0].toUpperCase() + brand.substring(1);
           card = wallet.cardLast4 == null ? name : '$name ending ${wallet.cardLast4}';
         }
-        return DepositPanel(defaultPhone: phone, savedCard: card, onOpenLinked: _openLinked);
+        return DepositPanel(
+          defaultPhone: phone,
+          savedCard: card,
+          paypalLinked: wallet.hasPaypalConnected,
+          onOpenLinked: _openLinked,
+        );
       case _Tab.withdraw:
         return WithdrawPanel(wallet: wallet, onOpenLinked: _openLinked);
       case _Tab.linked:

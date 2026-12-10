@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/geo/countries.dart';
 import 'package:garbigo_frontend/core/geo/phone_country_button.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/features/wallet/models/linked_models.dart';
@@ -60,8 +61,8 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
   @override
   void initState() {
     super.initState();
-    _mpesa.text = widget.wallet.mpesaPhone ?? '';
-    _pochi.text = widget.wallet.pochiPhone ?? '';
+    _mpesa.text = phoneForBox(widget.wallet.mpesaPhone);
+    _pochi.text = phoneForBox(widget.wallet.pochiPhone);
     _paypalEmail.text = widget.wallet.paypalEmail ?? '';
   }
 
@@ -94,7 +95,7 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
       _say('Enter the full $name number', error: true);
       return;
     }
-    final error = await ref.read(walletProvider.notifier).savePayoutDestination(path, field, text);
+    final error = await ref.read(walletProvider.notifier).savePayoutDestination(path, field, internationalPhone(text));
     error == null ? _say('$name number saved') : _say(error, error: true);
   }
 
@@ -258,7 +259,7 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
     }
     final error = await ref.read(linkedProvider.notifier).saveFlutterwave(
           network: _fwNetwork,
-          phone: phone,
+          phone: internationalPhone(phone),
           reference: widget.wallet.accountNumber,
         );
     error == null ? _say('Flutterwave mobile money saved') : _say(error, error: true);
@@ -301,7 +302,7 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
     ref.listen<LinkedState>(linkedProvider, (previous, next) {
       if (_fwFilled || !next.flutterwave.linked) return;
       _fwFilled = true;
-      _fwPhone.text = next.flutterwave.phone ?? '';
+      _fwPhone.text = phoneForBox(next.flutterwave.phone);
       final network = next.flutterwave.network;
       if (network != null && kFlutterwaveNetworks.contains(network)) setState(() => _fwNetwork = network);
     });
@@ -422,7 +423,7 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
           keyboardType: TextInputType.phone,
           decoration: InputDecoration(
             labelText: 'M-Pesa number',
-            hintText: '2547XXXXXXXX',
+            hintText: '7XXXXXXXX',
             prefixIcon: PhoneCountryButton(controller: _mpesa),
           ),
         ),
@@ -443,7 +444,7 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
           keyboardType: TextInputType.phone,
           decoration: InputDecoration(
             labelText: 'Pochi la Biashara number',
-            hintText: '2547XXXXXXXX',
+            hintText: '7XXXXXXXX',
             helperText: 'Leave it empty and Pochi payouts go to your M-Pesa number.',
             prefixIcon: PhoneCountryButton(controller: _pochi),
           ),
@@ -679,7 +680,7 @@ class _LinkedAccountsPanelState extends ConsumerState<LinkedAccountsPanel> {
           keyboardType: TextInputType.phone,
           decoration: InputDecoration(
             labelText: 'Mobile money number',
-            hintText: 'Include the country code',
+            hintText: 'Pick the country, then type the number',
             prefixIcon: PhoneCountryButton(controller: _fwPhone),
           ),
         ),
