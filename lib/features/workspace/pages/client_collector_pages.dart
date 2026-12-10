@@ -481,6 +481,7 @@ class MyRequestsPage extends StatelessWidget {
       filters: const [
         FilterSpec(name: 'status', label: 'Status', options: requestStatusChoices),
       ],
+      enrich: enrichRequestPeople,
       record: requestRecord(kind, audience: RequestAudience.client),
       actions: clientRequestActions(kind),
       emptyTitle: 'No ${kind.plural.toLowerCase()} yet',
@@ -509,6 +510,7 @@ class CollectorsPage extends StatelessWidget {
       record: RecordSpec(
         icon: Icons.person_outline,
         avatarUserId: (row) => (row['id'] ?? '').toString(),
+        openOnTap: true,
         title: (row) => (row['name'] ?? row['email'] ?? 'Collector').toString(),
         fields: [
           FieldSpec('Rating', (row) {
@@ -957,6 +959,7 @@ class AssignedJobsPage extends StatelessWidget {
       filters: const [
         FilterSpec(name: 'status', label: 'Status', options: requestStatusChoices),
       ],
+      enrich: enrichRequestPeople,
       record: requestRecord(kind, audience: RequestAudience.collector),
       actions: collectorRequestActions(kind),
       emptyTitle: 'No jobs assigned',
@@ -984,6 +987,7 @@ class NearbyJobsPage extends StatelessWidget {
         FilterSpec(name: 'lng', label: 'Longitude', initial: '36.8219', numeric: true),
         FilterSpec(name: 'radiusKm', label: 'Radius (km)', initial: '10', numeric: true),
       ],
+      enrich: enrichRequestPeople,
       record: requestRecord(kind),
       emptyTitle: 'Nothing open nearby',
       emptyMessage: 'Try a larger radius.',

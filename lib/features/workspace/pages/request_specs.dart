@@ -89,6 +89,11 @@ bool _hasCollector(Json row) => (row['collectorId'] ?? '').toString().isNotEmpty
 String _status(Json row) => (row['status'] ?? '').toString().toUpperCase();
 String _payment(Json row) => (row['paymentStatus'] ?? '').toString().toUpperCase();
 
+/// Looks up the collector and the client on each request, so the list can be searched by their name, username, email or
+/// phone and not only by an id. Each person is looked up once.
+Future<List<Json>> enrichRequestPeople(WidgetRef ref, List<Json> rows) =>
+    addPeopleDetails(ref, rows, const ['collectorId', 'clientId']);
+
 RecordSpec requestRecord(RequestKind kind, {RequestAudience audience = RequestAudience.staff}) {
   return RecordSpec(
     icon: kind.icon,

@@ -59,6 +59,7 @@ class RecordSpec {
     this.avatarUserId,
     this.badgeLabel,
     this.notice,
+    this.openOnTap = false,
   });
 
   final String Function(Json row) title;
@@ -78,6 +79,10 @@ class RecordSpec {
   /// An explanation drawn under the record's heading, on the card and in its details window, for a record that needs one,
   /// such as a payment that failed. [inDialog] is true in the details window. Return null for no explanation.
   final Widget? Function(BuildContext context, Json row, bool inDialog)? notice;
+
+  /// Tapping the card goes straight to [onOpen] instead of first showing a details window. Use it when the record is a
+  /// person and [onOpen] shows their profile, which already holds everything the window would.
+  final bool openOnTap;
 }
 
 class Choice {
@@ -522,6 +527,16 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     );
   }
 
+  Future<void> _onCardTap(Json row) async {
+    final spec = widget.record;
+    final open = spec.onOpen;
+    if (spec.openOnTap && open != null) {
+      open(context, row);
+      return;
+    }
+    await _openDetails(row);
+  }
+
   Future<void> _openDetails(Json row) async {
     final spec = widget.record;
     final visibleActions = widget.actions
@@ -734,7 +749,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
                     spec: widget.record,
                     actions: widget.actions,
                     onAction: _runAction,
-                    onDetails: _openDetails,
+                    onDetails: _onCardTap,
                   ),
                 ),
               ),

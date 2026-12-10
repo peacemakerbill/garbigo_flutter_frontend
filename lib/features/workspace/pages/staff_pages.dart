@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/profile_card.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
@@ -458,6 +459,7 @@ class StaffRequestsPage extends StatelessWidget {
         const FilterSpec(name: 'clientId', label: 'Client id'),
         const FilterSpec(name: 'collectorId', label: 'Collector id'),
       ],
+      enrich: enrichRequestPeople,
       record: requestRecord(kind),
       actions: staffRequestActions(kind, canEdit: canEdit),
     );
@@ -545,6 +547,12 @@ class StaffUsersPage extends StatelessWidget {
       ],
       record: RecordSpec(
         icon: Icons.person_outline,
+        avatarUserId: (row) => (row['id'] ?? '').toString(),
+        openOnTap: true,
+        onOpen: (context, row) {
+          final id = (row['id'] ?? '').toString();
+          if (id.isNotEmpty) showProfileCard(context, id);
+        },
         title: (row) => (row['name'] ?? row['username'] ?? row['email'] ?? 'User').toString(),
         subtitle: (row) => (row['email'] ?? '').toString(),
         fields: [

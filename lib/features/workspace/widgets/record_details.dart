@@ -42,6 +42,8 @@ List<DetailLine> detailLinesFor(Json row, {Set<String> skip = const {}}) {
   row.forEach((key, value) {
     if (skip.contains(key)) return;
     if (value == null) return;
+    // Profile details added for searching (`collectorIdDetails` and the like) are not a record's own values.
+    if (key.endsWith('Details') && value is Map) return;
     final text = displayValue(value).trim();
     if (text.isEmpty || text == '[]' || text == '{}') return;
     if (text.length > 600) return;
