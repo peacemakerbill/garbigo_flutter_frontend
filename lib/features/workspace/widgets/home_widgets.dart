@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/profile_card.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
@@ -70,15 +71,8 @@ class HomeHero extends ConsumerWidget {
       if (id.isNotEmpty) showProfileCard(context, id);
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(p.radius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [p.hero, Color.lerp(p.hero, p.primary, 0.55) ?? p.primary],
-        ),
-      ),
+    // The same animated banner the wallet uses: the theme's moving pattern over the hero colour.
+    return HeroPanel(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
