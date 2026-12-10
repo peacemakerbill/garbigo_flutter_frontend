@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/profile_card.dart' show showReviewEditor;
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/admin/user_models.dart' show roleLabel;
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
@@ -14,8 +15,6 @@ import 'package:garbigo_frontend/features/messenger/chat_launcher.dart';
 import 'package:garbigo_frontend/features/profile/models/profile_view_dto.dart';
 import 'package:garbigo_frontend/features/profile/providers/profile_view_provider.dart';
 import 'package:garbigo_frontend/features/social/models/review_response_dto.dart';
-import 'package:garbigo_frontend/features/social/models/review_update_request.dart';
-import 'package:garbigo_frontend/features/social/models/social_action_request.dart';
 import 'package:garbigo_frontend/features/social/providers/social_provider.dart';
 
 /// Another person's profile: a cover and picture, what they are, how to reach them, and tabs for how people rate them,
@@ -586,68 +585,7 @@ class _OtherUserProfileScreenState extends ConsumerState<OtherUserProfileScreen>
   }
 
   void _showReviewDialog(ReviewResponseDto? existing) {
-    int rating = existing?.rating ?? 5;
-    final comment = TextEditingController(text: existing?.comment);
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setInner) {
-          final p = context.palette;
-          return AlertDialog(
-            title: Text(existing == null ? 'Write a review' : 'Update your review'),
-            content: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                      5,
-                      (i) => IconButton(
-                        icon: Icon(i < rating ? Icons.star_rounded : Icons.star_outline_rounded, color: i < rating ? p.warning : p.textMuted, size: 34),
-                        onPressed: () => setInner(() => rating = i + 1),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: comment,
-                    decoration: const InputDecoration(hintText: 'Share your experience', border: OutlineInputBorder()),
-                    maxLines: 5,
-                    maxLength: 500,
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-              FilledButton(
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  final notifier = ref.read(_provider.notifier);
-                  if (existing == null) {
-                    await notifier.addReview(SocialActionRequest(
-                      targetId: widget.userId,
-                      targetType: 'USER',
-                      rating: rating,
-                      comment: comment.text.trim(),
-                    ));
-                  } else {
-                    await notifier.updateReview(
-                      existing.id,
-                      widget.userId,
-                      ReviewUpdateRequest(rating: rating, comment: comment.text.trim()),
-                    );
-                  }
-                },
-                child: const Text('Submit'),
-              ),
-            ],
-          );
-        },
-      ),
-    ).whenComplete(comment.dispose);
+    showReviewEditor(context, ref, userId: widget.userId, existing: existing);
   }
 }
 

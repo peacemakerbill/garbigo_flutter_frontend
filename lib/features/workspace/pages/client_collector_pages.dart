@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/profile_card.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/forms.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
@@ -255,16 +256,20 @@ class CollectorsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ResourceListView(
       title: 'Collectors',
-      subtitle: 'Open a profile to follow, like or review. Assign one from your garbage pickups or septic services.',
+      subtitle: 'Everyone is listed. Type a name, username, email or phone to narrow it, and open a profile to follow, '
+          'like or review. Assign one from your garbage pickups or septic services.',
       client: collectionDioProvider,
       path: '/collectors',
       paged: false,
       emptyTitle: 'No collectors available',
       emptyMessage: 'Collectors appear once they have joined and been verified.',
+      // The collection service only sends a name and email, so each collector's username, phone and picture come from
+      // their profile, which also lets the search find them by those.
+      enrich: (ref, rows) => addPeopleDetails(ref, rows, const ['id']),
       record: RecordSpec(
         icon: Icons.person_outline,
+        avatarUserId: (row) => (row['id'] ?? '').toString(),
         title: (row) => (row['name'] ?? row['email'] ?? 'Collector').toString(),
-        subtitle: (row) => (row['email'] ?? '').toString(),
         fields: [
           FieldSpec('Rating', (row) {
             final avg = row['averageRating'];
@@ -277,7 +282,7 @@ class CollectorsPage extends StatelessWidget {
         ],
         onOpen: (context, row) {
           final id = (row['id'] ?? '').toString();
-          if (id.isNotEmpty) openProfile(context, id);
+          if (id.isNotEmpty) showProfileCard(context, id);
         },
       ),
     );

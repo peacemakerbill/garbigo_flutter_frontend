@@ -744,9 +744,11 @@ Future<bool> showComplaintDialog(BuildContext context, WidgetRef ref) async {
     fields: const [
       PromptField(
         name: 'collectionRequestId',
-        label: 'Request reference (full id)',
+        label: 'Which request is this about?',
+        kind: PromptKind.choice,
+        loader: loadMyRequestChoices,
         inBody: true,
-        hint: 'Easier: use "Report a problem" on the request itself.',
+        hint: 'Your requests are listed. Search by date, address, collector name, username or email.',
       ),
       PromptField(
         name: 'category',

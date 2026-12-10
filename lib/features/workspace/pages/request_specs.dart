@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/maps/request_map_page.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
@@ -127,20 +128,133 @@ RecordSpec requestRecord(RequestKind kind) {
 
 Future<List<Choice>> loadCollectorChoices(WidgetRef ref) async {
   final body = await sendRequest(ref.read(collectionDioProvider), 'GET', '/collectors');
-  return extractItems(body).map((row) {
+  // Each collector's username and phone come from their profile, so the list can be searched by them too.
+  final rows = await addPeopleDetails(ref, extractItems(body), const ['id']);
+  return rows.map((row) {
     final rating = row['averageRating'];
     final id = (row['id'] ?? '').toString();
     final email = (row['email'] ?? '').toString();
+    final details = row['idDetails'];
+    final who = details is Map ? Json.from(details) : const <String, dynamic>{};
+    final username = (who['username'] ?? '').toString();
     return Choice(
       id,
       (row['name'] ?? row['email'] ?? 'Collector').toString(),
       subtitle: [
+        if (username.isNotEmpty) '@$username',
         if (email.isNotEmpty) email,
         if (rating != null) '${asDouble(rating).toStringAsFixed(1)} stars',
       ].join('  -  '),
+      photo: (who['photo'] ?? '').toString(),
       personId: id,
+      keywords: [who['phone'], who['username'], who['email']].where((e) => e != null && e.toString().isNotEmpty).join(' '),
     );
   }).toList();
+}
+
+/// Adds each person's profile details to rows that only carry their id, so a search over the rows also finds a row by the
+/// person's name, username, email or phone. For every key in [idKeys] the row gets `<key>Details`, a map with name,
+/// username, email, phone and photo. People are looked up ten at a time and each is remembered, so a long list costs one
+/// look up per person once.
+Future<List<Json>> addPeopleDetails(WidgetRef ref, List<Json> rows, List<String> idKeys) async {
+  final ids = <String>{
+    for (final row in rows)
+      for (final key in idKeys)
+        if ((row[key] ?? '').toString().isNotEmpty) row[key].toString(),
+  }.toList();
+  if (ids.isEmpty) return rows;
+
+  final cards = <String, PersonCard>{};
+  for (var i = 0; i < ids.length; i += 10) {
+    final batch = ids.skip(i).take(10);
+    await Future.wait([
+      for (final id in batch)
+        ref.read(personCardProvider(id).future).then<void>((card) {
+          if (card != null) cards[id] = card;
+        }).catchError((Object _) {}),
+    ]);
+  }
+
+  return [
+    for (final row in rows)
+      () {
+        final copy = Json.from(row);
+        for (final key in idKeys) {
+          final card = cards[(row[key] ?? '').toString()];
+          if (card == null) continue;
+          copy['${key}Details'] = <String, dynamic>{
+            'name': card.name,
+            'username': card.username,
+            'email': card.email,
+            'phone': card.phone,
+            'photo': card.photo ?? '',
+          };
+        }
+        return copy;
+      }(),
+  ];
+}
+
+/// The person's own requests, garbage pickups and septic services together, as choices for something that is about one of
+/// them, such as a complaint. Each choice shows when and what it was, where, its status and the collector with their
+/// picture and username, and is found by any of those words and by the request id.
+Future<List<Choice>> loadMyRequestChoices(WidgetRef ref) async {
+  final dio = ref.read(collectionDioProvider);
+  final results = await Future.wait<dynamic>([
+    sendRequest(dio, 'GET', '/collections/mine', query: {'size': 100}).catchError((Object _) => null),
+    sendRequest(dio, 'GET', '/sewage-requests/mine', query: {'size': 100}).catchError((Object _) => null),
+  ]);
+  final pickups = extractItems(results[0]);
+  final septic = extractItems(results[1]);
+  final rows = await addPeopleDetails(ref, [...pickups, ...septic], ['collectorId']);
+  final septicIds = {for (final row in septic) (row['id'] ?? '').toString()};
+
+  rows.sort((a, b) => (b['createdAt'] ?? '').toString().compareTo((a['createdAt'] ?? '').toString()));
+
+  return [
+    for (final row in rows)
+      () {
+        final id = (row['id'] ?? '').toString();
+        final isSeptic = septicIds.contains(id);
+        final collector = row['collectorIdDetails'];
+        final who = collector is Map ? Json.from(collector) : const <String, dynamic>{};
+        final location = row['location'];
+        final where = location is Map
+            ? [
+                (location['locationName'] ?? '').toString(),
+                (location['address'] ?? '').toString(),
+                (location['city'] ?? '').toString(),
+              ].where((e) => e.isNotEmpty).join(', ')
+            : '';
+        final kind = isSeptic ? 'Septic service' : '${prettyEnum((row['wasteType'] ?? 'GENERAL').toString())} garbage pickup';
+        final status = prettyEnum((row['status'] ?? '').toString());
+        final collectorName = (who['name'] ?? '').toString();
+        final username = (who['username'] ?? '').toString();
+        return Choice(
+          id,
+          '$kind  ·  ${displayValue(row['scheduledAt'])}',
+          subtitle: [
+            if (status.isNotEmpty) status,
+            if (collectorName.isNotEmpty) 'Collector $collectorName${username.isEmpty ? '' : ' (@$username)'}' else 'No collector yet',
+            if (where.isNotEmpty) where,
+          ].join('  ·  '),
+          personId: (row['collectorId'] ?? '').toString().isEmpty ? null : row['collectorId'].toString(),
+          photo: (who['photo'] ?? '').toString(),
+          keywords: [
+            id,
+            who['name'],
+            who['username'],
+            who['email'],
+            who['phone'],
+            row['notes'],
+            row['accessNotes'],
+            where,
+            row['status'],
+            row['wasteType'],
+          ].where((e) => e != null && e.toString().isNotEmpty).join(' '),
+        );
+      }(),
+  ];
 }
 
 /// Staff can read the cached user directory, which includes collectors.
@@ -442,9 +556,10 @@ List<RowAction> staffRequestActions(RequestKind kind, {bool canEdit = true}) {
   ];
 }
 
-RecordSpec complaintRecord({void Function(BuildContext, Json)? onOpen}) {
+RecordSpec complaintRecord({void Function(BuildContext, Json)? onOpen, bool showPerson = false}) {
   return RecordSpec(
     icon: Icons.flag_outlined,
+    avatarUserId: showPerson ? (row) => (row['reporterId'] ?? '').toString() : null,
     title: (row) => prettyEnum((row['category'] ?? 'OTHER').toString()),
     subtitle: (row) {
       final who = (row['reporterName'] ?? row['reporterEmail'] ?? '').toString();

@@ -56,6 +56,7 @@ class RecordSpec {
     this.fields = const [],
     this.icon = Icons.receipt_long_outlined,
     this.onOpen,
+    this.avatarUserId,
   });
 
   final String Function(Json row) title;
@@ -64,12 +65,19 @@ class RecordSpec {
   final List<FieldSpec> fields;
   final IconData icon;
   final void Function(BuildContext context, Json row)? onOpen;
+
+  /// For a record that is a person: the id to draw their picture from, in place of the icon, with their username and
+  /// email under the name. The details come from their profile in the auth service.
+  final String Function(Json row)? avatarUserId;
 }
 
 class Choice {
-  const Choice(this.value, this.label, {this.subtitle, this.photo, this.personId});
+  const Choice(this.value, this.label, {this.subtitle, this.photo, this.personId, this.keywords = ''});
   final String value;
   final String label;
+
+  /// Extra words that find this choice in the search list without being shown, such as a username or a request id.
+  final String keywords;
 
   /// A second line under the label, such as a username and email.
   final String? subtitle;
@@ -183,7 +191,12 @@ class ResourceListView extends ConsumerStatefulWidget {
     this.autoLoad = true,
     this.searchable = true,
     this.exportable = true,
+    this.enrich,
   });
+
+  /// Runs on every page of rows right after it arrives, to add what the service did not send, such as the profile details
+  /// of the people a row mentions. Search looks through what it adds.
+  final Future<List<Json>> Function(WidgetRef ref, List<Json> rows)? enrich;
 
   final String title;
   final String? subtitle;
@@ -398,7 +411,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     });
     try {
       final body = await _fetch(0);
-      final items = extractItems(body);
+      final items = await _enriched(extractItems(body));
       if (!mounted) return;
       setState(() {
         _haystacks.clear();
@@ -430,7 +443,7 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
     try {
       final next = _page + 1;
       final body = await _fetch(next);
-      final items = extractItems(body);
+      final items = await _enriched(extractItems(body));
       if (!mounted) return;
       setState(() {
         _rows.addAll(items);
@@ -445,6 +458,17 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
         if (quiet) _more = false;
       });
       if (!quiet) Helpers.showToast(failureMessage(e), isError: true);
+    }
+  }
+
+  /// The rows with whatever [ResourceListView.enrich] adds. If adding fails the rows are shown as they came.
+  Future<List<Json>> _enriched(List<Json> items) async {
+    final enrich = widget.enrich;
+    if (enrich == null || items.isEmpty) return items;
+    try {
+      return await enrich(ref, items);
+    } catch (_) {
+      return items;
     }
   }
 
@@ -880,6 +904,7 @@ class _RecordCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final subtitle = spec.subtitle?.call(row) ?? '';
+    final avatarId = spec.avatarUserId?.call(row) ?? '';
     final visibleActions = actions
         .where((a) => a.visible == null || a.visible!(row))
         .toList(growable: false);
@@ -900,15 +925,18 @@ class _RecordCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: tint(p.primary, 0.14),
-                  borderRadius: BorderRadius.circular(p.radius * 0.8),
+              if (avatarId.isNotEmpty)
+                _PersonLead(userId: avatarId, name: spec.title(row))
+              else
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: tint(p.primary, 0.14),
+                    borderRadius: BorderRadius.circular(p.radius * 0.8),
+                  ),
+                  child: Icon(spec.icon, color: p.primary, size: 20),
                 ),
-                child: Icon(spec.icon, color: p.primary, size: 20),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -922,7 +950,9 @@ class _RecordCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (subtitle.isNotEmpty)
+                    if (avatarId.isNotEmpty)
+                      _PersonLine(userId: avatarId, fallback: subtitle)
+                    else if (subtitle.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
@@ -1212,6 +1242,7 @@ class _PromptDialogState extends State<_PromptDialog> {
                 value: option.value,
                 title: option.label,
                 subtitle: option.subtitle,
+                keywords: option.keywords,
                 leading: option.personId == null
                     ? null
                     : _ChoiceAvatar(personId: option.personId!, name: option.label, photo: option.photo),
@@ -1256,5 +1287,55 @@ class _ChoiceAvatar extends ConsumerWidget {
     final known = photo != null && photo!.isNotEmpty;
     final card = known ? null : ref.watch(personCardProvider(personId)).value;
     return PersonAvatar(name: name, photo: known ? photo : card?.photo, radius: 18);
+  }
+}
+
+
+/// The picture of the person a record is about, in place of its icon. It is looked up by id and kept, so a list of fifty
+/// people asks for each of them once.
+class _PersonLead extends ConsumerWidget {
+  const _PersonLead({required this.userId, required this.name});
+
+  final String userId;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final card = ref.watch(personCardProvider(userId)).value;
+    return PersonAvatar(name: card?.name ?? name, photo: card?.photo, radius: 22);
+  }
+}
+
+/// Under a person's name: the record's own second line when it has one, then their username and email from their profile.
+class _PersonLine extends ConsumerWidget {
+  const _PersonLine({required this.userId, required this.fallback});
+
+  final String userId;
+  final String fallback;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final card = ref.watch(personCardProvider(userId)).value;
+    final profile = card == null
+        ? ''
+        : [
+            if (card.username.isNotEmpty) '@${card.username}',
+            if (card.email.isNotEmpty) card.email,
+          ].join('  ·  ');
+    final lines = <String>[
+      if (fallback.isNotEmpty) fallback,
+      if (profile.isNotEmpty && profile != fallback) profile,
+    ];
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in lines) Text(line, style: TextStyle(color: p.textMuted, fontSize: 12.5)),
+        ],
+      ),
+    );
   }
 }

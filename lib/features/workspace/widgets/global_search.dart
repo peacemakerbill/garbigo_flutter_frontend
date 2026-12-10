@@ -1,11 +1,10 @@
-import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
 
@@ -69,6 +68,14 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
   int _cursor = 0;
 
   @override
+  void initState() {
+    super.initState();
+    // People are listed as soon as the search opens, and narrow as letters are typed.
+    _searchingPeople = true;
+    _wait = Timer(Duration.zero, _findPeople);
+  }
+
+  @override
   void dispose() {
     _wait?.cancel();
     _text.dispose();
@@ -112,22 +119,16 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
       _cursor = 0;
     });
     _wait?.cancel();
-    if (_query.length < 2) {
-      setState(() {
-        _people = const [];
-        _searchingPeople = false;
-      });
-      return;
-    }
     setState(() => _searchingPeople = true);
-    _wait = Timer(const Duration(milliseconds: 260), _findPeople);
+    _wait = Timer(Duration(milliseconds: _query.isEmpty ? 0 : 260), _findPeople);
   }
 
   Future<void> _findPeople() async {
     final generation = ++_generation;
     final text = _query;
     try {
-      final found = await ref.read(messengerApiProvider).searchPeople(text);
+      final api = ref.read(messengerApiProvider);
+      final found = text.isEmpty ? await api.allPeople(size: 8) : await api.searchPeople(text);
       if (!mounted || generation != _generation) return;
       setState(() {
         _people = [
@@ -138,9 +139,8 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
               icon: Icons.person_outline,
               photo: person.photo,
               open: (context) {
-                final router = GoRouter.of(context);
                 Navigator.of(context).pop();
-                openProfile(context, person.id, router: router);
+                showPersonPreview(context, person.id);
               },
             ),
         ];

@@ -442,7 +442,8 @@ class StaffComplaintsPage extends StatelessWidget {
         FilterSpec(name: 'category', label: 'Category', options: complaintCategoryChoices),
         FilterSpec(name: 'collectionRequestId', label: 'Request id'),
       ],
-      record: complaintRecord(),
+      record: complaintRecord(showPerson: true),
+      enrich: (ref, rows) => addPeopleDetails(ref, rows, const ['reporterId']),
       actions: [
         if (canChangeStatus)
           RowAction(
