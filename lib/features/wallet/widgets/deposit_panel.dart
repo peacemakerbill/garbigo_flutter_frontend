@@ -36,9 +36,15 @@ const List<String> _flutterwaveNetworks = ['MTN', 'VODAFONE', 'AIRTELTIGO', 'AIR
 const List<String> _cryptoChoices = ['usdttrc20', 'usdtbsc', 'btc', 'eth', 'ltc'];
 
 class DepositPanel extends ConsumerStatefulWidget {
-  const DepositPanel({super.key, required this.defaultPhone});
+  const DepositPanel({super.key, required this.defaultPhone, this.savedCard, this.onOpenLinked});
 
   final String? defaultPhone;
+
+  /// A description of the card saved with Stripe, such as "Visa ending 4242", or null when none is saved.
+  final String? savedCard;
+
+  /// Opens the Accounts tab, where cards and other services are linked.
+  final VoidCallback? onOpenLinked;
 
   @override
   ConsumerState<DepositPanel> createState() => _DepositPanelState();
@@ -345,6 +351,27 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
         ),
         const SizedBox(height: 8),
         Text(_provider.hint, style: TextStyle(color: p.textMuted, fontSize: 13)),
+        if (_provider == DepositProvider.stripe && widget.onOpenLinked != null) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.credit_card, size: 18, color: p.textMuted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.savedCard != null
+                      ? 'Your ${widget.savedCard} is charged straight away.'
+                      : 'No card saved yet. Save one to pay in a single tap.',
+                  style: TextStyle(color: p.textMuted, fontSize: 13),
+                ),
+              ),
+              TextButton(
+                onPressed: widget.onOpenLinked,
+                child: Text(widget.savedCard != null ? 'Manage cards' : 'Save a card'),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 18),
         Form(
           key: _formKey,

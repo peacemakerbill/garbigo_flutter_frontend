@@ -11,13 +11,14 @@ import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/deposit_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/history_panel.dart';
+import 'package:garbigo_frontend/features/wallet/widgets/linked_accounts_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/rates_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/transfer_panel.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_balance_card.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/withdraw_panel.dart';
 
-enum _Tab { deposit, withdraw, transfer, history, rates }
+enum _Tab { deposit, withdraw, transfer, linked, history, rates }
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key, this.embedded = false, this.asPage = false});
@@ -35,6 +36,8 @@ class WalletScreen extends ConsumerStatefulWidget {
 
 class _WalletScreenState extends ConsumerState<WalletScreen> {
   _Tab _tab = _Tab.deposit;
+
+  void _openLinked() => setState(() => _tab = _Tab.linked);
 
   void _goBack() {
     final navigator = Navigator.of(context);
@@ -244,9 +247,17 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             icon: Icons.lock_outline,
           );
         }
-        return DepositPanel(defaultPhone: phone);
+        String? card;
+        if (wallet.hasSavedCard) {
+          final brand = wallet.cardBrand ?? '';
+          final name = brand.isEmpty ? 'Card' : brand[0].toUpperCase() + brand.substring(1);
+          card = wallet.cardLast4 == null ? name : '$name ending ${wallet.cardLast4}';
+        }
+        return DepositPanel(defaultPhone: phone, savedCard: card, onOpenLinked: _openLinked);
       case _Tab.withdraw:
-        return WithdrawPanel(wallet: wallet);
+        return WithdrawPanel(wallet: wallet, onOpenLinked: _openLinked);
+      case _Tab.linked:
+        return LinkedAccountsPanel(wallet: wallet);
       case _Tab.transfer:
         return TransferPanel(currency: currency, frozen: frozen, preferredCurrency: wallet.preferredCurrency);
       case _Tab.history:
@@ -270,6 +281,7 @@ class _TabBar extends StatelessWidget {
       _Tab.deposit: ('Deposit', Icons.south_west),
       _Tab.withdraw: ('Withdraw', Icons.north_east),
       _Tab.transfer: ('Send', Icons.send_outlined),
+      _Tab.linked: ('Accounts', Icons.link),
       _Tab.history: ('Activity', Icons.history),
       _Tab.rates: ('Rates', Icons.swap_horiz),
     };

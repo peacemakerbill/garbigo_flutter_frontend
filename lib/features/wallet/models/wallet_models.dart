@@ -266,13 +266,13 @@ extension DepositProviderInfo on DepositProvider {
       case DepositProvider.mpesa:
         return 'M-Pesa';
       case DepositProvider.stripe:
-        return 'Card';
+        return 'Stripe';
       case DepositProvider.paypal:
         return 'PayPal';
       case DepositProvider.flutterwave:
-        return 'Mobile money';
+        return 'Flutterwave';
       case DepositProvider.nowpayments:
-        return 'Crypto';
+        return 'NOWPayments';
     }
   }
 
@@ -281,13 +281,13 @@ extension DepositProviderInfo on DepositProvider {
       case DepositProvider.mpesa:
         return 'Enter the amount in KES, the same amount your phone will ask for. Your wallet is credited the USD equivalent.';
       case DepositProvider.stripe:
-        return 'Visa or Mastercard, charged in USD';
+        return 'Pay by card through Stripe, charged in US dollars. Visa and Mastercard work.';
       case DepositProvider.paypal:
-        return 'Approve in PayPal, charged in USD';
+        return 'Approve the payment in PayPal, charged in US dollars.';
       case DepositProvider.flutterwave:
-        return 'Enter the amount in your local currency, the same amount your phone will ask for. Your wallet is credited the USD equivalent.';
+        return 'Mobile money through Flutterwave. Enter the amount in your local currency, the same amount your phone will ask for. Your wallet is credited the USD equivalent.';
       case DepositProvider.nowpayments:
-        return 'Pay with USDT, BTC and other coins. The amount is priced in the currency you choose and credited in USD.';
+        return 'Crypto through NOWPayments: USDT, BTC and other coins. The amount is priced in the currency you choose and credited in USD.';
     }
   }
 

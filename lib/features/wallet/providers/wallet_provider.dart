@@ -259,6 +259,7 @@ class WalletNotifier extends StateNotifier<WalletState> {
     required double amount,
     required String currency,
     String? remarks,
+    Map<String, dynamic>? extra,
   }) async {
     state = state.copyWith(busy: true, clearError: true);
     try {
@@ -270,6 +271,7 @@ class WalletNotifier extends StateNotifier<WalletState> {
           'currency': currency,
           if (!pochi) 'provider': provider,
           if (remarks != null && remarks.isNotEmpty) 'remarks': remarks,
+          if (extra != null) ...extra,
         },
       );
       final data = _payload(response);
@@ -286,6 +288,24 @@ class WalletNotifier extends StateNotifier<WalletState> {
     } catch (error) {
       if (mounted) state = state.copyWith(busy: false);
       return PaymentResult(success: false, reference: null, message: describeServiceError(error));
+    }
+  }
+
+  /// Sends the code that makes NOWPayments start a crypto payout. Returns null on success or the message to show.
+  Future<String?> verifyCryptoPayout(String disbursementId, String code) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _dio.post(
+        '/disbursements/nowpayments/${Uri.encodeComponent(disbursementId)}/verify',
+        data: {'verificationCode': code},
+      );
+      if (mounted) state = state.copyWith(busy: false);
+      await refreshBalance();
+      unawaited(loadHistory());
+      return null;
+    } catch (error) {
+      if (mounted) state = state.copyWith(busy: false);
+      return describeServiceError(error);
     }
   }
 
