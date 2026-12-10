@@ -84,11 +84,12 @@ class GarbigoTheme {
           borderSide: BorderSide(color: color, width: width),
         );
 
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 22, vertical: 15);
+    // Buttons are rounded pills, the same shape as the tabs, and stay modest in height.
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 22, vertical: 12);
     final buttonText = TextStyle(
       fontFamily: p.bodyFont,
       fontWeight: FontWeight.w600,
-      fontSize: 15,
+      fontSize: 14.5,
       letterSpacing: 0.1,
     );
 
@@ -125,7 +126,7 @@ class GarbigoTheme {
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           padding: buttonPadding,
-          shape: shape,
+          shape: const StadiumBorder(),
           textStyle: buttonText,
         ),
       ),
@@ -135,7 +136,7 @@ class GarbigoTheme {
           foregroundColor: p.onPrimary,
           elevation: 0,
           padding: buttonPadding,
-          shape: shape,
+          shape: const StadiumBorder(),
           textStyle: buttonText,
         ),
       ),
@@ -144,14 +145,14 @@ class GarbigoTheme {
           foregroundColor: p.textStrong,
           side: BorderSide(color: p.outline),
           padding: buttonPadding,
-          shape: shape,
+          shape: const StadiumBorder(),
           textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: p.primary,
-          shape: shape,
+          shape: const StadiumBorder(),
           textStyle: buttonText.copyWith(fontSize: 14),
         ),
       ),

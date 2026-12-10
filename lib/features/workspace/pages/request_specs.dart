@@ -29,8 +29,8 @@ class RequestKind {
 const RequestKind pickupKind = RequestKind(
   path: 'collections',
   adminPath: 'collections',
-  label: 'Pickup',
-  plural: 'Pickups',
+  label: 'Garbage pickup',
+  plural: 'Garbage pickups',
   icon: Icons.delete_outline,
 );
 

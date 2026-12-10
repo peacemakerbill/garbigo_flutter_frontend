@@ -21,8 +21,8 @@ import 'package:garbigo_frontend/features/social/screens/explore_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/account_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/client_collector_pages.dart';
 import 'package:garbigo_frontend/features/workspace/pages/finance_pages.dart';
-import 'package:garbigo_frontend/features/workspace/pages/forms.dart';
 import 'package:garbigo_frontend/features/workspace/pages/gateway_balances_page.dart';
+import 'package:garbigo_frontend/features/workspace/pages/request_hub_page.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/pages/staff_pages.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
@@ -35,11 +35,10 @@ class WorkspaceConfig {
   static Workspace client() {
     // Section positions, used by the overview shortcuts below.
     const requestPickup = 1;
-    const myPickups = 2;
-    const collectors = 5;
-    // Appended after the sections above so none of their positions move.
-    const becomeCollector = 11;
-    const wallet = 12;
+    const myPickups = 1;
+    const collectors = 3;
+    const becomeCollector = 9;
+    const wallet = 10;
     final pages = <ShellDestination>[
       ShellDestination(
         label: 'Home',
@@ -50,34 +49,18 @@ class WorkspaceConfig {
           destinations: (request: requestPickup, mine: myPickups, collectors: collectors, apply: becomeCollector),
         ),
       ),
+      // Asking and following up live together, so each service is one tab.
       ShellDestination(
-        label: 'Request pickup',
-        tab: 'New pickup',
-        icon: Icons.add_circle_outline,
-        builder: (context, shell) => NewRequestPage(
-          kind: pickupKind,
-          onCreated: () => shell.goTo(myPickups),
-        ),
-      ),
-      ShellDestination(
-        label: 'My pickups',
+        label: 'Garbage pickup',
         icon: Icons.delete_outline,
-        builder: (context, shell) => const MyRequestsPage(kind: pickupKind),
+        maxWidth: 1400,
+        builder: (context, shell) => const RequestHubPage(kind: pickupKind),
       ),
       ShellDestination(
-        label: 'Request septic service',
-        tab: 'Septic request',
+        label: 'Septic service',
         icon: Icons.water_drop_outlined,
-        builder: (context, shell) => NewRequestPage(
-          kind: sewageKind,
-          onCreated: () => shell.goTo(4),
-        ),
-      ),
-      ShellDestination(
-        label: 'My septic services',
-        tab: 'My septic',
-        icon: Icons.plumbing_outlined,
-        builder: (context, shell) => const MyRequestsPage(kind: sewageKind),
+        maxWidth: 1400,
+        builder: (context, shell) => const RequestHubPage(kind: sewageKind),
       ),
       ShellDestination(
         label: 'Collectors',
@@ -120,7 +103,6 @@ class WorkspaceConfig {
         caption: 'Apply to collect waste with Garbigo',
         builder: (context, shell) => const MyApplicationPage(),
       ),
-      // Appended last (position 12) so none of the positions above move.
       ShellDestination(
         label: 'Wallet',
         icon: Icons.account_balance_wallet_outlined,
@@ -135,11 +117,11 @@ class WorkspaceConfig {
       pages: [...pages, _explorePage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
-        const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 3, 4, 6, 7]),
-        const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [5, 8, becomeCollector]),
+        const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 4, 5]),
+        const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [collectors, 6, becomeCollector]),
         const ShellMenu(label: 'Wallet', icon: Icons.account_balance_wallet_outlined, pages: [wallet]),
-        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [9]),
-        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [10]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
+        const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
       ],

@@ -520,14 +520,15 @@ class _NewRequestPageState extends ConsumerState<NewRequestPage> {
                 ),
               ],
               const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
+              Align(
+                alignment: Alignment.centerRight,
                 child: FilledButton.icon(
                   onPressed: _submitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: p.primary,
                     foregroundColor: p.onPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
                   ),
                   icon: _submitting
                       ? const SizedBox(

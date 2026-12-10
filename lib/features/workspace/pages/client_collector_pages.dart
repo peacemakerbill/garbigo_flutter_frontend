@@ -208,7 +208,7 @@ class ClientOverviewPage extends StatelessWidget {
               const SizedBox(height: 14),
               InfoBanner(
                 message:
-                    '$toPay request${toPay == 1 ? '' : 's'} ready to pay. Open "My requests" and choose Pay from wallet.',
+                    '$toPay request${toPay == 1 ? '' : 's'} ready to pay. Open Garbage pickup or Septic service and choose Pay from wallet.',
                 icon: Icons.payments_outlined,
                 tone: context.palette.warning,
               ),
@@ -222,14 +222,17 @@ class ClientOverviewPage extends StatelessWidget {
 }
 
 class MyRequestsPage extends StatelessWidget {
-  const MyRequestsPage({super.key, required this.kind});
+  const MyRequestsPage({super.key, required this.kind, this.listKey});
 
   final RequestKind kind;
+
+  /// Lets the page that holds this list reload it, for example right after a new request was made.
+  final GlobalKey<ResourceListViewState>? listKey;
 
   @override
   Widget build(BuildContext context) {
     return ResourceListView(
-      key: ValueKey('mine-${kind.path}'),
+      key: listKey ?? ValueKey('mine-${kind.path}'),
       title: 'My ${kind.plural.toLowerCase()}',
       subtitle: 'Track each request and take the next step.',
       client: collectionDioProvider,
@@ -252,7 +255,7 @@ class CollectorsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ResourceListView(
       title: 'Collectors',
-      subtitle: 'Open a profile to follow, like or review. Assign one from "My requests".',
+      subtitle: 'Open a profile to follow, like or review. Assign one from your garbage pickups or septic services.',
       client: collectionDioProvider,
       path: '/collectors',
       paged: false,
