@@ -12,6 +12,7 @@ import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/home_widgets.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/payment_notice.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -394,7 +395,7 @@ class ClientOverviewPage extends StatelessWidget {
             _line(
               context,
               Icons.sell_outlined,
-              '${money(row['quotedPrice'], (row['currency'] ?? 'USD').toString())}  -  ${prettyEnum((row['paymentStatus'] ?? 'UNPAID').toString())}',
+              '${money(row['quotedPrice'], (row['currency'] ?? 'USD').toString())}  -  ${paymentLabel((row['paymentStatus'] ?? 'UNPAID').toString())}',
             ),
           const SizedBox(height: 10),
           Divider(height: 1, color: p.outline),
@@ -480,7 +481,7 @@ class MyRequestsPage extends StatelessWidget {
       filters: const [
         FilterSpec(name: 'status', label: 'Status', options: requestStatusChoices),
       ],
-      record: requestRecord(kind),
+      record: requestRecord(kind, audience: RequestAudience.client),
       actions: clientRequestActions(kind),
       emptyTitle: 'No ${kind.plural.toLowerCase()} yet',
       emptyMessage: 'Request one and it will show up here.',
@@ -956,7 +957,7 @@ class AssignedJobsPage extends StatelessWidget {
       filters: const [
         FilterSpec(name: 'status', label: 'Status', options: requestStatusChoices),
       ],
-      record: requestRecord(kind),
+      record: requestRecord(kind, audience: RequestAudience.collector),
       actions: collectorRequestActions(kind),
       emptyTitle: 'No jobs assigned',
       emptyMessage: 'Clients choose a collector. New offers appear here.',

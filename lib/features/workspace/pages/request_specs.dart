@@ -5,6 +5,7 @@ import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/maps/request_map_page.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/payment_notice.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -88,7 +89,7 @@ bool _hasCollector(Json row) => (row['collectorId'] ?? '').toString().isNotEmpty
 String _status(Json row) => (row['status'] ?? '').toString().toUpperCase();
 String _payment(Json row) => (row['paymentStatus'] ?? '').toString().toUpperCase();
 
-RecordSpec requestRecord(RequestKind kind) {
+RecordSpec requestRecord(RequestKind kind, {RequestAudience audience = RequestAudience.staff}) {
   return RecordSpec(
     icon: kind.icon,
     title: (row) {
@@ -102,6 +103,8 @@ RecordSpec requestRecord(RequestKind kind) {
     },
     subtitle: (row) => 'Scheduled ${displayValue(row['scheduledAt'])}',
     badgeKeys: const ['status', 'paymentStatus'],
+    badgeLabel: (key, row) => key == 'paymentStatus' ? paymentLabel((row[key] ?? '').toString()) : null,
+    notice: (context, row, inDialog) => requestPaymentNotice(context, row, inDialog, audience),
     onOpen: (context, row) {
       if (requestPoint(row) == null) {
         Helpers.showToast('This request has no map location yet.', isError: true);
@@ -320,10 +323,12 @@ List<RowAction> clientRequestActions(RequestKind kind) {
     ),
     RowAction(
       label: 'Pay from wallet',
+      labelFor: (row) => _payment(row) == 'FAILED' ? 'Retry payment' : 'Pay from wallet',
       icon: Icons.account_balance_wallet_outlined,
       method: 'POST',
       path: (row) => '$base/${row['id']}/pay',
-      confirm: 'Pay this request from your wallet balance?',
+      confirm: 'Pay this request from your wallet balance? Make sure your wallet has enough money first.',
+      onFailure: (context, error) => showPaymentFailedDialog(context, failureMessage(error)),
       visible: (row) =>
           row['collectorId'] != null &&
           row['quotedPrice'] != null &&

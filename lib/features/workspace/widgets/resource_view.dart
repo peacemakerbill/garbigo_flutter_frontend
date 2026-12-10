@@ -57,6 +57,8 @@ class RecordSpec {
     this.icon = Icons.receipt_long_outlined,
     this.onOpen,
     this.avatarUserId,
+    this.badgeLabel,
+    this.notice,
   });
 
   final String Function(Json row) title;
@@ -69,6 +71,13 @@ class RecordSpec {
   /// For a record that is a person: the id to draw their picture from, in place of the icon, with their username and
   /// email under the name. The details come from their profile in the auth service.
   final String Function(Json row)? avatarUserId;
+
+  /// Plain words for a badge, such as "Payment failed" instead of "Failed". Return null to keep the usual label.
+  final String? Function(String key, Json row)? badgeLabel;
+
+  /// An explanation drawn under the record's heading, on the card and in its details window, for a record that needs one,
+  /// such as a payment that failed. [inDialog] is true in the details window. Return null for no explanation.
+  final Widget? Function(BuildContext context, Json row, bool inDialog)? notice;
 }
 
 class Choice {
@@ -131,6 +140,7 @@ class RowAction {
     this.fixedQuery,
     this.successMessage,
     this.client,
+    this.onFailure,
   });
 
   final String label;
@@ -150,6 +160,10 @@ class RowAction {
 
   /// Defaults to the list's own client.
   final Provider<Dio>? client;
+
+  /// Called with the error when the action is refused, in place of the short message at the bottom of the screen. Use it
+  /// when the person needs to read and act on the reason.
+  final Future<void> Function(BuildContext context, Object error)? onFailure;
 
   /// The text on the button for [row].
   String labelOf(Json row) => labelFor?.call(row) ?? label;
@@ -547,9 +561,11 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
       icon: spec.icon,
       badges: [
         for (final key in spec.badgeKeys)
-          if ((row[key] ?? '').toString().isNotEmpty) StatusBadge(status: row[key].toString()),
+          if ((row[key] ?? '').toString().isNotEmpty)
+            StatusBadge(status: row[key].toString(), label: spec.badgeLabel?.call(key, row)),
       ],
       highlights: highlights,
+      extra: spec.notice?.call(context, row, true),
       lines: lines,
       actions: [
         for (final action in visibleActions)
@@ -879,7 +895,13 @@ class ResourceListViewState extends ConsumerState<ResourceListView> {
       Helpers.showToast(action.successMessage ?? '${action.labelOf(row)} done');
       await reload();
     } catch (e) {
-      Helpers.showToast(failureMessage(e), isError: true);
+      final handler = action.onFailure;
+      if (handler != null && mounted) {
+        await handler(context, e);
+        if (mounted) await reload();
+      } else {
+        Helpers.showToast(failureMessage(e), isError: true);
+      }
     }
   }
 }
@@ -905,6 +927,7 @@ class _RecordCard extends StatelessWidget {
     final p = context.palette;
     final subtitle = spec.subtitle?.call(row) ?? '';
     final avatarId = spec.avatarUserId?.call(row) ?? '';
+    final notice = spec.notice?.call(context, row, false);
     final visibleActions = actions
         .where((a) => a.visible == null || a.visible!(row))
         .toList(growable: false);
@@ -971,7 +994,7 @@ class _RecordCard extends StatelessWidget {
                 children: [
                   for (final key in spec.badgeKeys)
                     if ((row[key] ?? '').toString().isNotEmpty)
-                      StatusBadge(status: row[key].toString()),
+                      StatusBadge(status: row[key].toString(), label: spec.badgeLabel?.call(key, row)),
                 ],
               ),
               const SizedBox(width: 2),
@@ -981,6 +1004,10 @@ class _RecordCard extends StatelessWidget {
               ),
             ],
           ),
+          if (notice != null) ...[
+            const SizedBox(height: 12),
+            notice,
+          ],
           if (details.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(

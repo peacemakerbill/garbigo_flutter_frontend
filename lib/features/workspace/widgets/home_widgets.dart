@@ -7,6 +7,7 @@ import 'package:garbigo_frontend/core/widgets/profile_card.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/payment_notice.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
 const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -410,6 +411,10 @@ class RequestRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 StatusBadge(status: status),
+                if (upperOf(row['paymentStatus']) == 'FAILED' && status != 'CANCELLED') ...[
+                  const SizedBox(height: 4),
+                  StatusBadge(status: 'FAILED', label: paymentLabel('FAILED')),
+                ],
                 if (price != null) ...[
                   const SizedBox(height: 4),
                   Text(
