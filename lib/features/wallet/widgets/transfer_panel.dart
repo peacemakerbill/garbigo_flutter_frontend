@@ -143,7 +143,7 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 52,
+          height: 42,
           child: ElevatedButton.icon(
             onPressed: (busy || widget.frozen) ? null : _send,
             icon: busy

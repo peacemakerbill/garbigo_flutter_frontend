@@ -155,7 +155,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             ),
             const SizedBox(height: 22),
             SizedBox(
-              height: 52,
+              height: 42,
               child: ElevatedButton(
                 onPressed: busy
                     ? null

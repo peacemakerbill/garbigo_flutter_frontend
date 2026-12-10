@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:garbigo_frontend/core/config/app_config.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/features/wallet/models/linked_models.dart';
 
@@ -13,6 +12,17 @@ class LinkStart {
   final String? error;
 
   bool get ok => error == null && url != null;
+}
+
+/// Where an open Stripe card page stands: waiting, saved, expired, or an error message.
+class CardCheck {
+  const CardCheck(this.status, {this.error});
+
+  final String status;
+  final String? error;
+
+  bool get saved => status == 'saved';
+  bool get expired => status == 'expired';
 }
 
 /// Talks to the wallet service about the payment services a person has linked. Every action returns null on success or
@@ -51,6 +61,7 @@ class LinkedNotifier extends StateNotifier<LinkedState> {
       _tryGet('/wallet/stripe/cards'),
       _tryGet('/wallet/stripe/connect/account'),
       _tryGet('/wallet/flutterwave/account'),
+      _tryGet('/wallet/stripe/card-setup/mode'),
     ]);
     if (!mounted) return;
 
@@ -58,9 +69,11 @@ class LinkedNotifier extends StateNotifier<LinkedState> {
     final bank = _map(results[2]);
     final flutterwave = _map(results[3]);
     final cardData = results[1] == null ? null : _payload(results[1]!);
+    final mode = _map(results[4]);
 
     state = state.copyWith(
       loading: false,
+      cardMode: mode == null ? const CardMode() : CardMode.fromJson(mode),
       paypal: paypal == null ? null : PaypalLink.fromJson(paypal),
       bank: bank == null ? null : StripeBankLink.fromJson(bank),
       flutterwave: flutterwave == null ? null : FlutterwaveLink.fromJson(flutterwave),
@@ -108,19 +121,33 @@ class LinkedNotifier extends StateNotifier<LinkedState> {
 
   // Stripe cards
 
+  /// Opens Stripe's own card page. The card is typed there, never in this app.
   Future<LinkStart> startCard() {
     return _run<LinkStart>('card', () async {
-      final data = _map(await _dio.post('/wallet/stripe/setup-intent'));
-      final secret = data?['clientSecret']?.toString();
-      final id = data?['setupIntentId']?.toString();
-      if (secret == null || id == null) return const LinkStart(error: 'Stripe did not start the card page.');
-      final encoded = Uri.encodeQueryComponent(secret);
-      return LinkStart(reference: id, url: '${AppConfig.walletUrl}/pay/stripe.html#cs=$encoded');
+      final data = _map(await _dio.post('/wallet/stripe/card-setup/checkout'));
+      final url = data?['url']?.toString();
+      final id = data?['sessionId']?.toString();
+      if (url == null || id == null) return const LinkStart(error: 'Stripe did not send back its card page.');
+      return LinkStart(reference: id, url: url);
     }, (error) => LinkStart(error: error.toString()));
   }
 
-  Future<String?> confirmCard(String setupIntentId) =>
-      _simple('card', () => _dio.post('/wallet/stripe/setup-intent/confirm', data: {'setupIntentId': setupIntentId}));
+  /// Asks whether the person has finished on Stripe's page. The wallet service saves the card the moment it is there.
+  /// Quiet on purpose, so a poll never flashes a spinner.
+  Future<CardCheck> checkCard(String sessionId) async {
+    try {
+      final data = _map(await _dio.get('/wallet/stripe/card-setup/checkout/${Uri.encodeComponent(sessionId)}'));
+      final status = data?['status']?.toString() ?? 'waiting';
+      if (status == 'saved') await load();
+      return CardCheck(status);
+    } catch (error) {
+      return CardCheck('error', error: describeServiceError(error));
+    }
+  }
+
+  /// Sandbox only: saves one of Stripe's test cards. The wallet service refuses it in production.
+  Future<String?> saveTestCard(String key) =>
+      _simple('card-test-$key', () => _dio.post('/wallet/stripe/card-setup/simulate', data: {'card': key}));
 
   Future<String?> removeCard(String paymentMethodId) => _simple(
         'card-$paymentMethodId',

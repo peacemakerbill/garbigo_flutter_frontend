@@ -407,7 +407,7 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
         ),
         const SizedBox(height: 18),
         SizedBox(
-          height: 52,
+          height: 42,
           child: ElevatedButton.icon(
             onPressed: (busy || waiting) ? null : _submit,
             icon: busy

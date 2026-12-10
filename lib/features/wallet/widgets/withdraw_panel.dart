@@ -508,7 +508,7 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 52,
+          height: 42,
           child: ElevatedButton.icon(
             onPressed: (busy || wallet.isFrozen || bankMissing) ? null : () => _submit(currency),
             icon: busy

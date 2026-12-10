@@ -1,6 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 
+/// Buttons that stay small: about 36 px tall with 13.5 px text. Pass it as `style:` to any button.
+ButtonStyle compactButton(BuildContext context) {
+  final p = context.palette;
+  return ElevatedButton.styleFrom(
+    minimumSize: const Size(0, 36),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    textStyle: TextStyle(fontFamily: p.bodyFont, fontWeight: FontWeight.w600, fontSize: 13.5),
+    visualDensity: VisualDensity.compact,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
+}
+
 String formatMoney(double value, String currency) {
   final fixed = value.abs().toStringAsFixed(2);
   final parts = fixed.split('.');

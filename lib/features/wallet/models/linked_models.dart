@@ -89,9 +89,48 @@ class FlutterwaveLink {
       );
 }
 
+/// One of Stripe's test cards the wallet service offers in a sandbox.
+class TestCardOption {
+  const TestCardOption({required this.key, required this.label, required this.note});
+
+  final String key;
+  final String label;
+  final String note;
+
+  factory TestCardOption.fromJson(Map<String, dynamic> json) => TestCardOption(
+        key: (json['key'] ?? '').toString(),
+        label: (json['label'] ?? '').toString(),
+        note: (json['note'] ?? '').toString(),
+      );
+}
+
+/// How cards can be added on this deployment. In production [simulationAvailable] is false and there are no test cards,
+/// so the app shows nothing but Stripe's own page.
+class CardMode {
+  const CardMode({this.environment = '', this.simulationAvailable = false, this.testCards = const []});
+
+  final String environment;
+  final bool simulationAvailable;
+  final List<TestCardOption> testCards;
+
+  factory CardMode.fromJson(Map<String, dynamic> json) {
+    final raw = json['testCards'];
+    final cards = raw is List
+        ? raw.whereType<Map>().map((c) => TestCardOption.fromJson(Map<String, dynamic>.from(c))).toList()
+        : <TestCardOption>[];
+    final on = _flag(json['simulationAvailable']) && cards.isNotEmpty;
+    return CardMode(
+      environment: (json['environment'] ?? '').toString(),
+      simulationAvailable: on,
+      testCards: on ? cards : const [],
+    );
+  }
+}
+
 class LinkedState {
   const LinkedState({
     this.loading = true,
+    this.cardMode = const CardMode(),
     this.busy,
     this.cards = const [],
     this.paypal = const PaypalLink(),
@@ -100,6 +139,7 @@ class LinkedState {
   });
 
   final bool loading;
+  final CardMode cardMode;
 
   /// Which action is running right now, such as 'paypal' or 'card', so only that button shows progress.
   final String? busy;
@@ -110,6 +150,7 @@ class LinkedState {
 
   LinkedState copyWith({
     bool? loading,
+    CardMode? cardMode,
     String? busy,
     bool clearBusy = false,
     List<LinkedCard>? cards,
@@ -119,6 +160,7 @@ class LinkedState {
   }) {
     return LinkedState(
       loading: loading ?? this.loading,
+      cardMode: cardMode ?? this.cardMode,
       busy: clearBusy ? null : (busy ?? this.busy),
       cards: cards ?? this.cards,
       paypal: paypal ?? this.paypal,
