@@ -37,7 +37,7 @@ class PersonSearchField extends ConsumerStatefulWidget {
     this.hint = 'Name, username or email',
     this.allowEmail = false,
     this.errorText,
-    this.maxListHeight = 260,
+    this.visibleRows = 4,
   });
 
   final ChatPerson? selected;
@@ -46,7 +46,9 @@ class PersonSearchField extends ConsumerStatefulWidget {
   final String hint;
   final bool allowEmail;
   final String? errorText;
-  final double maxListHeight;
+
+  /// How many people show before the list scrolls. The rest are reached by scrolling, so the list never grows tall.
+  final int visibleRows;
 
   @override
   ConsumerState<PersonSearchField> createState() => _PersonSearchFieldState();
@@ -54,6 +56,7 @@ class PersonSearchField extends ConsumerStatefulWidget {
 
 class _PersonSearchFieldState extends ConsumerState<PersonSearchField> {
   final _query = TextEditingController();
+  final _scroll = ScrollController();
   List<ChatPerson> _remote = const [];
   Timer? _wait;
   String _asked = '';
@@ -62,6 +65,7 @@ class _PersonSearchFieldState extends ConsumerState<PersonSearchField> {
   void dispose() {
     _wait?.cancel();
     _query.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -144,7 +148,7 @@ class _PersonSearchFieldState extends ConsumerState<PersonSearchField> {
         ),
         const SizedBox(height: 8),
         Container(
-          constraints: BoxConstraints(maxHeight: widget.maxListHeight),
+          constraints: BoxConstraints(maxHeight: widget.visibleRows * _rowHeight + 8),
           decoration: BoxDecoration(
             color: p.surface,
             borderRadius: BorderRadius.circular((p.radius * 0.7).clamp(4.0, 14.0).toDouble()),
@@ -157,7 +161,11 @@ class _PersonSearchFieldState extends ConsumerState<PersonSearchField> {
                     padding: EdgeInsets.all(22),
                     child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))),
                   )
-                : ListView(
+                : Scrollbar(
+                    controller: _scroll,
+                    thumbVisibility: true,
+                    child: ListView(
+                    controller: _scroll,
                     shrinkWrap: true,
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     children: [
@@ -192,12 +200,16 @@ class _PersonSearchFieldState extends ConsumerState<PersonSearchField> {
                         ),
                     ],
                   ),
+                  ),
           ),
         ),
       ],
     );
   }
 }
+
+/// Every row is this tall, so the list can show exactly the number of people asked for before it scrolls.
+const double _rowHeight = 56;
 
 String _detail(ChatPerson person) {
   return [
@@ -219,7 +231,9 @@ class _Row extends StatelessWidget {
     final p = context.palette;
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: SizedBox(
+        height: _rowHeight,
+        child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
           children: [
@@ -247,6 +261,7 @@ class _Row extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
