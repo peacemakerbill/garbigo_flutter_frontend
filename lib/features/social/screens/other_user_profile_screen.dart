@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/profile_card.dart' show showReviewEditor;
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
@@ -260,11 +261,8 @@ class _OtherUserProfileScreenState extends ConsumerState<OtherUserProfileScreen>
     );
   }
 
-  Widget _plainCover(GarbigoPalette p) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [p.hero, p.primary], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
-      );
+  /// The cover for someone with no picture of their own: the theme's moving pattern.
+  Widget _plainCover(GarbigoPalette p) => const HeroBackdrop();
 
   Widget _pill(GarbigoPalette p, IconData icon, String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

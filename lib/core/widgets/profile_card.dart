@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:garbigo_frontend/core/navigation/open_pages.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/user_chip.dart';
 import 'package:garbigo_frontend/features/admin/user_models.dart' show roleLabel;
@@ -414,11 +415,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
     );
   }
 
-  Widget _plainCover(GarbigoPalette p) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [p.hero, p.primary], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
-      );
+  /// The cover for someone with no picture of their own: the theme's moving pattern.
+  Widget _plainCover(GarbigoPalette p) => const HeroBackdrop();
 
   Widget _pill(GarbigoPalette p, IconData icon, String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

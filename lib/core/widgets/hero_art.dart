@@ -321,3 +321,24 @@ class HeroPanel extends StatelessWidget {
     );
   }
 }
+
+/// The theme's moving pattern over the hero colour, for filling a space that has no picture: a profile's default cover, a
+/// banner. It is the same art [HeroPanel] draws, without the street scene.
+class HeroBackdrop extends StatelessWidget {
+  const HeroBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return IgnorePointer(
+      child: AnimatedClock(
+        builder: (context, time) => RepaintBoundary(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: HeroArtPainter(palette: p, time: time, scene: false),
+          ),
+        ),
+      ),
+    );
+  }
+}

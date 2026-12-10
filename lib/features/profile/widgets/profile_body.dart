@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/utils/helpers.dart';
+import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/core/widgets/theme_picker.dart';
 import 'package:garbigo_frontend/features/admin/admin_widgets.dart' show Pill;
@@ -320,9 +321,7 @@ class _Header extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      CustomPaint(
-                        painter: _CoverPainter(base: p.hero, ink: p.onHero, accent: p.primary),
-                      ),
+                      const HeroBackdrop(),
                       if (user.coverPhotoUrl.isNotEmpty)
                         Image.network(
                           user.coverPhotoUrl,
@@ -498,42 +497,6 @@ class _CoverButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CoverPainter extends CustomPainter {
-  _CoverPainter({required this.base, required this.ink, required this.accent});
-
-  final Color base;
-  final Color ink;
-  final Color accent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = base);
-    final soft = Paint()..color = ink.withValues(alpha: 0.08);
-    final ring = Paint()
-      ..color = ink.withValues(alpha: 0.14)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawCircle(Offset(size.width * 0.86, size.height * 0.18), size.height * 0.62, soft);
-    canvas.drawCircle(Offset(size.width * 0.86, size.height * 0.18), size.height * 0.9, ring);
-    canvas.drawCircle(Offset(size.width * 0.12, size.height * 1.05), size.height * 0.55, soft);
-    final tile = Paint()..color = ink.withValues(alpha: 0.1);
-    for (var i = 0; i < 5; i++) {
-      canvas.save();
-      canvas.translate(size.width * (0.42 + i * 0.07), size.height * (0.28 + (i.isEven ? 0.0 : 0.16)));
-      canvas.rotate(0.4 + i * 0.2);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 26, 26), const Radius.circular(6)),
-        tile,
-      );
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CoverPainter old) =>
-      old.base != base || old.ink != ink || old.accent != accent;
 }
 
 class _Completeness extends StatelessWidget {
