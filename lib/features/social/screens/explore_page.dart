@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
+import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/core/widgets/panel.dart';
+import 'package:garbigo_frontend/core/widgets/user_chip.dart' show personCardProvider;
 import 'package:garbigo_frontend/features/auth/providers/user_provider.dart';
 import 'package:garbigo_frontend/features/messenger/chat_launcher.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_api.dart';
@@ -348,7 +350,10 @@ class _PersonCardState extends ConsumerState<_PersonCard> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final radius = p.radius;
-    final cover = person.cover;
+    // The people list does not carry cover photos, so each card asks for the person's profile once and keeps the answer.
+    final looked = ref.watch(personCardProvider(person.id)).value;
+    final cover = (looked?.cover ?? '').isNotEmpty ? looked!.cover : person.cover;
+    final photo = person.photo ?? looked?.photo;
     return Panel(
       padding: EdgeInsets.zero,
       onTap: () => openProfile(context, person.id),
@@ -364,11 +369,11 @@ class _PersonCardState extends ConsumerState<_PersonCard> {
                   height: 74,
                   width: double.infinity,
                   child: cover == null
-                      ? ColoredBox(color: tint(p.primary, 0.16))
+                      ? const HeroBackdrop()
                       : Image.network(
                           cover,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => ColoredBox(color: tint(p.primary, 0.16)),
+                          errorBuilder: (_, __, ___) => const HeroBackdrop(),
                         ),
                 ),
               ),
@@ -381,8 +386,8 @@ class _PersonCardState extends ConsumerState<_PersonCard> {
                   child: CircleAvatar(
                     radius: 28,
                     backgroundColor: p.primary,
-                    foregroundImage: person.photo == null ? null : NetworkImage(person.photo!),
-                    onForegroundImageError: person.photo == null ? null : (_, __) {},
+                    foregroundImage: photo == null ? null : NetworkImage(photo),
+                    onForegroundImageError: photo == null ? null : (_, __) {},
                     child: Text(
                       person.name.isEmpty ? '?' : person.name[0].toUpperCase(),
                       style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700, fontSize: 22),
