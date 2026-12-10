@@ -1,4 +1,4 @@
-/// What the wallet knows about each payment service the person has linked.
+// What the wallet knows about each payment service the person has linked.
 
 String? _text(dynamic value) {
   if (value == null) return null;

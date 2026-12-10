@@ -42,6 +42,9 @@ class LiveLocationNotifier extends StateNotifier<LiveLocationState> {
   final Ref ref;
   StreamSubscription<Position>? _positionStream;
 
+  /// Whether tracking is on. The provider reads this instead of the protected state.
+  bool get isTracking => state.isTracking;
+
   Future<void> requestPermissionAndStart() async {
     state = state.copyWith(isTracking: true);
 
@@ -118,7 +121,7 @@ final liveLocationProvider = StateNotifierProvider<LiveLocationNotifier, LiveLoc
     final signedOut = next.token == null || next.token!.isEmpty;
     if (signedOut) {
       notifier.stopTracking();
-    } else if (next.role == 'COLLECTOR' && !notifier.state.isTracking) {
+    } else if (next.role == 'COLLECTOR' && !notifier.isTracking) {
       WidgetsBinding.instance.addPostFrameCallback((_) => notifier.requestPermissionAndStart());
     }
   }, fireImmediately: true);

@@ -116,7 +116,7 @@ class StreetScenePainter extends CustomPainter {
   // Values of the current frame, set at the start of paint().
   late Canvas c;
   late double w, h, t, u, gy, sw, roadTop, roadH, night, day;
-  late _Sky sky;
+  late _Sky _sky;
 
   // Small helpers.
 
@@ -226,8 +226,8 @@ class StreetScenePainter extends CustomPainter {
     t = time.value;
     final now = DateTime.now();
     final hr = hour ?? (now.hour + now.minute / 60.0 + now.second / 3600.0);
-    sky = _skyAt(hr);
-    night = sky.night;
+    _sky = _skyAt(hr);
+    night = _sky.night;
     day = 1 - night;
     u = h / 760;
     gy = h * 0.70;
@@ -257,7 +257,7 @@ class StreetScenePainter extends CustomPainter {
   void _paintSky() {
     c.drawRect(
       Rect.fromLTWH(0, 0, w, gy + 2),
-      _shade(_vertical(0, gy, [sky.top, sky.mid, sky.hor], const [0, 0.55, 1])),
+      _shade(_vertical(0, gy, [_sky.top, _sky.mid, _sky.hor], const [0, 0.55, 1])),
     );
   }
 
@@ -314,7 +314,7 @@ class StreetScenePainter extends CustomPainter {
 
   void _paintClouds() {
     final base = _mix(const Color(0xFF707EAA), const Color(0xFFFFFFFF), day);
-    final tone = _mix(base, sky.hor, 0.4 + 0.3 * (1 - (day - 0.5).abs() * 2));
+    final tone = _mix(base, _sky.hor, 0.4 + 0.3 * (1 - (day - 0.5).abs() * 2));
     for (var i = 0; i < 8; i++) {
       final cw = (190 + _hash(i + 11) * 240) * (gy / 560);
       final speed = 4 + _hash(i + 21) * 9;
@@ -342,9 +342,9 @@ class StreetScenePainter extends CustomPainter {
     final litBase = 0.03 + night * 0.5;
     for (var li = 0; li < _skylines.length; li++) {
       final L = _skylines[li];
-      final body = _mix(_mix(dayCol, nightCol, night), sky.hor, L.haze);
-      final edge = _mix(body, _mix(_hex(0xFFD2A0), sky.hor, 0.3), 0.28 * day * (1 - L.haze));
-      final dark = _mix(sky.hor, sky.top, 0.4);
+      final body = _mix(_mix(dayCol, nightCol, night), _sky.hor, L.haze);
+      final edge = _mix(body, _mix(_hex(0xFFD2A0), _sky.hor, 0.3), 0.28 * day * (1 - L.haze));
+      final dark = _mix(_sky.hor, _sky.top, 0.4);
       var x = -60 + math.sin(t * 0.05 + li) * L.parallax;
       var i = 0;
       while (x < w + 60) {
@@ -394,7 +394,7 @@ class StreetScenePainter extends CustomPainter {
       // Air between the layers, thicker towards the ground.
       c.drawRect(
         Rect.fromLTWH(0, gy - gy * 0.45, w, gy * 0.45 + 2),
-        _shade(_vertical(gy - gy * 0.45, gy, [_a(sky.hor, 0), _a(sky.hor, 0.55 * L.haze + 0.1)])),
+        _shade(_vertical(gy - gy * 0.45, gy, [_a(_sky.hor, 0), _a(_sky.hor, 0.55 * L.haze + 0.1)])),
       );
     }
   }
