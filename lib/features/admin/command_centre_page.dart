@@ -8,6 +8,7 @@ import 'package:garbigo_frontend/features/admin/admin_widgets.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/home_widgets.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
 /// The first screen an administrator sees: what needs a person, how the last 30 days went, who is out in the field
@@ -60,6 +61,8 @@ class CommandCentrePage extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const HomeHero(),
+            const SizedBox(height: 14),
             _attention(context, analytics, apps, health),
             const SizedBox(height: 16),
             if (analytics != null) ..._kpis(context, analytics, live, wallet),

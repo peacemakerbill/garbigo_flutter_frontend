@@ -5,6 +5,8 @@ import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/pages/request_specs.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/dashboard_shell.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/home_widgets.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
 
@@ -24,6 +26,11 @@ class StatsOverviewPage extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
+    this.shell,
+    this.requestsIndex,
+    this.complaintsIndex,
+    this.peopleIndex,
+    this.collectorsIndex,
     this.sections = const {
       StatsSection.requests,
       StatsSection.perDay,
@@ -36,6 +43,19 @@ class StatsOverviewPage extends StatelessWidget {
   final String title;
   final String subtitle;
   final Set<StatsSection> sections;
+
+  /// Lets the numbers open the page behind them. Each index is a page of this dashboard, and a number without one stays plain.
+  final ShellController? shell;
+  final int? requestsIndex;
+  final int? complaintsIndex;
+  final int? peopleIndex;
+  final int? collectorsIndex;
+
+  VoidCallback? _go(int? index) {
+    final target = shell;
+    if (target == null || index == null) return null;
+    return () => target.goTo(index);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,41 +115,56 @@ class StatsOverviewPage extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            HomeHero(
+              facts: [
+                if (stats != null && sections.contains(StatsSection.requests))
+                  HeroFact(Icons.hourglass_empty, '${asInt(stats['collectionsPending'])} pickups pending'),
+                if (stats != null && sections.contains(StatsSection.complaints))
+                  HeroFact(Icons.flag_outlined, '${asInt(stats['complaintsOpen'])} open complaints'),
+              ],
+            ),
+            const SizedBox(height: 14),
             if (stats != null && sections.contains(StatsSection.requests))
               AdaptiveGrid(
                 minTileWidth: 210,
                 children: [
                   StatTile(
                     label: 'Pickups pending',
+                    onTap: _go(requestsIndex),
                     value: '${asInt(stats['collectionsPending'])}',
                     icon: Icons.hourglass_empty,
                     tone: p.warning,
                   ),
                   StatTile(
                     label: 'Pickups assigned',
+                    onTap: _go(requestsIndex),
                     value: '${asInt(stats['collectionsAssigned'])}',
                     icon: Icons.assignment_ind_outlined,
                     tone: p.secondary,
                   ),
                   StatTile(
                     label: 'Pickups completed',
+                    onTap: _go(requestsIndex),
                     value: '${asInt(stats['collectionsCompleted'])}',
                     icon: Icons.task_alt_outlined,
                     tone: p.success,
                   ),
                   StatTile(
                     label: 'Cancelled',
+                    onTap: _go(requestsIndex),
                     value: '${asInt(stats['collectionsCancelled'])}',
                     icon: Icons.cancel_outlined,
                     tone: p.danger,
                   ),
                   StatTile(
                     label: 'Clients',
+                    onTap: _go(peopleIndex),
                     value: '${asInt(stats['registeredClientsCached'])}',
                     icon: Icons.people_outline,
                   ),
                   StatTile(
                     label: 'Collectors',
+                    onTap: _go(collectorsIndex),
                     value: '${asInt(stats['registeredCollectorsCached'])}',
                     icon: Icons.badge_outlined,
                   ),
@@ -156,18 +191,21 @@ class StatsOverviewPage extends StatelessWidget {
                 children: [
                   StatTile(
                     label: 'Open',
+                    onTap: _go(complaintsIndex),
                     value: '${asInt(stats['complaintsOpen'])}',
                     icon: Icons.flag_outlined,
                     tone: p.warning,
                   ),
                   StatTile(
                     label: 'In review',
+                    onTap: _go(complaintsIndex),
                     value: '${asInt(stats['complaintsInReview'])}',
                     icon: Icons.manage_search,
                     tone: p.secondary,
                   ),
                   StatTile(
                     label: 'Resolved',
+                    onTap: _go(complaintsIndex),
                     value: '${asInt(stats['complaintsResolved'])}',
                     icon: Icons.verified_outlined,
                     tone: p.success,
@@ -175,6 +213,7 @@ class StatsOverviewPage extends StatelessWidget {
                   if (complaintStats != null)
                     StatTile(
                       label: 'Stale and unresolved',
+                      onTap: _go(complaintsIndex),
                       value: '${asInt(complaintStats['staleUnresolved'])}',
                       caption: 'older than ${asInt(complaintStats['staleAfterDays'])} days',
                       icon: Icons.schedule_outlined,

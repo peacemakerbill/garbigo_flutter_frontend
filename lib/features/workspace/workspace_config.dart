@@ -36,7 +36,12 @@ class WorkspaceConfig {
     // Section positions, used by the overview shortcuts below.
     const requestPickup = 1;
     const myPickups = 1;
+    const septic = 2;
     const collectors = 3;
+    const schedules = 4;
+    const places = 5;
+    const complaints = 6;
+    const messenger = 7;
     const becomeCollector = 9;
     const wallet = 10;
     final pages = <ShellDestination>[
@@ -46,7 +51,17 @@ class WorkspaceConfig {
         caption: 'Your pickups, payments and collectors',
         builder: (context, shell) => ClientOverviewPage(
           shell: shell,
-          destinations: (request: requestPickup, mine: myPickups, collectors: collectors, apply: becomeCollector),
+          destinations: (
+            request: requestPickup,
+            mine: myPickups,
+            collectors: collectors,
+            apply: becomeCollector,
+            septic: septic,
+            schedules: schedules,
+            places: places,
+            complaints: complaints,
+            messenger: messenger,
+          ),
         ),
       ),
       // Asking and following up live together, so each service is one tab.
@@ -117,10 +132,10 @@ class WorkspaceConfig {
       pages: [...pages, _explorePage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
-        const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [1, 2, 4, 5]),
-        const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [collectors, 6, becomeCollector]),
+        const ShellMenu(label: 'Services', icon: Icons.delete_outline, pages: [requestPickup, septic, schedules, places]),
+        const ShellMenu(label: 'Collectors', icon: Icons.people_alt_outlined, pages: [collectors, complaints, becomeCollector]),
         const ShellMenu(label: 'Wallet', icon: Icons.account_balance_wallet_outlined, pages: [wallet]),
-        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [7]),
+        const ShellMenu(label: 'Messenger', icon: Icons.chat_bubble_outline, pages: [messenger]),
         const ShellMenu(label: 'Maps', icon: Icons.map_outlined, pages: [8]),
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
@@ -395,7 +410,11 @@ class WorkspaceConfig {
         label: 'Overview',
         icon: Icons.dashboard_outlined,
         caption: 'Requests and collectors',
-        builder: (context, shell) => const StatsOverviewPage(
+        builder: (context, shell) => StatsOverviewPage(
+          shell: shell,
+          requestsIndex: 1,
+          complaintsIndex: 4,
+          collectorsIndex: 9,
           title: 'Operations overview',
           subtitle: 'How requests are moving and who is carrying them.',
           sections: {
@@ -607,7 +626,11 @@ class WorkspaceConfig {
         label: 'Overview',
         icon: Icons.support_agent_outlined,
         caption: 'Complaints at a glance',
-        builder: (context, shell) => const StatsOverviewPage(
+        builder: (context, shell) => StatsOverviewPage(
+          shell: shell,
+          requestsIndex: 3,
+          complaintsIndex: 1,
+          peopleIndex: 2,
           title: 'Support overview',
           subtitle: 'What customers are reporting and what is going stale.',
           sections: {StatsSection.complaints},

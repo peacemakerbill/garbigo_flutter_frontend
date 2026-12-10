@@ -5,6 +5,7 @@ import 'package:garbigo_frontend/core/widgets/panel.dart';
 import 'package:garbigo_frontend/features/workspace/data/workspace_api.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/async_page.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/gateway_card.dart';
+import 'package:garbigo_frontend/features/workspace/widgets/home_widgets.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/record_details.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/resource_view.dart';
 import 'package:garbigo_frontend/features/workspace/widgets/workspace_ui.dart';
@@ -83,6 +84,15 @@ class FinanceSummaryPage extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            HomeHero(
+              facts: [
+                if (summary != null)
+                  HeroFact(Icons.account_balance_outlined, '${money(summary['totalPlatformBalance'])} on the platform'),
+                if (summary != null)
+                  HeroFact(Icons.account_balance_wallet_outlined, '${asInt(summary['activeWalletCount'])} active wallets'),
+              ],
+            ),
+            const SizedBox(height: 14),
             if (summary != null)
               AdaptiveGrid(
                 minTileWidth: 230,
