@@ -18,7 +18,7 @@ import 'package:garbigo_frontend/features/wallet/widgets/wallet_balance_card.dar
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/withdraw_panel.dart';
 
-enum _Tab { deposit, withdraw, transfer, linked, history, rates }
+enum _Tab { deposit, withdraw, transfer, history, linked, rates }
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key, this.embedded = false, this.asPage = false});
@@ -57,7 +57,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: 1080),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
               children: [
@@ -198,39 +198,68 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   List<Widget> _buildWallet(BuildContext context, WalletState state) {
     final wallet = state.wallet!;
     final rates = ref.watch(currencyRatesProvider).value ?? CurrencyRates.fallback;
+
+    final balance = Reveal(
+      child: WalletBalanceCard(
+        wallet: wallet,
+        rates: rates,
+        onRefresh: () {
+          ref.invalidate(currencyRatesProvider);
+          ref.read(walletProvider.notifier).load();
+        },
+        onPickCurrency: () => _pickCurrency(wallet, rates),
+      ),
+    );
+
     return [
-      Reveal(
-        child: WalletBalanceCard(
-          wallet: wallet,
-          rates: rates,
-          onRefresh: () {
-            ref.invalidate(currencyRatesProvider);
-            ref.read(walletProvider.notifier).load();
-          },
-          onPickCurrency: () => _pickCurrency(wallet, rates),
-        ),
-      ),
-      const SizedBox(height: 18),
-      Reveal(
-        delay: const Duration(milliseconds: 120),
-        child: _TabBar(
-          selected: _tab,
-          onChanged: (tab) => setState(() => _tab = tab),
-        ),
-      ),
-      const SizedBox(height: 18),
-      Reveal(
-        delay: const Duration(milliseconds: 200),
-        child: Panel(
-          padding: const EdgeInsets.all(22),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
-            child: KeyedSubtree(
-              key: ValueKey<_Tab>(_tab),
-              child: _panelFor(wallet),
+      LayoutBuilder(
+        builder: (context, box) {
+          // The menu goes down the side only when there is room for it beside a comfortable form.
+          final wide = box.maxWidth >= 860;
+          final content = Reveal(
+            delay: const Duration(milliseconds: 160),
+            child: Panel(
+              padding: EdgeInsets.all(wide ? 26 : 18),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: KeyedSubtree(
+                  key: ValueKey<_Tab>(_tab),
+                  child: _panelFor(wallet),
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 300,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      balance,
+                      const SizedBox(height: 14),
+                      _SideNav(selected: _tab, onChanged: (tab) => setState(() => _tab = tab)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(child: content),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              balance,
+              const SizedBox(height: 12),
+              _PillNav(selected: _tab, onChanged: (tab) => setState(() => _tab = tab)),
+              const SizedBox(height: 12),
+              content,
+            ],
+          );
+        },
       ),
     ];
   }
@@ -268,8 +297,103 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   }
 }
 
-class _TabBar extends StatelessWidget {
-  const _TabBar({required this.selected, required this.onChanged});
+const _tabLabels = {
+  _Tab.deposit: ('Deposit', Icons.south_west),
+  _Tab.withdraw: ('Withdraw', Icons.north_east),
+  _Tab.transfer: ('Send', Icons.send_outlined),
+  _Tab.history: ('Activity', Icons.history),
+  _Tab.linked: ('Accounts', Icons.link),
+  _Tab.rates: ('Rates', Icons.swap_horiz),
+};
+
+/// The wallet menu down the left side on a wide screen: money actions first, then records, then settings.
+class _SideNav extends StatelessWidget {
+  const _SideNav({required this.selected, required this.onChanged});
+
+  final _Tab selected;
+  final ValueChanged<_Tab> onChanged;
+
+  static const _groups = <(String, List<_Tab>)>[
+    ('Money', [_Tab.deposit, _Tab.withdraw, _Tab.transfer]),
+    ('Records', [_Tab.history]),
+    ('Manage', [_Tab.linked, _Tab.rates]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Reveal(
+      delay: const Duration(milliseconds: 100),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: tint(p.surface, 0.7),
+          borderRadius: BorderRadius.circular(p.radius),
+          border: Border.all(color: p.outline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final group in _groups) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                child: Text(
+                  group.$1.toUpperCase(),
+                  style: TextStyle(color: p.textMuted, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.9),
+                ),
+              ),
+              for (final tab in group.$2) _SideNavItem(tab: tab, selected: tab == selected, onTap: () => onChanged(tab)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SideNavItem extends StatelessWidget {
+  const _SideNavItem({required this.tab, required this.selected, required this.onTap});
+
+  final _Tab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final label = _tabLabels[tab]!;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? tint(p.primary, 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(label.$2, size: 18, color: selected ? p.primary : p.textMuted),
+            const SizedBox(width: 10),
+            Text(
+              label.$1,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? p.textStrong : p.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The same menu as a row of pills that scrolls sideways, for a phone or a narrow window.
+class _PillNav extends StatelessWidget {
+  const _PillNav({required this.selected, required this.onChanged});
 
   final _Tab selected;
   final ValueChanged<_Tab> onChanged;
@@ -277,59 +401,40 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    const labels = {
-      _Tab.deposit: ('Deposit', Icons.south_west),
-      _Tab.withdraw: ('Withdraw', Icons.north_east),
-      _Tab.transfer: ('Send', Icons.send_outlined),
-      _Tab.linked: ('Accounts', Icons.link),
-      _Tab.history: ('Activity', Icons.history),
-      _Tab.rates: ('Rates', Icons.swap_horiz),
-    };
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: tint(p.surface, 0.7),
-        borderRadius: BorderRadius.circular(p.radius * 1.2),
-        border: Border.all(color: tint(p.outline, 0.8)),
-      ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final tab in _Tab.values)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(tab),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  decoration: BoxDecoration(
-                    color: tab == selected ? p.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(p.radius),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          labels[tab]!.$2,
-                          size: 18,
-                          color: tab == selected ? p.onPrimary : p.textMuted,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          labels[tab]!.$1,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: tab == selected ? p.onPrimary : p.textMuted,
-                          ),
-                        ),
-                      ],
+          for (final tab in _Tab.values) ...[
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => onChanged(tab),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: tab == selected ? p.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: tab == selected ? p.primary : p.outline),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(_tabLabels[tab]!.$2, size: 16, color: tab == selected ? p.onPrimary : p.textMuted),
+                    const SizedBox(width: 6),
+                    Text(
+                      _tabLabels[tab]!.$1,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: tab == selected ? p.onPrimary : p.textMuted,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+          ],
         ],
       ),
     );

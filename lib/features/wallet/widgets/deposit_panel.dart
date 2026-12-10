@@ -337,20 +337,17 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
           subtitle: 'Pick how you want to pay',
         ),
         const SizedBox(height: 18),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
+        const FieldGroupLabel('Pay with'),
+        GatewayPicker(
+          options: [
             for (final option in DepositProvider.values)
-              _ProviderChip(
-                provider: option,
-                selected: option == _provider,
-                onTap: () => _pickProvider(option),
-              ),
+              GatewayOption(id: option.name, label: option.label, icon: _depositIcon(option)),
           ],
+          selected: _provider.name,
+          onChanged: (id) => _pickProvider(DepositProvider.values.byName(id)),
         ),
-        const SizedBox(height: 8),
-        Text(_provider.hint, style: TextStyle(color: p.textMuted, fontSize: 13)),
+        const SizedBox(height: 10),
+        Text(_provider.hint, style: TextStyle(color: p.textMuted, fontSize: 12.5, height: 1.4)),
         if (_provider == DepositProvider.stripe && widget.onOpenLinked != null) ...[
           const SizedBox(height: 6),
           Row(
@@ -372,7 +369,8 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
             ],
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
+        const FieldGroupLabel('Details'),
         Form(
           key: _formKey,
           child: Column(
@@ -406,19 +404,11 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
           ),
         ),
         const SizedBox(height: 18),
-        SizedBox(
-          height: 42,
-          child: ElevatedButton.icon(
-            onPressed: (busy || waiting) ? null : _submit,
-            icon: busy
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onPrimary),
-                  )
-                : const Icon(Icons.arrow_upward),
-            label: Text('Deposit with ${_provider.label}'),
-          ),
+        FormSubmit(
+          label: 'Deposit with ${_provider.label}',
+          icon: Icons.arrow_upward,
+          busy: busy,
+          onPressed: (busy || waiting) ? null : _submit,
         ),
         const SizedBox(height: 16),
         _buildFlow(context),
@@ -625,66 +615,18 @@ class _DepositPanelState extends ConsumerState<DepositPanel> {
   }
 }
 
-class _ProviderChip extends StatelessWidget {
-  const _ProviderChip({
-    required this.provider,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final DepositProvider provider;
-  final bool selected;
-  final VoidCallback onTap;
-
-  IconData get _icon {
-    switch (provider) {
-      case DepositProvider.mpesa:
-        return Icons.phone_android;
-      case DepositProvider.stripe:
-        return Icons.credit_card;
-      case DepositProvider.paypal:
-        return Icons.paypal;
-      case DepositProvider.flutterwave:
-        return Icons.cell_tower;
-      case DepositProvider.nowpayments:
-        return Icons.currency_bitcoin;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final radius = BorderRadius.circular(p.radius);
-    return InkWell(
-      borderRadius: radius,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          color: selected ? p.primary : tint(p.surface, 0.7),
-          border: Border.all(
-            color: selected ? p.primary : p.outline,
-            width: selected ? 1.6 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(_icon, size: 20, color: selected ? p.onPrimary : p.primary),
-            const SizedBox(width: 8),
-            Text(
-              provider.label,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: selected ? p.onPrimary : p.textStrong,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+IconData _depositIcon(DepositProvider provider) {
+  switch (provider) {
+    case DepositProvider.mpesa:
+      return Icons.phone_android;
+    case DepositProvider.stripe:
+      return Icons.credit_card;
+    case DepositProvider.paypal:
+      return Icons.paypal;
+    case DepositProvider.flutterwave:
+      return Icons.cell_tower;
+    case DepositProvider.nowpayments:
+      return Icons.currency_bitcoin;
   }
 }
 

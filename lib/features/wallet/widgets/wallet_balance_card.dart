@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
+import 'package:garbigo_frontend/core/utils/helpers.dart';
 import 'package:garbigo_frontend/core/widgets/hero_art.dart';
 import 'package:garbigo_frontend/features/wallet/currency/currency_rates.dart';
 import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 import 'package:garbigo_frontend/features/wallet/widgets/wallet_ui.dart';
 
+/// The balance at the top of the wallet: the amount, what it is worth in the default currency, and the wallet number.
 class WalletBalanceCard extends StatelessWidget {
   const WalletBalanceCard({
     super.key,
@@ -30,50 +33,42 @@ class WalletBalanceCard extends StatelessWidget {
     final preferred = wallet.preferredCurrency;
     final equivalent = preferred == wallet.currency ? null : rates.convert(wallet.balance, wallet.currency, preferred);
     return HeroPanel(
-      padding: const EdgeInsets.all(26),
+      padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.account_balance_wallet_outlined, color: on, size: 22),
-              const SizedBox(width: 10),
               Text(
-                'Available balance',
-                style: TextStyle(
-                  color: tint(on, 0.9),
-                  fontWeight: FontWeight.w600,
-                ),
+                'AVAILABLE BALANCE',
+                style: TextStyle(color: tint(on, 0.8), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.9),
               ),
-              const Spacer(),
-              if (wallet.isFrozen)
+              if (wallet.isFrozen) ...[
+                const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: p.danger,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(color: p.danger, borderRadius: BorderRadius.circular(4)),
                   child: const Text(
                     'Frozen',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
+              ],
+              const Spacer(),
               IconButton(
                 tooltip: 'Refresh',
+                visualDensity: VisualDensity.compact,
+                iconSize: 18,
                 onPressed: onRefresh,
                 icon: Icon(Icons.refresh, color: on),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 2),
           TweenAnimationBuilder<double>(
             key: ValueKey<double>(wallet.balance),
             tween: Tween<double>(begin: 0, end: wallet.balance),
-            duration: const Duration(milliseconds: 900),
+            duration: const Duration(milliseconds: 800),
             curve: Curves.easeOutCubic,
             builder: (context, value, _) {
               return FittedBox(
@@ -84,93 +79,64 @@ class WalletBalanceCard extends StatelessWidget {
                   style: TextStyle(
                     color: on,
                     fontFamily: p.displayFont,
-                    fontSize: 44,
+                    fontSize: 34,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -1,
+                    letterSpacing: -0.8,
                   ),
                 ),
               );
             },
           ),
           if (equivalent != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
             Text(
               'About ${formatMoney(equivalent, preferred)}',
-              style: TextStyle(color: tint(on, 0.9), fontSize: 16, fontWeight: FontWeight.w600),
+              style: TextStyle(color: tint(on, 0.88), fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ],
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: onPickCurrency,
-              style: TextButton.styleFrom(
-                foregroundColor: on,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          const SizedBox(height: 12),
+          Divider(height: 1, color: tint(on, 0.2)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(4),
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: wallet.accountNumber));
+                    Helpers.showToast('Wallet number copied');
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            wallet.accountNumber,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: tint(on, 0.9), fontSize: 12.5),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(Icons.copy, size: 13, color: tint(on, 0.75)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              icon: Icon(Icons.currency_exchange, size: 16, color: on),
-              label: Text('Default currency: $preferred', style: TextStyle(color: on, fontSize: 13)),
-            ),
+              TextButton.icon(
+                onPressed: onPickCurrency,
+                style: TextButton.styleFrom(
+                  foregroundColor: on,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: Icon(Icons.currency_exchange, size: 14, color: on),
+                label: Text(preferred, style: TextStyle(color: on, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            wallet.accountNumber,
-            style: TextStyle(color: tint(on, 0.85), fontSize: 14),
-          ),
-          if (wallet.mpesaPhone != null ||
-              wallet.hasSavedCard ||
-              wallet.hasPaypalConnected) ...[
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (wallet.mpesaPhone != null)
-                  _LinkedChip(icon: Icons.phone_android, label: wallet.mpesaPhone!),
-                if (wallet.hasSavedCard)
-                  _LinkedChip(
-                    icon: Icons.credit_card,
-                    label:
-                        '${wallet.cardBrand ?? 'Card'} ending ${wallet.cardLast4 ?? ''}',
-                  ),
-                if (wallet.hasPaypalConnected)
-                  _LinkedChip(
-                    icon: Icons.paypal,
-                    label: wallet.paypalEmail ?? 'PayPal linked',
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _LinkedChip extends StatelessWidget {
-  const _LinkedChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = context.palette.onHero;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: tint(on, 0.14),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: tint(on, 0.28)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: on, size: 16),
-          const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: on, fontSize: 12.5)),
         ],
       ),
     );

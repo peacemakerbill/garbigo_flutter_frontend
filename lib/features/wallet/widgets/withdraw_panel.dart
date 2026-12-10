@@ -344,45 +344,30 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
               icon: Icons.lock_outline,
             ),
           ),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
+        const FieldGroupLabel('Withdraw to'),
+        GatewayPicker(
+          options: [
             for (final gateway in _Gateway.values)
-              ChoiceChip(
-                avatar: Icon(gateway.icon, size: 18, color: gateway == _gateway ? p.onPrimary : p.textMuted),
-                label: Text(gateway.label),
-                selected: gateway == _gateway,
-                selectedColor: p.primary,
-                labelStyle: TextStyle(
-                  color: gateway == _gateway ? p.onPrimary : p.textStrong,
-                  fontWeight: FontWeight.w600,
-                ),
-                showCheckmark: false,
-                onSelected: (_) => _pick(gateway),
-              ),
+              GatewayOption(id: gateway.name, label: gateway.label, icon: gateway.icon),
           ],
+          selected: _gateway.name,
+          onChanged: (id) => _pick(_Gateway.values.byName(id)),
         ),
         if (_gateway == _Gateway.mpesa) ...[
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final which in _Safaricom.values)
-                ChoiceChip(
-                  label: Text(which == _Safaricom.mpesa ? 'M-Pesa number' : 'Pochi la Biashara'),
-                  selected: which == _safaricom,
-                  selectedColor: p.primarySoft,
-                  showCheckmark: false,
-                  onSelected: (_) => _pickSafaricom(which),
-                ),
-            ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedPills(
+              labels: const ['M-Pesa number', 'Pochi la Biashara'],
+              selected: _safaricom.index,
+              onChanged: (i) => _pickSafaricom(_Safaricom.values[i]),
+            ),
           ),
         ],
-        const SizedBox(height: 8),
-        Text(_hint, style: TextStyle(color: p.textMuted, fontSize: 13, height: 1.4)),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
+        Text(_hint, style: TextStyle(color: p.textMuted, fontSize: 12.5, height: 1.4)),
+        const SizedBox(height: 20),
+        const FieldGroupLabel('Details'),
         if (bankMissing) ...[
           InfoBanner(
             message: linked.bank.linked
@@ -507,19 +492,11 @@ class _WithdrawPanelState extends ConsumerState<WithdrawPanel> {
           style: TextStyle(color: p.textMuted, fontSize: 13, height: 1.4),
         ),
         const SizedBox(height: 14),
-        SizedBox(
-          height: 42,
-          child: ElevatedButton.icon(
-            onPressed: (busy || wallet.isFrozen || bankMissing) ? null : () => _submit(currency),
-            icon: busy
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onPrimary),
-                  )
-                : const Icon(Icons.north_east),
-            label: Text('Withdraw with ${_gateway.label}'),
-          ),
+        FormSubmit(
+          label: 'Withdraw with ${_gateway.label}',
+          icon: Icons.north_east,
+          busy: busy,
+          onPressed: (busy || wallet.isFrozen || bankMissing) ? null : () => _submit(currency),
         ),
         if (_outcome != null) ...[
           const SizedBox(height: 16),

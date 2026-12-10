@@ -142,19 +142,11 @@ class _TransferPanelState extends ConsumerState<TransferPanel> {
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 42,
-          child: ElevatedButton.icon(
-            onPressed: (busy || widget.frozen) ? null : _send,
-            icon: busy
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onPrimary),
-                  )
-                : const Icon(Icons.send),
-            label: const Text('Send money'),
-          ),
+        FormSubmit(
+          label: 'Send money',
+          icon: Icons.send,
+          busy: busy,
+          onPressed: (busy || widget.frozen) ? null : _send,
         ),
         if (_outcome != null) ...[
           const SizedBox(height: 16),
