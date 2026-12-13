@@ -23,6 +23,12 @@ class AppConfig {
     defaultValue: 'http://localhost:8082',
   );
 
+  /// Garbigo AI, the assistant service.
+  static const String aiUrl = String.fromEnvironment(
+    'AI_URL',
+    defaultValue: 'http://localhost:8085',
+  );
+
   /// Google Maps keys, one per platform, passed with --dart-define or a config/env file. Restrict each key to its
   /// platform in Google Cloud. Leave them empty and the app draws OpenStreetMap instead.
   static const String googleMapsAndroidKey = String.fromEnvironment('GOOGLE_MAPS_ANDROID_KEY');
@@ -38,6 +44,7 @@ class AppConfig {
   static const String c2bBase = '$c2bUrl/api/v1/c2b/hakikisha';
 
   static const String messengerBase = messengerUrl;
+  static const String aiBase = aiUrl;
 
   /// The STOMP endpoint of the messenger service, a plain WebSocket.
   static String get messengerWsUrl {

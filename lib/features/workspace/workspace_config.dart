@@ -9,6 +9,7 @@ import 'package:garbigo_frontend/features/admin/security_centre_page.dart';
 import 'package:garbigo_frontend/features/admin/services_page.dart';
 import 'package:garbigo_frontend/features/admin/system_page.dart';
 import 'package:garbigo_frontend/features/admin/users_page.dart';
+import 'package:garbigo_frontend/features/ai/screens/ai_page.dart';
 import 'package:garbigo_frontend/features/applications/my_application_page.dart';
 import 'package:garbigo_frontend/features/maps/collector_route_launcher.dart';
 import 'package:garbigo_frontend/features/maps/map_lookup_page.dart';
@@ -128,7 +129,7 @@ class WorkspaceConfig {
     ];
     final explore = pages.length;
     final account = explore + 1;
-    return Workspace(
+    return _withAi(Workspace(
       pages: [...pages, _explorePage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Home', icon: Icons.home_outlined, pages: [0]),
@@ -140,7 +141,7 @@ class WorkspaceConfig {
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
       ],
-    );
+    ));
   }
 
   static Workspace collector() {
@@ -210,7 +211,7 @@ class WorkspaceConfig {
     ];
     final explore = pages.length;
     final account = explore + 1;
-    return Workspace(
+    return _withAi(Workspace(
       pages: [...pages, _explorePage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Today', icon: Icons.wb_sunny_outlined, pages: [0]),
@@ -222,7 +223,7 @@ class WorkspaceConfig {
         ShellMenu(label: 'Social', icon: Icons.diversity_3_outlined, pages: [explore]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account, account + 1], isAccount: true),
       ],
-    );
+    ));
   }
 
   static Workspace admin() {
@@ -385,7 +386,7 @@ class WorkspaceConfig {
     final explore = pages.length;
     final documents = explore + 1;
     final account = explore + 2;
-    return Workspace(
+    return _withAi(Workspace(
       pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Pulse', icon: Icons.bolt_outlined, pages: [0, 1, 2]),
@@ -401,7 +402,7 @@ class WorkspaceConfig {
         ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
-    );
+    ));
   }
 
   static Workspace operations() {
@@ -488,7 +489,7 @@ class WorkspaceConfig {
     final explore = pages.length;
     final documents = explore + 1;
     final account = explore + 2;
-    return Workspace(
+    return _withAi(Workspace(
       pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Overview', icon: Icons.dashboard_outlined, pages: [0]),
@@ -501,7 +502,7 @@ class WorkspaceConfig {
         ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
-    );
+    ));
   }
 
   static Workspace finance() {
@@ -604,7 +605,7 @@ class WorkspaceConfig {
     final explore = pages.length;
     final documents = explore + 1;
     final account = explore + 2;
-    return Workspace(
+    return _withAi(Workspace(
       pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Finance', icon: Icons.account_balance_outlined, pages: [0, 9, 13, 14]),
@@ -617,7 +618,7 @@ class WorkspaceConfig {
         ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
-    );
+    ));
   }
 
   static Workspace support() {
@@ -683,7 +684,7 @@ class WorkspaceConfig {
     final explore = pages.length;
     final documents = explore + 1;
     final account = explore + 2;
-    return Workspace(
+    return _withAi(Workspace(
       pages: [...pages, _explorePage(), _documentsPage(), ..._account()],
       menus: [
         const ShellMenu(label: 'Support', icon: Icons.support_agent_outlined, pages: [0, 1]),
@@ -696,6 +697,28 @@ class WorkspaceConfig {
         ShellMenu(label: 'Settings', icon: Icons.settings_outlined, pages: [account + 1, documents]),
         ShellMenu(label: 'Account', icon: Icons.person_outline, pages: [account], isAccount: true),
       ],
+    ));
+  }
+
+  /// Garbigo AI, for every role. The page goes after the others so no page changes position, and its menu sits right
+  /// after the first one so it is always close at hand.
+  static Workspace _withAi(Workspace base) {
+    final aiIndex = base.pages.length;
+    final menus = [...base.menus];
+    menus.insert(
+      menus.isEmpty ? 0 : 1,
+      ShellMenu(label: 'Garbigo AI', icon: Icons.auto_awesome, pages: [aiIndex]),
+    );
+    return Workspace(pages: [...base.pages, _aiPage()], menus: menus);
+  }
+
+  static ShellDestination _aiPage() {
+    return ShellDestination(
+      label: 'Garbigo AI',
+      icon: Icons.auto_awesome,
+      caption: 'Ask for anything your account can do',
+      maxWidth: 900,
+      builder: (context, shell) => const AiPage(),
     );
   }
 

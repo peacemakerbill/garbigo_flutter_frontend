@@ -145,7 +145,13 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   /// Opens the section another page asked for by label, then clears the request.
   void _answerRequest(String? label) {
     if (label == null) return;
-    final index = widget.destinations.indexWhere((d) => d.label == label);
+    // A request may list several labels separated by a bar, in order of preference, because the same screen has a
+    // different name for each role. The first one this role has is opened.
+    var index = -1;
+    for (final candidate in label.split('|')) {
+      index = widget.destinations.indexWhere((d) => d.label == candidate.trim());
+      if (index >= 0) break;
+    }
     if (index >= 0) _select(index);
     ref.read(shellRequestProvider.notifier).state = null;
   }

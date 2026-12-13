@@ -55,6 +55,37 @@ final messengerDioProvider = Provider<Dio>(
   (ref) => _authorizedClient(ref, AppConfig.messengerBase),
 );
 
+/// Garbigo AI. It does not use the automatic action toasts: the assistant says what it did in the chat itself. Answers can
+/// take a while when it looks several things up, so it waits longer than the other services. The UTC offset tells it
+/// what "today" and "tomorrow" mean for this person.
+final aiDioProvider = Provider<Dio>((ref) {
+  final dio = Dio(BaseOptions(
+    baseUrl: AppConfig.aiBase,
+    connectTimeout: AppConfig.connectTimeout,
+    receiveTimeout: const Duration(seconds: 120),
+    contentType: 'application/json',
+  ));
+  dio.interceptors.add(InterceptorsWrapper(
+    onRequest: (options, handler) {
+      final token = ref.read(authProvider).token;
+      if (token != null && token.isNotEmpty) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
+      options.headers['X-Client-Timezone'] = _utcOffset();
+      handler.next(options);
+    },
+  ));
+  return dio;
+});
+
+String _utcOffset() {
+  final offset = DateTime.now().timeZoneOffset;
+  final minutes = offset.inMinutes.abs();
+  final hh = (minutes ~/ 60).toString().padLeft(2, '0');
+  final mm = (minutes % 60).toString().padLeft(2, '0');
+  return '${offset.isNegative ? '-' : '+'}$hh:$mm';
+}
+
 String describeServiceError(Object error) {
   if (error is DioException) {
     final data = error.response?.data;
