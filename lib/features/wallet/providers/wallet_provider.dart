@@ -7,7 +7,13 @@ import 'package:garbigo_frontend/features/wallet/models/wallet_models.dart';
 
 /// What the wallet service found when it checked a pending deposit or withdrawal with its payment service.
 class ReconcileOutcome {
-  const ReconcileOutcome({required this.status, required this.message, this.changed = false});
+  const ReconcileOutcome({
+    required this.status,
+    required this.message,
+    this.changed = false,
+    this.actionUrl,
+    this.canCancel = false,
+  });
 
   /// SUCCESS, FAILED or PENDING.
   final String status;
@@ -15,6 +21,12 @@ class ReconcileOutcome {
 
   /// True when this check settled the record, so the lists and balance should be reloaded.
   final bool changed;
+
+  /// Where the person can finish an unfinished payment, such as the PayPal approval page.
+  final String? actionUrl;
+
+  /// True when the person may close the deposit themselves.
+  final bool canCancel;
 
   bool get settled => status == 'SUCCESS' || status == 'FAILED';
 }
@@ -309,19 +321,39 @@ class WalletNotifier extends StateNotifier<WalletState> {
       final response = await _dio.post('/wallet/reconcile/$kind/$id');
       final data = _payload(response);
       final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
-      final outcome = ReconcileOutcome(
-        status: (map['status'] ?? 'PENDING').toString().toUpperCase(),
-        message: (map['message'] ?? 'Checked.').toString(),
-        changed: map['changed'] == true,
-      );
-      if (outcome.changed) {
-        unawaited(loadHistory());
-        unawaited(refreshBalance());
-      }
-      return outcome;
+      return _afterCheck(_outcomeFrom(map));
     } catch (error) {
       return ReconcileOutcome(status: 'PENDING', message: describeServiceError(error));
     }
+  }
+
+  /// Closes a deposit the person started and does not want to finish. The wallet service asks the payment service first,
+  /// and settles the deposit instead if the money was already paid.
+  Future<ReconcileOutcome> cancelDeposit(String id) async {
+    try {
+      final response = await _dio.post('/wallet/reconcile/deposit/$id/cancel');
+      final data = _payload(response);
+      final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+      return _afterCheck(_outcomeFrom(map));
+    } catch (error) {
+      return ReconcileOutcome(status: 'PENDING', message: describeServiceError(error));
+    }
+  }
+
+  ReconcileOutcome _outcomeFrom(Map<String, dynamic> map) => ReconcileOutcome(
+        status: (map['status'] ?? 'PENDING').toString().toUpperCase(),
+        message: (map['message'] ?? 'Checked.').toString(),
+        changed: map['changed'] == true,
+        actionUrl: _toStringOrNull(map['actionUrl']),
+        canCancel: map['canCancel'] == true,
+      );
+
+  ReconcileOutcome _afterCheck(ReconcileOutcome outcome) {
+    if (outcome.changed) {
+      unawaited(loadHistory());
+      unawaited(refreshBalance());
+    }
+    return outcome;
   }
 
   /// Asks for a withdrawal. [amount] is in [currency], the currency the person typed it in.

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
@@ -639,6 +640,61 @@ class _DetailDialogState extends ConsumerState<_DetailDialog> {
   String get _status => (_outcome != null && _outcome!.settled) ? _outcome!.status : entry.status;
   bool get _stillPending => _outcome == null || !_outcome!.settled;
 
+  /// A deposit that waits on the person (PayPal approval, a card page) can be closed by them. The wallet service asks the
+  /// provider first and settles the deposit instead if the money was already paid.
+  bool get _canCancel =>
+      entry.kind == _Kind.deposit &&
+      _stillPending &&
+      (_outcome?.canCancel == true || entry.gateway == 'paypal' || entry.gateway == 'stripe');
+
+  /// What to tell the person before they have pressed Reconcile, in words that fit the service.
+  String get _waitingText {
+    switch (entry.gateway) {
+      case 'paypal':
+        return 'This PayPal payment was started but has not been confirmed. If you did not approve it on PayPal, no '
+            'money has been taken. Press Reconcile to check with PayPal. You can then finish it or cancel it, and it '
+            'closes by itself if it is left too long.';
+      case 'stripe':
+        return 'This card payment was started but has not been confirmed. If the card page was closed, no money has '
+            'been taken. Press Reconcile to check with Stripe, or cancel it.';
+      case 'mpesa':
+        return 'The M-Pesa prompt has not been answered yet. Press Reconcile to ask Safaricom. If you entered your PIN '
+            'the payment is credited, and if you cancelled the prompt it is closed.';
+      default:
+        return 'This is still waiting for the payment service to confirm it. Press Reconcile to ask the service now, '
+            'and the status is corrected if it has already finished or failed.';
+    }
+  }
+
+  Future<void> _finish(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened) {
+      Helpers.showToast('Could not open the payment page', isError: true);
+    }
+  }
+
+  Future<void> _cancel() async {
+    final label = _gatewayLabel(entry.gateway);
+    final confirmed = await confirmRemoval(
+      context,
+      title: 'Cancel this deposit?',
+      message: 'Nothing has been taken from your ${label.isEmpty ? 'account' : label}. After you cancel, this payment '
+          'cannot be finished, and you can start a new deposit at any time. If the money was already paid, it is '
+          'credited instead of cancelled.',
+      action: 'Cancel deposit',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _checking = true);
+    final outcome = await ref.read(walletProvider.notifier).cancelDeposit(entry.id);
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _outcome = outcome;
+    });
+  }
+
   Future<void> _reconcile() async {
     setState(() => _checking = true);
     final outcome = await ref.read(walletProvider.notifier).reconcile(entry.reconcileKind, entry.id);
@@ -751,11 +807,7 @@ class _DetailDialogState extends ConsumerState<_DetailDialog> {
                 InfoBanner(message: entry.failureReason!, icon: Icons.error_outline, tone: p.danger),
               ] else if (entry.bucket == 'pending' && _stillPending) ...[
                 const SizedBox(height: 14),
-                const InfoBanner(
-                  message: 'This is still waiting for the payment service to confirm it. Press Reconcile to ask the '
-                      'service now, and the status is corrected if it has already finished or failed.',
-                  icon: Icons.hourglass_empty,
-                ),
+                InfoBanner(message: _waitingText, icon: Icons.hourglass_empty),
               ],
               if (_outcome != null) ...[
                 const SizedBox(height: 12),
@@ -771,16 +823,31 @@ class _DetailDialogState extends ConsumerState<_DetailDialog> {
               ],
               if (entry.canReconcile && _stillPending) ...[
                 const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ElevatedButton.icon(
-                    style: compactButton(context),
-                    onPressed: _checking ? null : _reconcile,
-                    icon: _checking
-                        ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: p.onPrimary))
-                        : const Icon(Icons.sync, size: 16),
-                    label: Text(_checking ? 'Checking with ${_gatewayLabel(entry.gateway).isEmpty ? 'the service' : _gatewayLabel(entry.gateway)}' : 'Reconcile'),
-                  ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton.icon(
+                      style: compactButton(context),
+                      onPressed: _checking ? null : _reconcile,
+                      icon: _checking
+                          ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: p.onPrimary))
+                          : const Icon(Icons.sync, size: 16),
+                      label: Text(_checking ? 'Checking with ${_gatewayLabel(entry.gateway).isEmpty ? 'the service' : _gatewayLabel(entry.gateway)}' : 'Reconcile'),
+                    ),
+                    if (_outcome?.actionUrl != null)
+                      OutlinedButton.icon(
+                        onPressed: _checking ? null : () => _finish(_outcome!.actionUrl!),
+                        icon: const Icon(Icons.open_in_new, size: 16),
+                        label: Text('Finish on ${_gatewayLabel(entry.gateway).isEmpty ? 'the service' : _gatewayLabel(entry.gateway)}'),
+                      ),
+                    if (_canCancel)
+                      TextButton.icon(
+                        onPressed: _checking ? null : _cancel,
+                        icon: Icon(Icons.close, size: 16, color: p.danger),
+                        label: Text('Cancel deposit', style: TextStyle(color: p.danger)),
+                      ),
+                  ],
                 ),
               ],
               const SizedBox(height: 16),
