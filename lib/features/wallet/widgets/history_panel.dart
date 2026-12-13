@@ -649,6 +649,12 @@ class _DetailDialogState extends ConsumerState<_DetailDialog> {
 
   /// What to tell the person before they have pressed Reconcile, in words that fit the service.
   String get _waitingText {
+    if (entry.kind == _Kind.withdrawal) {
+      final name = _gatewayLabel(entry.gateway);
+      final who = name.isEmpty ? 'the payment service' : name;
+      return 'Your wallet is only charged once $who confirms the money was sent, so nothing has been taken from it yet. '
+          'Press Reconcile to ask $who now. It is settled as soon as $who gives a clear answer.';
+    }
     switch (entry.gateway) {
       case 'paypal':
         return 'This PayPal payment was started but has not been confirmed. If you did not approve it on PayPal, no '
@@ -660,6 +666,12 @@ class _DetailDialogState extends ConsumerState<_DetailDialog> {
       case 'mpesa':
         return 'The M-Pesa prompt has not been answered yet. Press Reconcile to ask Safaricom. If you entered your PIN '
             'the payment is credited, and if you cancelled the prompt it is closed.';
+      case 'flutterwave':
+        return 'This mobile money charge has not been confirmed yet. Approve the prompt on your phone if it is still '
+            'there, then press Reconcile to ask Flutterwave. If it was never approved, it is closed after a day.';
+      case 'nowpayments':
+        return 'No confirmed crypto has arrived for this deposit yet. Press Reconcile to ask NOWPayments. A payment '
+            'that is still confirming on the blockchain is credited when it finishes.';
       default:
         return 'This is still waiting for the payment service to confirm it. Press Reconcile to ask the service now, '
             'and the status is corrected if it has already finished or failed.';
