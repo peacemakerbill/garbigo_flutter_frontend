@@ -214,12 +214,22 @@ class StreetScenePainter extends CustomPainter {
     return p;
   }
 
+  /// Flutter accepts a gradient without stops only when it has exactly two colours.
+  /// Any other count gets evenly spaced stops, so a three colour gradient cannot throw.
+  List<double>? _spreadStops(List<Color> colors, List<double>? stops) {
+    if (stops != null || colors.length == 2) {
+      return stops;
+    }
+    final last = colors.length - 1;
+    return [for (var i = 0; i < colors.length; i++) last > 0 ? i / last : 0.0];
+  }
+
   ui.Shader _vertical(double y0, double y1, List<Color> colors, [List<double>? stops]) {
-    return ui.Gradient.linear(Offset(0, y0), Offset(0, y1), colors, stops);
+    return ui.Gradient.linear(Offset(0, y0), Offset(0, y1), colors, _spreadStops(colors, stops));
   }
 
   ui.Shader _horizontal(double x0, double x1, List<Color> colors, [List<double>? stops]) {
-    return ui.Gradient.linear(Offset(x0, 0), Offset(x1, 0), colors, stops);
+    return ui.Gradient.linear(Offset(x0, 0), Offset(x1, 0), colors, _spreadStops(colors, stops));
   }
 
   /// A round soft glow.
