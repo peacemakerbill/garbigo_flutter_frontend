@@ -163,6 +163,14 @@ class AiReply {
   }
 }
 
+/// One event of a streamed answer: `delta` (more words), `reset`, `tool`, `step`, `done` (the whole reply) or `error`.
+class AiStreamEvent {
+  const AiStreamEvent(this.type, this.data);
+
+  final String type;
+  final Map<String, dynamic> data;
+}
+
 /// Where a waiting change stands in the chat.
 enum AiPendingState { open, working, done, failed, cancelled, expired }
 

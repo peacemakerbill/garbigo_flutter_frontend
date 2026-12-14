@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
@@ -47,6 +49,86 @@ class AiRepository {
   Future<AiReply> cancel(String actionId) async {
     final response = await _dio.post('/ai/actions/$actionId/cancel');
     return AiReply.fromJson(_map(response.data));
+  }
+
+  /// The same as [chat], but the answer arrives as events while the model writes it, so the first words show at once.
+  Stream<AiStreamEvent> chatStream({String? conversationId, required String message}) => _stream('/ai/chat/stream', {
+        if (conversationId != null) 'conversationId': conversationId,
+        'message': message,
+      });
+
+  Stream<AiStreamEvent> confirmStream(String actionId, {required bool acknowledged}) =>
+      _stream('/ai/actions/$actionId/confirm/stream', {'acknowledged': acknowledged});
+
+  Stream<AiStreamEvent> cancelStream(String actionId) => _stream('/ai/actions/$actionId/cancel/stream', null);
+
+  /// Reads server sent events. A refusal before the first event (not signed in, too many messages, the assistant is off)
+  /// is thrown as the same kind of error the plain calls throw, so the screen words it the same way.
+  Stream<AiStreamEvent> _stream(String path, Object? body) async* {
+    final response = await _dio.post<ResponseBody>(
+      path,
+      data: body,
+      options: Options(
+        responseType: ResponseType.stream,
+        headers: {'Accept': 'text/event-stream'},
+        validateStatus: (_) => true,
+      ),
+    );
+    final status = response.statusCode ?? 0;
+    final source = response.data?.stream;
+    if (status != 200 || source == null) {
+      final bytes = <int>[];
+      if (source != null) {
+        await for (final chunk in source) {
+          bytes.addAll(chunk);
+        }
+      }
+      Object? decoded;
+      try {
+        decoded = jsonDecode(utf8.decode(bytes));
+      } catch (_) {
+        decoded = null;
+      }
+      throw DioException(
+        requestOptions: response.requestOptions,
+        type: DioExceptionType.badResponse,
+        response: Response<dynamic>(requestOptions: response.requestOptions, statusCode: status, data: decoded),
+      );
+    }
+
+    String? name;
+    final data = StringBuffer();
+    var has = false;
+    AiStreamEvent? finish() {
+      if (!has) return null;
+      Object? parsed;
+      try {
+        parsed = jsonDecode(data.toString());
+      } catch (_) {
+        parsed = null;
+      }
+      return AiStreamEvent(name ?? 'message', parsed is Map ? Map<String, dynamic>.from(parsed) : <String, dynamic>{});
+    }
+
+    await for (final line in source.cast<List<int>>().transform(utf8.decoder).transform(const LineSplitter())) {
+      if (line.isEmpty) {
+        final event = finish();
+        if (event != null) yield event;
+        name = null;
+        data.clear();
+        has = false;
+      } else if (line.startsWith('event:')) {
+        name = line.substring(6).trim();
+      } else if (line.startsWith('data:')) {
+        var piece = line.substring(5);
+        if (piece.startsWith(' ')) piece = piece.substring(1);
+        if (has) data.write('\n');
+        data.write(piece);
+        has = true;
+      }
+    }
+    final last = finish();
+    if (last != null) yield last;
   }
 
   Future<List<AiChatSummary>> conversations() async {

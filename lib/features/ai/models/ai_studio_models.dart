@@ -337,3 +337,94 @@ class AiFailure implements Exception {
   @override
   String toString() => message;
 }
+
+/// One AI provider the service can use, as the administrator's Model provider screen shows it. The key itself is never
+/// sent, only whether the server has one.
+class AiLlmProvider {
+  const AiLlmProvider({
+    required this.id,
+    required this.label,
+    required this.configured,
+    required this.keyEnv,
+    required this.baseUrl,
+    required this.model,
+    required this.defaultModel,
+    required this.suggested,
+    required this.note,
+    required this.active,
+    required this.fallback,
+  });
+
+  final String id;
+  final String label;
+  final bool configured;
+  final String keyEnv;
+  final String baseUrl;
+  final String model;
+  final String defaultModel;
+  final List<String> suggested;
+  final String note;
+  final bool active;
+  final bool fallback;
+
+  factory AiLlmProvider.fromJson(Map<String, dynamic> json) => AiLlmProvider(
+        id: (json['id'] ?? '').toString(),
+        label: (json['label'] ?? '').toString(),
+        configured: json['configured'] == true,
+        keyEnv: (json['keyEnv'] ?? '').toString(),
+        baseUrl: (json['baseUrl'] ?? '').toString(),
+        model: (json['model'] ?? '').toString(),
+        defaultModel: (json['defaultModel'] ?? '').toString(),
+        suggested: [for (final m in (json['suggested'] as List? ?? const [])) m.toString()],
+        note: (json['note'] ?? '').toString(),
+        active: json['active'] == true,
+        fallback: json['fallback'] == true,
+      );
+}
+
+class AiLlmOverview {
+  const AiLlmOverview({required this.active, required this.activeModel, required this.providers, this.fallback});
+
+  final String active;
+  final String activeModel;
+  final String? fallback;
+  final List<AiLlmProvider> providers;
+
+  AiLlmProvider? get activeProvider {
+    for (final p in providers) {
+      if (p.id == active) return p;
+    }
+    return null;
+  }
+
+  factory AiLlmOverview.fromJson(Map<String, dynamic> json) => AiLlmOverview(
+        active: (json['active'] ?? '').toString(),
+        activeModel: (json['activeModel'] ?? '').toString(),
+        fallback: json['fallback']?.toString(),
+        providers: [
+          for (final p in (json['providers'] as List? ?? const []))
+            if (p is Map) AiLlmProvider.fromJson(Map<String, dynamic>.from(p)),
+        ],
+      );
+}
+
+/// How a one message check of a provider went.
+class AiLlmTest {
+  const AiLlmTest({required this.ok, required this.message, this.detail = '', this.firstWordMs, this.totalMs, this.model = ''});
+
+  final bool ok;
+  final String message;
+  final String detail;
+  final int? firstWordMs;
+  final int? totalMs;
+  final String model;
+
+  factory AiLlmTest.fromJson(Map<String, dynamic> json) => AiLlmTest(
+        ok: json['ok'] == true,
+        message: (json['message'] ?? '').toString(),
+        detail: (json['detail'] ?? '').toString(),
+        firstWordMs: (json['firstWordMs'] as num?)?.toInt(),
+        totalMs: (json['totalMs'] as num?)?.toInt(),
+        model: (json['model'] ?? '').toString(),
+      );
+}

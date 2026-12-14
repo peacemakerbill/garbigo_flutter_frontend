@@ -71,7 +71,8 @@ class _AiPageState extends ConsumerState<AiPage> {
 
     ref.listen<AiState>(aiProvider, (previous, next) {
       final grew = next.messages.length != (previous?.messages.length ?? 0);
-      if (grew || next.sending != (previous?.sending ?? false)) _toEnd();
+      final writing = next.liveText.length != (previous?.liveText.length ?? 0) || next.liveTool != previous?.liveTool;
+      if (grew || writing || next.sending != (previous?.sending ?? false)) _toEnd();
     });
 
     return LayoutBuilder(
@@ -136,7 +137,7 @@ class _AiPageState extends ConsumerState<AiPage> {
       padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 16, 10),
       itemCount: items.length + (state.sending ? 1 : 0),
       itemBuilder: (context, i) {
-        if (i >= items.length) return const AiThinking();
+        if (i >= items.length) return AiLive(text: state.liveText, tool: state.liveTool);
         final m = items[i];
         return AiBubble(
           key: ValueKey(m.id),

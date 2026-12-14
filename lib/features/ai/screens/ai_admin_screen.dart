@@ -3,6 +3,7 @@ import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/core/ui/toaster.dart';
 import 'package:garbigo_frontend/features/ai/models/ai_studio_models.dart';
 import 'package:garbigo_frontend/features/ai/providers/ai_studio_provider.dart';
+import 'package:garbigo_frontend/features/ai/widgets/ai_provider_tab.dart';
 import 'package:garbigo_frontend/features/ai/widgets/ai_settings_editor.dart';
 import 'package:garbigo_frontend/features/ai/widgets/ai_settings_form.dart';
 import 'package:garbigo_frontend/features/ai/widgets/ai_ui.dart';
@@ -57,6 +58,7 @@ class _AiAdminScreenState extends ConsumerState<AiAdminScreen> {
         resetWarning: 'Every administrator setting goes back to its default. The values set in the server environment stay.',
         header: _Summary(view: view, toolsOff: state.tools.where((t) => t.disabled).length),
         extraTabs: [
+          AiExtraTab(title: 'Model provider', icon: Icons.hub_outlined, builder: (context) => const AiProviderTab()),
           AiExtraTab(title: 'Mail account', icon: Icons.alternate_email, builder: (context) => const _MailTab()),
         ],
       );
@@ -110,7 +112,7 @@ class _Summary extends StatelessWidget {
                         style: TextStyle(color: p.textStrong, fontSize: 16, fontWeight: FontWeight.w700, fontFamily: p.displayFont),
                       ),
                       Text(
-                        'Changes apply within seconds. The model and its key are set on the server.',
+                        'Changes apply within seconds. The keys are set on the server and are never shown.',
                         style: TextStyle(color: p.textMuted, fontSize: 12.5),
                       ),
                     ],

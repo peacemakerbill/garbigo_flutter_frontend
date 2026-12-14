@@ -1,8 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:garbigo_frontend/core/network/service_clients.dart';
 import 'package:garbigo_frontend/features/ai/data/ai_repository.dart';
+import 'package:garbigo_frontend/features/ai/data/ai_studio_repository.dart';
 import 'package:garbigo_frontend/features/ai/models/ai_models.dart';
+import 'package:garbigo_frontend/features/ai/models/ai_studio_models.dart';
 import 'package:garbigo_frontend/features/messenger/messenger_state.dart';
 import 'package:garbigo_frontend/features/wallet/providers/wallet_provider.dart';
 
@@ -17,6 +20,8 @@ class AiState {
     this.sending = false,
     this.chats = const [],
     this.chatsLoading = false,
+    this.liveText = '',
+    this.liveTool,
   });
 
   final AiStatus? status;
@@ -30,6 +35,10 @@ class AiState {
   final bool sending;
   final List<AiChatSummary> chats;
   final bool chatsLoading;
+
+  /// The words of the answer so far while it is still being written, and the step the assistant is on.
+  final String liveText;
+  final String? liveTool;
 
   bool get ready => status?.ready ?? false;
 
@@ -45,6 +54,10 @@ class AiState {
     bool? sending,
     List<AiChatSummary>? chats,
     bool? chatsLoading,
+    String? liveText,
+    String? liveTool,
+    bool clearLive = false,
+    bool clearLiveTool = false,
   }) {
     return AiState(
       status: status ?? this.status,
@@ -56,6 +69,8 @@ class AiState {
       sending: sending ?? this.sending,
       chats: chats ?? this.chats,
       chatsLoading: chatsLoading ?? this.chatsLoading,
+      liveText: clearLive ? '' : (liveText ?? this.liveText),
+      liveTool: (clearLive || clearLiveTool) ? null : (liveTool ?? this.liveTool),
     );
   }
 }
@@ -92,9 +107,13 @@ class AiNotifier extends StateNotifier<AiState> {
         AiMessage(id: _id(), sender: AiSender.user, text: message, at: DateTime.now()),
       ],
       sending: true,
+      clearLive: true,
     );
     try {
-      final reply = await _repo.chat(conversationId: state.conversationId, message: message);
+      final reply = await _turn(
+        () => _repo.chatStream(conversationId: state.conversationId, message: message),
+        () => _repo.chat(conversationId: state.conversationId, message: message),
+      );
       _takeReply(reply);
     } catch (e) {
       state = state.copyWith(
@@ -104,7 +123,7 @@ class AiNotifier extends StateNotifier<AiState> {
           AiMessage(
             id: _id(),
             sender: AiSender.assistant,
-            text: describeServiceError(e),
+            text: aiProblem(e),
             at: DateTime.now(),
             isError: true,
             retryText: message,
@@ -129,8 +148,11 @@ class AiNotifier extends StateNotifier<AiState> {
     state = state.copyWith(sending: true);
     try {
       final reply = approve
-          ? await _repo.confirm(pending.id, acknowledged: acknowledged)
-          : await _repo.cancel(pending.id);
+          ? await _turn(
+              () => _repo.confirmStream(pending.id, acknowledged: acknowledged),
+              () => _repo.confirm(pending.id, acknowledged: acknowledged),
+            )
+          : await _turn(() => _repo.cancelStream(pending.id), () => _repo.cancel(pending.id));
       final ok = reply.action?.ok ?? false;
       _setPendingState(
         messageId,
@@ -139,7 +161,7 @@ class AiNotifier extends StateNotifier<AiState> {
       _takeReply(reply);
       if (approve && ok) _refreshRelated();
     } catch (e) {
-      final text = describeServiceError(e);
+      final text = aiProblem(e);
       final gone = text.toLowerCase().contains('expired');
       _setPendingState(messageId, gone ? AiPendingState.expired : AiPendingState.open);
       state = state.copyWith(
@@ -149,6 +171,46 @@ class AiNotifier extends StateNotifier<AiState> {
           AiMessage(id: _id(), sender: AiSender.assistant, text: text, at: DateTime.now(), isError: true),
         ],
       );
+    }
+  }
+
+  /// Reads one streamed turn into a reply, showing the words as they come. When the service has no streaming route (an
+  /// older service) it quietly uses the plain call instead.
+  Future<AiReply> _turn(Stream<AiStreamEvent> Function() streamed, Future<AiReply> Function() plain) async {
+    var started = false;
+    var fresh = true;
+    try {
+      AiReply? reply;
+      await for (final event in streamed()) {
+        started = true;
+        switch (event.type) {
+          case 'delta':
+            final more = (event.data['t'] ?? '').toString();
+            state = state.copyWith(liveText: fresh ? more : state.liveText + more, clearLiveTool: true);
+            fresh = false;
+          case 'reset':
+            // What was written so far led into tool calls. The next words replace it.
+            fresh = true;
+          case 'tool':
+            state = state.copyWith(liveTool: (event.data['label'] ?? '').toString());
+          case 'done':
+            reply = AiReply.fromJson(event.data);
+          case 'error':
+            throw AiFailure((event.data['message'] ?? 'Something went wrong. Please try again.').toString());
+        }
+      }
+      if (reply == null) {
+        throw const AiFailure(
+          'The connection dropped before the answer was finished. Open this chat again from the history to see whether it was saved.',
+        );
+      }
+      return reply;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (!started && (status == 404 || status == 405 || status == 415 || status == 501)) return plain();
+      rethrow;
+    } finally {
+      state = state.copyWith(clearLive: true);
     }
   }
 

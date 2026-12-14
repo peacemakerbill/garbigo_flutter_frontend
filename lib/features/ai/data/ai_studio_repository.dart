@@ -149,6 +149,33 @@ class AiStudioRepository {
     ];
   }
 
+  // model providers
+
+  Future<AiLlmOverview> llmOverview() async {
+    final response = await _dio.get('/ai/admin/llm');
+    return AiLlmOverview.fromJson(_map(response.data));
+  }
+
+  /// Sends one short message to a provider. A slow model can take a while, so this waits longer than most calls.
+  Future<AiLlmTest> llmTest(String provider, {String? model}) async {
+    final response = await _dio.post(
+      '/ai/admin/llm/test',
+      data: {'provider': provider, if (model != null && model.trim().isNotEmpty) 'model': model.trim()},
+      options: Options(receiveTimeout: const Duration(seconds: 90)),
+    );
+    return AiLlmTest.fromJson(_map(response.data));
+  }
+
+  /// The model names the provider lists right now. An empty list comes with the reason.
+  Future<({List<String> models, String? error})> llmModels(String provider) async {
+    final response = await _dio.get('/ai/admin/llm/models', queryParameters: {'provider': provider});
+    final json = _map(response.data);
+    return (
+      models: [for (final m in (json['models'] as List? ?? const [])) m.toString()],
+      error: json['error']?.toString(),
+    );
+  }
+
   Future<AiMailStatus> mailStatus() async {
     final response = await _dio.get('/ai/admin/mail');
     return AiMailStatus.fromJson(_map(response.data));

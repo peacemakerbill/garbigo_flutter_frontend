@@ -182,6 +182,56 @@ class _Steps extends StatelessWidget {
   }
 }
 
+/// The answer while it is still being written: the words so far in a bubble that grows, and a small line saying which
+/// step the assistant is on. Before the first word there are only the three dots.
+class AiLive extends StatelessWidget {
+  const AiLive({super.key, required this.text, this.tool});
+
+  final String text;
+  final String? tool;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final writing = text.trim().isNotEmpty;
+    final step = (tool ?? '').trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (writing)
+          AiBubble(
+            key: const ValueKey('live'),
+            message: AiMessage(id: 'live', sender: AiSender.assistant, text: text, at: DateTime.now()),
+            onConfirm: (_) {},
+            onCancel: () {},
+            onRetry: (_) {},
+          )
+        else
+          const AiThinking(),
+        if (step.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 42, top: 2, bottom: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.8, color: p.textMuted)),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    step,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.textMuted, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Three dots that rise and fall while the assistant works.
 class AiThinking extends StatefulWidget {
   const AiThinking({super.key});
