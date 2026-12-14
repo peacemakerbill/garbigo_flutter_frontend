@@ -175,6 +175,7 @@ class AiNotifier extends StateNotifier<AiState> {
           steps: reply.steps,
           screens: reply.screens,
           pending: reply.pending,
+          documents: reply.documents,
         ),
       ],
     );

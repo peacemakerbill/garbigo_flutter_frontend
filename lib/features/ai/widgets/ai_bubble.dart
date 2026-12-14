@@ -1,14 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:garbigo_frontend/core/theme/garbigo_palette.dart';
 import 'package:garbigo_frontend/features/ai/models/ai_models.dart';
+import 'package:garbigo_frontend/features/ai/providers/ai_studio_provider.dart';
 import 'package:garbigo_frontend/features/ai/widgets/ai_confirm_card.dart';
+import 'package:garbigo_frontend/features/ai/widgets/ai_document_card.dart';
 import 'package:garbigo_frontend/features/ai/widgets/ai_rich_text.dart';
 import 'package:garbigo_frontend/features/ai/widgets/ai_screens.dart';
+import 'package:garbigo_frontend/features/ai/widgets/ai_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// One turn of the conversation: the person's words on the right, the assistant's on the left with what it did,
-/// any change waiting for a yes, and buttons to open the screens or links it mentioned.
+/// any change waiting for a yes, the documents it made (with buttons to download, email or restyle them), and buttons to
+/// open the screens or links it mentioned. The person's own settings decide whether the steps show and how tight it is.
 class AiBubble extends ConsumerWidget {
   const AiBubble({
     super.key,
@@ -31,17 +35,20 @@ class AiBubble extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final maxWidth = width < 700 ? width * 0.88 : 640.0;
     final links = mine ? const <String>[] : AiRichText.linksIn(message.text);
+    final studio = ref.watch(aiStudioProvider);
+    final showSteps = studio.flag('app.showSteps', fallback: true);
+    final compact = studio.flag('app.compact', fallback: false);
 
     final Color fill = mine ? p.primary : (failed ? tint(p.danger, 0.1) : p.surface);
     final Color ink = mine ? p.onPrimary : p.textStrong;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: EdgeInsets.symmetric(vertical: compact ? 3 : 6),
       child: Row(
         mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!mine) const _Avatar(),
+          if (!mine) const AiAvatar(size: 32),
           if (!mine) const SizedBox(width: 10),
           Flexible(
             child: ConstrainedBox(
@@ -49,10 +56,10 @@ class AiBubble extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                 children: [
-                  if (message.steps.isNotEmpty) _Steps(steps: message.steps),
+                  if (showSteps && message.steps.isNotEmpty) _Steps(steps: message.steps),
                   if (message.text.trim().isNotEmpty)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 8 : 11),
                       decoration: BoxDecoration(
                         color: fill,
                         borderRadius: BorderRadius.only(
@@ -84,6 +91,11 @@ class AiBubble extends ConsumerWidget {
                         icon: const Icon(Icons.refresh, size: 16),
                         label: const Text('Try again'),
                       ),
+                    ),
+                  for (final doc in message.documents)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: AiDocumentCard(key: ValueKey('doc-${doc.id}'), document: doc, onDescribe: onRetry),
                     ),
                   if (message.pending != null)
                     AiConfirmCard(
@@ -128,21 +140,6 @@ class AiBubble extends ConsumerWidget {
     final uri = Uri.tryParse(link);
     if (uri == null || uri.host.isEmpty) return link;
     return uri.host;
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(color: tint(p.primary, 0.14), shape: BoxShape.circle),
-      child: Icon(Icons.auto_awesome, size: 17, color: p.primary),
-    );
   }
 }
 
@@ -210,7 +207,7 @@ class _AiThinkingState extends State<AiThinking> with SingleTickerProviderStateM
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          const _Avatar(),
+          const AiAvatar(size: 32),
           const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

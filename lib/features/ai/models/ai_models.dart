@@ -1,3 +1,5 @@
+import 'package:garbigo_frontend/features/ai/models/ai_studio_models.dart';
+
 /// A starter question and the state of the assistant for the signed in person.
 class AiStatus {
   const AiStatus({
@@ -7,6 +9,10 @@ class AiStatus {
     required this.toolCount,
     required this.suggestions,
     this.notice,
+    this.assistantName = 'Garbigo AI',
+    this.greeting = '',
+    this.documents = false,
+    this.email = false,
   });
 
   final bool ready;
@@ -18,6 +24,14 @@ class AiStatus {
   /// Why the assistant cannot be used right now, when it cannot.
   final String? notice;
 
+  /// What the administrators call the assistant, and the line they want people to see first.
+  final String assistantName;
+  final String greeting;
+
+  /// Whether this person can ask for documents and for email.
+  final bool documents;
+  final bool email;
+
   factory AiStatus.fromJson(Map<String, dynamic> json) {
     return AiStatus(
       ready: json['ready'] == true,
@@ -26,6 +40,10 @@ class AiStatus {
       toolCount: (json['toolCount'] as num?)?.toInt() ?? 0,
       suggestions: [for (final s in (json['suggestions'] as List? ?? const [])) s.toString()],
       notice: json['notice']?.toString(),
+      assistantName: ((json['assistantName'] ?? '').toString().trim().isEmpty) ? 'Garbigo AI' : json['assistantName'].toString().trim(),
+      greeting: (json['greeting'] ?? '').toString().trim(),
+      documents: json['documents'] == true,
+      email: json['email'] == true,
     );
   }
 }
@@ -116,6 +134,7 @@ class AiReply {
     required this.screens,
     this.pending,
     this.action,
+    this.documents = const [],
   });
 
   final String conversationId;
@@ -125,6 +144,7 @@ class AiReply {
   final List<String> screens;
   final AiPending? pending;
   final AiActionResult? action;
+  final List<AiDocument> documents;
 
   factory AiReply.fromJson(Map<String, dynamic> json) {
     return AiReply(
@@ -138,6 +158,7 @@ class AiReply {
       screens: [for (final s in (json['screens'] as List? ?? const [])) s.toString()],
       pending: json['pending'] is Map ? AiPending.fromJson(Map<String, dynamic>.from(json['pending'] as Map)) : null,
       action: json['action'] is Map ? AiActionResult.fromJson(Map<String, dynamic>.from(json['action'] as Map)) : null,
+      documents: parseAiDocuments(json['documents']),
     );
   }
 }
@@ -159,6 +180,7 @@ class AiMessage {
     this.pendingState = AiPendingState.open,
     this.isError = false,
     this.retryText,
+    this.documents = const [],
   });
 
   final String id;
@@ -174,6 +196,9 @@ class AiMessage {
   /// For an error bubble: what to send again when the person presses Try again.
   final String? retryText;
 
+  /// Files the assistant made in this turn, shown as cards under the message.
+  final List<AiDocument> documents;
+
   AiMessage withPendingState(AiPendingState state) => AiMessage(
         id: id,
         sender: sender,
@@ -185,6 +210,7 @@ class AiMessage {
         pendingState: state,
         isError: isError,
         retryText: retryText,
+        documents: documents,
       );
 }
 
