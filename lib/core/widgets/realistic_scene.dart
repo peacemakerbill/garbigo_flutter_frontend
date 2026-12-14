@@ -326,7 +326,6 @@ class StreetScenePainter extends CustomPainter {
     _paintGround();
     _paintShadows();
     _paintTrees();
-    _paintPeople();
     _paintLamps();
     _paintBins();
     _paintCars();
@@ -1329,70 +1328,7 @@ class StreetScenePainter extends CustomPainter {
     c.restore();
   }
 
-  // ─── People and traffic ──────────────────────────────────────────────────
-
-  /// Pedestrians walking the pavement, each with a real stride: the legs and the opposite arms swing together.
-  void _paintPeople() {
-    const shirts = <int>[0xC0392B, 0x2C5F8A, 0xD9A63A, 0x3C3C44, 0x5E8A52, 0xD8D3C6, 0x7A4E8C];
-    const trousers = <int>[0x2B3240, 0x4A4F5A, 0x1E2128, 0x5A4A3A];
-    const skins = <int>[0xE0B08A, 0xB07A56, 0x7A4E34, 0x5A3825];
-    final k = day * (0.25 + 0.75 * sunAlt);
-    for (var i = 0; i < 4; i++) {
-      final dir = _hash(i + 810) > 0.5 ? 1.0 : -1.0;
-      final speed = (15 + 9 * _hash(i + 811)) * u;
-      final span = w + 200 * u;
-      final travelled = _hash(i + 812) * span + t * speed * dir;
-      final px = (((travelled % span) + span) % span) - 100 * u;
-      final feet = gy + sw * (0.58 + 0.24 * _hash(i + 813));
-      final hgt = (80 + 10 * _hash(i + 814)) * u;
-      final phase = t * (speed / (13 * u)) * 1.25 + i * 2.1;
-      final shirt = _mix(_hex(shirts[(_hash(i + 815) * shirts.length).floor()]), _hex(0x080A10), night * 0.7);
-      final legs = _mix(_hex(trousers[(_hash(i + 816) * trousers.length).floor()]), _hex(0x05060A), night * 0.7);
-      final skin = _mix(_hex(skins[(_hash(i + 817) * skins.length).floor()]), _hex(0x0A0806), night * 0.7);
-      final hip = Offset(px, feet - hgt * 0.50);
-      final shoulder = Offset(px + dir * hgt * 0.025, feet - hgt * 0.83);
-      final thigh = hgt * 0.25;
-      final shin = hgt * 0.25;
-      final arm = hgt * 0.21;
-      _groundShadow(px, feet + 1 * u, hgt * 0.9, 5 * u, 0.26 * k);
-      // Far side first (darker), then the near side.
-      for (var side = 0; side < 2; side++) {
-        final near = side == 1;
-        final swing = math.sin(phase + (near ? 0.0 : math.pi));
-        final a1 = swing * 0.5;
-        final knee = Offset(hip.dx + math.sin(a1) * thigh, hip.dy + math.cos(a1) * thigh);
-        final a2 = a1 - (swing > 0 ? 0.0 : -swing * 0.55) - 0.1;
-        final foot = Offset(knee.dx + math.sin(a2) * shin, knee.dy + math.cos(a2) * shin);
-        final legCol = near ? legs : _mix(legs, const Color(0xFF000000), 0.35);
-        c.drawLine(hip, knee, _line(legCol, 5.4 * u, cap: StrokeCap.round));
-        c.drawLine(knee, foot, _line(legCol, 4.6 * u, cap: StrokeCap.round));
-        c.drawOval(Rect.fromCenter(center: Offset(foot.dx + dir * 2.4 * u, foot.dy), width: 8.5 * u, height: 3.4 * u), _solid(_mix(const Color(0xFF16181C), const Color(0xFF000000), night * 0.5)));
-        if (!near) {
-          // The torso goes between the two legs, so the far arm and leg sit behind it.
-          final torso = Path()
-            ..moveTo(shoulder.dx - 5.2 * u, shoulder.dy)
-            ..lineTo(shoulder.dx + 5.2 * u, shoulder.dy)
-            ..lineTo(hip.dx + 4.4 * u, hip.dy + 2 * u)
-            ..lineTo(hip.dx - 4.4 * u, hip.dy + 2 * u)
-            ..close();
-          // The far arm.
-          final sa = -math.sin(phase + math.pi) * 0.55;
-          final far = Offset(shoulder.dx + math.sin(sa) * arm * 1.9, shoulder.dy + math.cos(sa) * arm * 1.9);
-          c.drawLine(shoulder, far, _line(_mix(shirt, const Color(0xFF000000), 0.35), 3.8 * u, cap: StrokeCap.round));
-          c.drawPath(torso, _shade(_horizontal(shoulder.dx - 5.2 * u, shoulder.dx + 5.2 * u, shadowDx > 0 ? [_mix(shirt, const Color(0xFFFFFFFF), 0.14 * day), _mix(shirt, const Color(0xFF000000), 0.3)] : [_mix(shirt, const Color(0xFF000000), 0.3), _mix(shirt, const Color(0xFFFFFFFF), 0.14 * day)])));
-        }
-      }
-      // The near arm, the neck, and the head with hair.
-      final sa2 = math.sin(phase) * 0.55;
-      final hand = Offset(shoulder.dx + math.sin(sa2) * arm * 1.9, shoulder.dy + math.cos(sa2) * arm * 1.9);
-      c.drawLine(shoulder, hand, _line(shirt, 4.0 * u, cap: StrokeCap.round));
-      c.drawCircle(hand, 1.9 * u, _solid(skin));
-      c.drawRect(Rect.fromLTWH(shoulder.dx - 1.8 * u, shoulder.dy - 4.5 * u, 3.6 * u, 5 * u), _solid(skin));
-      final head = Offset(shoulder.dx + dir * 0.8 * u, shoulder.dy - 9.4 * u);
-      c.drawCircle(head, hgt * 0.062, _solid(skin));
-      c.drawCircle(Offset(head.dx - dir * 1.2 * u, head.dy - 1.4 * u), hgt * 0.058, _solid(_mix(_hex(0x23190F), _hex(0x050403), night * 0.5)));
-    }
-  }
+  // ─── Traffic ──────────────────────────────────────────────────
 
   /// Cars passing in the far lane, a little out of focus, with their lights on once it gets dark.
   void _paintCars() {
