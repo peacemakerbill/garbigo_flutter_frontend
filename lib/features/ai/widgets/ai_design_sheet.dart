@@ -218,7 +218,14 @@ class _DesignSheetState extends ConsumerState<_DesignSheet> {
             ],
           ),
           const SizedBox(height: 18),
-          _choices(p, 'Typeface', const ['sans', 'serif', 'mono'], _font, (v) => _change(() => _font = v)),
+          _choices(p, 'Typeface', _typefaces.keys.toList(), _font, (v) => _change(() => _font = v), labels: _typefaces),
+          Padding(
+            padding: const EdgeInsets.only(left: 78, bottom: 12),
+            child: Text(
+              'Word, Excel, web pages and emails use the exact font. PDF and pictures draw the nearest standard face: sans, serif or mono.',
+              style: TextStyle(color: p.textMuted, fontSize: 11.5),
+            ),
+          ),
           _choices(p, 'Title', const ['band', 'plain', 'centered'], _layout, (v) => _change(() => _layout = v)),
           _choices(p, 'Tables', const ['filled', 'ruled', 'grid'], _table, (v) => _change(() => _table = v)),
           _choices(p, 'Page', const ['portrait', 'landscape'], _orientation, (v) => _change(() => _orientation = v)),
@@ -334,7 +341,25 @@ class _DesignSheetState extends ConsumerState<_DesignSheet> {
         child: Text(text, style: TextStyle(color: p.textStrong, fontSize: 13, fontWeight: FontWeight.w700)),
       );
 
-  Widget _choices(GarbigoPalette p, String title, List<String> options, String value, void Function(String) onPick) {
+  /// The typefaces the service offers, in the order it lists them, with the name people see.
+  static const Map<String, String> _typefaces = {
+    'sans': 'Sans',
+    'calibri': 'Calibri',
+    'segoe': 'Segoe UI',
+    'verdana': 'Verdana',
+    'trebuchet': 'Trebuchet',
+    'century': 'Century Gothic',
+    'serif': 'Serif',
+    'georgia': 'Georgia',
+    'cambria': 'Cambria',
+    'garamond': 'Garamond',
+    'palatino': 'Palatino',
+    'mono': 'Mono',
+    'consolas': 'Consolas',
+  };
+
+  Widget _choices(GarbigoPalette p, String title, List<String> options, String value, void Function(String) onPick,
+      {Map<String, String>? labels}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -348,7 +373,7 @@ class _DesignSheetState extends ConsumerState<_DesignSheet> {
               children: [
                 for (final o in options)
                   ChoiceChip(
-                    label: Text(o[0].toUpperCase() + o.substring(1)),
+                    label: Text(labels?[o] ?? (o[0].toUpperCase() + o.substring(1))),
                     selected: value == o,
                     onSelected: (_) => onPick(o),
                   ),

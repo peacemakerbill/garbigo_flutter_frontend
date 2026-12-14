@@ -258,7 +258,7 @@ class _AiFieldTileState extends State<AiFieldTile> {
       children: [
         for (final o in f.options)
           ChoiceChip(
-            label: Text(fileTypes ? o.toUpperCase() : _title(o)),
+            label: Text(fileTypes ? o.toUpperCase() : _optionLabel(f, o)),
             selected: current == o,
             onSelected: (_) => widget.onChanged(o),
           ),
@@ -273,8 +273,18 @@ class _AiFieldTileState extends State<AiFieldTile> {
       }
     }
     if (f.key.toLowerCase().contains('format')) return o.toUpperCase();
+    if (f.key == 'doc.font') {
+      final name = _fontNames[o];
+      if (name != null) return name;
+    }
     return _title(o);
   }
+
+  static const Map<String, String> _fontNames = {
+    'segoe': 'Segoe UI',
+    'century': 'Century Gothic',
+    'trebuchet': 'Trebuchet',
+  };
 
   Widget _choiceList(GarbigoPalette p, AiField f) {
     final chosen = _list;
