@@ -1330,7 +1330,7 @@ class StreetScenePainter extends CustomPainter {
 
   // ─── Traffic ──────────────────────────────────────────────────
 
-  /// Cars passing in the far lane, a little out of focus, with their lights on once it gets dark.
+  /// Cars passing in the far lane, with their lights on once it gets dark.
   void _paintCars() {
     const paints = <int>[0xC9CDD2, 0x8E1F2B, 0x1F2A3A, 0xE6E2D6, 0x4B6B52];
     for (var i = 0; i < 2; i++) {
@@ -1343,12 +1343,15 @@ class StreetScenePainter extends CustomPainter {
       final cx = (((travelled % span) + span) % span) - len - 200 * u;
       final gyCar = roadTop + roadH * 0.31 + i * roadH * 0.06;
       final body = _mix(_hex(paints[(_hash(i + 831) * paints.length).floor()]), _hex(0x080A10), night * 0.6);
-      c.saveLayer(Rect.fromLTWH(-w * 0.1, gyCar - 70 * scale, w * 1.2, 100 * scale), _blurPaint(0.8 * math.max(0.7, u)));
       c.save();
       c.translate(cx, gyCar);
       c.scale(dir < 0 ? -scale : scale, scale);
       // Under the car and on the road.
       c.drawOval(Rect.fromCenter(center: const Offset(75, 1), width: 160, height: 10), _soft(_solid(const Color(0xAA000000)), 3.0));
+      // The body is drawn mirrored so the long bonnet and the raked windscreen are at the front, next to the white lights.
+      c.save();
+      c.translate(152, 0);
+      c.scale(-1, 1);
       final hull = Path()
         ..moveTo(0, -12)
         ..lineTo(0, -24)
@@ -1376,13 +1379,15 @@ class StreetScenePainter extends CustomPainter {
       c.drawPath(win, _shade(_vertical(-44, -31, [_mix(_mix(_sky.mid, const Color(0xFFFFFFFF), 0.3), _hex(0x0A1016), night * 0.85), _mix(_hex(0x1D2A36), _hex(0x05080C), night * 0.8)])));
       c.drawRect(const Rect.fromLTWH(3, -29, 146, 1.6), _solid(Color.fromRGBO(255, 255, 255, 0.28 * day)));
       c.drawLine(const Offset(81, -31), const Offset(81, -12), _line(const Color(0x59000000), 1.0));
+      c.restore();
       c.drawRect(const Rect.fromLTWH(0, -13, 152, 4), _solid(const Color(0xFF15181C)));
       for (final wx in const [32.0, 120.0]) {
         c.drawCircle(Offset(wx, -11), 14, _solid(const Color(0xFF07080A)));
         c.drawCircle(Offset(wx, -11), 11.5, _solid(const Color(0xFF16181B)));
         c.drawCircle(Offset(wx, -11), 7, _shade(ui.Gradient.linear(Offset(wx - 7, -18), Offset(wx + 7, -4), const [Color(0xFFE8ECEF), Color(0xFF7C858C)])));
         for (var j = 0; j < 5; j++) {
-          final a = t * speed / (11 * scale) * dir * -1.0 + j * math.pi * 2 / 5;
+          // Turning with the road: the wheel is 14 across the body, and both cars drive towards their white lights.
+          final a = t * speed / (14 * scale) + j * math.pi * 2 / 5;
           c.drawLine(Offset(wx, -11), Offset(wx + math.cos(a) * 6.5, -11 + math.sin(a) * 6.5), _line(const Color(0xFF3A4046), 1.3));
         }
       }
@@ -1401,7 +1406,6 @@ class StreetScenePainter extends CustomPainter {
           _mode(_shade(_horizontal(152, 330, [Color.fromRGBO(255, 244, 210, 0.30 * night), const Color(0x00FFF4D2)])), ui.BlendMode.plus),
         );
       }
-      c.restore();
       c.restore();
     }
   }
